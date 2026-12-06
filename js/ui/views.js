@@ -263,13 +263,19 @@ export function pieceView(state, { id }, ui) {
   const form = state.forms[p.formId];
   const formProto = form && state.protocols[form.protocolId];
   const comps = state.comparisons.filter((c) => c.pieceId === id).slice().reverse();
+  const picked = ui.pieceVersion && ui.pieceVersion[id];
+  const shown = state.versions[picked]?.pieceId === id ? state.versions[picked] : state.versions[d.canonical || d.latestSubmitted] || null;
   const vl = (vid) => (vid && state.versions[vid] ? html`<a href="#/version/${vid}">${vText(state.versions[vid])}</a> <code class="small">${vid}</code>` : html`<span class="muted">—</span>`);
 
   return html`${pageHead(p.title, {
     back: project ? { href: `#/project/${project.id}`, label: project.title } : { href: '#/pieces', label: 'Pieces' },
     sub: html`${idChip(p.id)} ${statusChip(p.status)} ${p.aliases.length ? html`<span class="muted">Also known as: ${p.aliases.join('; ')}</span>` : ''}`,
-    actions: html`${btn('submitVersion', 'Submit version', { id, kind: 'primary', icon: '＋' })}${ttsSupported && (d.canonical || d.latestSubmitted) && state.versions[d.canonical || d.latestSubmitted].manuscript.text ? btn('listenPiece', `Listen to ${vText(state.versions[d.canonical || d.latestSubmitted])}`, { id, icon: '🔊' }) : ''}${btn('renamePiece', 'Rename', { id })}${btn('editPiece', 'Edit', { id })}${btn('exportBrief', 'Resume brief', { id, kind: 'ghost', icon: '⤓' })}`,
+    actions: html`${vs.length ? btn('submitVersion', 'Add new version', { id, icon: '＋' }) : ''}${btn('renamePiece', 'Rename', { id })}${btn('editPiece', 'Edit', { id })}${btn('exportBrief', 'Resume brief', { id, kind: 'ghost', icon: '⤓' })}`,
   })}
+  ${shown ? manuscriptCard(state, shown, { picker: html`<label class="ms-picker"><span class="sr-only">Version to show</span>
+      <select id="versionPicker" data-piece="${id}">${vs.slice().reverse().map((v) => html`<option value="${v.id}" ${v.id === shown.id ? 'selected' : ''}>${vText(v)}${v.id === d.canonical ? ' · Canonical' : ''}${v.id === d.latestSubmitted ? ' · Latest' : ''}</option>`)}</select></label>` })
+    : html`<section class="card manuscript-card"><div class="card-head"><h2>Manuscript</h2></div>
+      ${empty('No manuscript yet. Add the text of this piece to read it here and listen to it. It becomes version 1.', btn('submitVersion', 'Add the manuscript', { id, kind: 'primary', icon: '＋' }))}</section>`}
   <section class="card">
     <div class="card-head"><h2>Designations</h2><span class="muted small">Independent — never collapsed into one label (PCP 5.6, 5.9)</span></div>
     <dl class="designations">
@@ -293,7 +299,7 @@ export function pieceView(state, { id }, ui) {
         <td>${v.manuscript.words.toLocaleString()}</td>
         <td class="tags">${v.id === d.canonical ? html`<span class="chip canon">Canonical</span>` : ''}${v.id === d.latestSubmitted ? html`<span class="chip">Latest</span>` : ''}</td>
       </tr>`)}</tbody></table></div>`
-      : empty('No versions yet. Submitting a manuscript compares it with registered versions before a Version ID is assigned.', btn('submitVersion', 'Submit the first version', { id, kind: 'primary' }))}
+      : html`<p class="muted">No versions yet.</p>`}
   </section>
   <div class="grid2">
     <section class="card"><div class="card-head"><h2>Classification</h2></div><dl class="kv">
@@ -326,6 +332,26 @@ export function pieceView(state, { id }, ui) {
   ${findingsFor(ui.findings, { type: 'piece', id }).length ? html`<section class="card"><div class="card-head"><h2>Integrity notes</h2></div>${findingsList(findingsFor(ui.findings, { type: 'piece', id }))}</section>` : ''}`;
 }
 
+/** The manuscript itself, with read-aloud. Shown first on piece and version pages. */
+function manuscriptCard(state, v, { picker = null } = {}) {
+  const canRead = v.manuscript.text && ttsSupported;
+  return html`<section class="card manuscript-card">
+    <div class="card-head ms-head">
+      <div class="actions"><h2>Manuscript</h2>${labelChip('VERBATIM')}</div>
+      ${picker || html`<span class="muted small">${vText(v)} · ${v.manuscript.words.toLocaleString()} words</span>`}
+    </div>
+    ${v.manuscript.text ? html`<div class="ms-actions">
+      ${canRead ? btn('listen', `Listen to ${vText(v)}`, { id: v.id, kind: 'primary listen-btn', icon: '🔊' }) : ''}
+      ${btn('copyManuscript', 'Copy text', { id: v.id, kind: 'ghost small' })}
+      ${picker ? html`<a class="small" href="#/version/${v.id}">Version details →</a>` : ''}
+    </div>` : ''}
+    ${v.manuscript.limitation ? html`<p class="banner warn">${v.manuscript.limitation}</p>` : ''}
+    ${v.manuscript.text ? html`<pre class="manuscript" tabindex="0" data-version="${v.id}">${segmentText(v.manuscript.text).map((sg) => (sg.para === null ? sg.text : html`<span class="para" data-p="${sg.para}">${sg.text}</span>`))}</pre>`
+      : html`<p class="muted">No text stored for ${vText(v)} (${v.manuscript.availability}). A missing record does not establish that the text never existed.</p>`}
+    <p class="muted small">Preserved exactly as supplied. To change it, add a new version — earlier versions are always kept (PCP 6.4).</p>
+  </section>`;
+}
+
 export function versionView(state, { id }, ui) {
   const v = state.versions[id];
   if (!v) return notFound('Version');
@@ -345,6 +371,7 @@ export function versionView(state, { id }, ui) {
       ${id === d.canonical ? btn('withdrawCanonical', 'Withdraw canonical', { id: p.id, kind: 'ghost' }) : btn('designateCanonical', 'Designate canonical', { id })}
       ${btn('correctVersion', 'Record correction', { id, kind: 'ghost' })}`,
   })}
+  ${manuscriptCard(state, v)}
   <div class="grid2">
     <section class="card"><div class="card-head"><h2>Identity & chronology</h2></div><dl class="kv">
       <dt>Status</dt><dd>${v.status}</dd>
@@ -368,15 +395,6 @@ export function versionView(state, { id }, ui) {
   ${others.length ? html`<section class="card"><div class="card-head"><h2>Compare</h2></div>
     <div class="toolbar"><select id="compareWith" aria-label="Compare with version">${others.map((o) => html`<option value="${o.id}">${vText(o)} — ${o.id}</option>`)}</select>
     ${btn('compareWith', 'Compare', { id, kind: 'small' })}</div></section>` : ''}
-  <section class="card manuscript-card">
-    <div class="card-head"><div class="actions"><h2>Manuscript</h2>${labelChip('VERBATIM')}</div>
-      <div class="actions">${v.manuscript.text && ttsSupported ? btn('listen', 'Listen', { id, kind: 'small primary', icon: '🔊' }) : ''}
-      ${v.manuscript.text ? btn('copyManuscript', 'Copy', { id, kind: 'small ghost' }) : ''}</div></div>
-    ${v.manuscript.limitation ? html`<p class="banner warn">${v.manuscript.limitation}</p>` : ''}
-    ${v.manuscript.text ? html`<pre class="manuscript" tabindex="0" data-version="${v.id}">${segmentText(v.manuscript.text).map((sg) => (sg.para === null ? sg.text : html`<span class="para" data-p="${sg.para}">${sg.text}</span>`))}</pre>`
-      : html`<p class="muted">No text stored (${v.manuscript.availability}). A missing record does not establish that the text never existed.</p>`}
-    <p class="muted small">Preserved exactly as supplied. Manuscripts cannot be edited — submit a new version instead (PCP 6.4).</p>
-  </section>
   ${v.corrections.length ? html`<section class="card"><div class="card-head"><h2>Corrections</h2></div>
     <ul class="plain">${v.corrections.map((c) => html`<li><strong>${c.field}</strong>: “${c.previous ?? '—'}” → “${c.value ?? '—'}” <div class="muted small">${c.reason} · ${c.by} · ${fmtDate(c.at)}</div></li>`)}</ul></section>` : ''}
   ${issuesSection(state, { type: 'version', id })}

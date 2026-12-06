@@ -279,3 +279,9 @@ body.reading main { padding-bottom: 260px; }
 @media (prefers-reduced-motion: reduce) { .rb-progress span, .manuscript.listening .para { transition: none; } }
 body.reading .toast { top: calc(16px + env(safe-area-inset-top)); bottom: auto; transform: translate(-50%, -20px); }
 body.reading .toast.show { transform: translate(-50%, 0); }
+
+/* Manuscript first */
+.ms-head { align-items: center; }
+.ms-picker select { width: auto; min-width: 150px; font-size: 16px; }
+.ms-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.btn.listen-btn { font-size: 1rem; padding: 10px 18px; min-height: 46px; }

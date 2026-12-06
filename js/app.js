@@ -18,7 +18,7 @@ import {
 } from './core/vocab.js';
 
 const store = new Store();
-const ui = { findings: [], query: '', modFilter: '', activityQuery: '', registryTab: 'protocols', persisted: false, memoryOnly: false };
+const ui = { pieceVersion: {}, findings: [], query: '', modFilter: '', activityQuery: '', registryTab: 'protocols', persisted: false, memoryOnly: false };
 const S = () => store.state;
 const ctx = () => ({ now: new Date().toISOString(), actor: S().meta.author });
 const today = () => new Date().toISOString().slice(0, 10);
@@ -112,6 +112,12 @@ function render() {
   // Live inputs
   bindInput('#pieceSearch', (v) => { ui.query = v; });
   bindInput('#activitySearch', (v) => { ui.activityQuery = v; });
+  const vp = $('#versionPicker');
+  if (vp) vp.addEventListener('change', () => {
+    ui.pieceVersion[vp.dataset.piece] = vp.value;
+    if (Reader.readerVersionId() && Reader.readerVersionId() !== vp.value) Reader.close();
+    render();
+  });
   const mf = $('#modFilter');
   if (mf) mf.addEventListener('change', () => { ui.modFilter = mf.value; render(); });
   Reader.sync();
@@ -126,7 +132,7 @@ function bindInput(sel, set) {
 let lastHash = '';
 function onRoute() {
   const reading = Reader.readerVersionId();
-  if (reading && location.hash !== `#/version/${reading}`) Reader.close();
+  if (reading && location.hash !== `#/version/${reading}` && location.hash !== `#/piece/${reading.slice(0, 10)}`) Reader.close();
   render();
   if (location.hash !== lastHash) { window.scrollTo(0, 0); lastHash = location.hash; }
 }
@@ -320,7 +326,9 @@ const actions = {
         } else {
           toast(`Registered ${r.versionId}`);
         }
-        go(`#/version/${r.versionId}`);
+        ui.pieceVersion[pieceId] = r.versionId;
+        if (Reader.readerVersionId()) Reader.close();
+        go(`#/piece/${pieceId}`);
       },
     });
   },
@@ -385,14 +393,6 @@ const actions = {
   listen(versionId) {
     const v = S().versions[versionId];
     Reader.startReading(v, S().pieces[v.pieceId].title);
-  },
-  listenPiece(pieceId) {
-    const d = M.designations(S(), pieceId);
-    const vid = d.canonical || d.latestSubmitted;
-    if (!vid) return;
-    location.hash = `#/version/${vid}`;
-    render();
-    Reader.startReading(S().versions[vid], S().pieces[pieceId].title);
   },
   exportVersionDoc(versionId) {
     download(versionFilename(versionId), consolidatedVersionDocument(S(), versionId));
