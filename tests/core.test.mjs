@@ -252,3 +252,24 @@ test('paragraph diff', async () => {
   const ops = diffParagraphs('a\n\nb\n\nc', 'a\n\nB\n\nc');
   assert.deepEqual(ops.map((o) => o.op), ['same', 'del', 'add', 'same']);
 });
+
+test('read-aloud segmentation preserves the exact manuscript text', async () => {
+  const { segmentText, paragraphsForReading, chunkForSpeech, rankVoices } = await import('../js/core/speech.js');
+  const text = '  Title\r\n\r\nFirst para line one\nline two.\n\n\n   Second   para.  \n';
+  const segs = segmentText(text);
+  assert.equal(segs.map((s) => s.text).join(''), text);
+  assert.deepEqual(paragraphsForReading(text), ['Title', 'First para line one line two.', 'Second para.']);
+  const long = 'This is a sentence. '.repeat(30);
+  const chunks = chunkForSpeech(long.trim(), 200);
+  assert.ok(chunks.every((c) => c.length <= 200));
+  assert.equal(chunks.join(' ').replace(/\s+/g, ' '), long.trim());
+  const ranked = rankVoices([
+    { name: 'Zarvox', lang: 'en-US', localService: true, voiceURI: 'z' },
+    { name: 'Samantha', lang: 'en-US', localService: true, voiceURI: 's' },
+    { name: 'Microsoft Aria Online (Natural)', lang: 'en-US', localService: false, voiceURI: 'a' },
+    { name: 'Thomas', lang: 'fr-FR', localService: true, voiceURI: 't' },
+  ], 'en-US');
+  assert.equal(ranked[0].voice.voiceURI, 'a');
+  assert.ok(ranked[0].natural);
+  assert.equal(ranked[ranked.length - 1].voice.voiceURI, 'z');
+});

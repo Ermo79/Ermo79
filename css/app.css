@@ -255,3 +255,27 @@ dialog form { display: flex; flex-direction: column; max-height: calc(100vh - 32
 @media (max-width: 820px) { .toast { bottom: calc(84px + env(safe-area-inset-bottom)); } }
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
 .export-sheet { display: flex; flex-direction: column; max-height: calc(100vh - 32px); }
+
+/* Read-aloud player */
+.manuscript.listening .para { cursor: pointer; border-radius: 4px; transition: background-color .2s; }
+.manuscript .para.current { background: color-mix(in srgb, var(--gold) 22%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 22%, transparent); }
+.reader-bar { position: fixed; z-index: 30; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); width: min(520px, calc(100vw - 276px));
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 12px 14px; box-shadow: 0 12px 40px rgba(0,0,0,.18); }
+.rb-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.rb-title { display: flex; flex-direction: column; min-width: 0; }
+.rb-title strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-progress { height: 4px; background: var(--surface-2); border-radius: 2px; margin: 8px 0 10px; overflow: hidden; }
+.rb-progress span { display: block; height: 100%; background: var(--gold); transition: width .3s; }
+.rb-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rb-controls select { width: auto; min-height: 40px; padding: 6px 8px; font-size: 16px; }
+.rb-controls select#rbVoice { flex: 1 1 160px; min-width: 0; }
+.rb-play { width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); font-size: 1rem; cursor: pointer; flex-shrink: 0; }
+.rb-hint { margin: 8px 0 0; font-size: .8rem; color: var(--muted); }
+body.reading main { padding-bottom: 260px; }
+@media (max-width: 820px) {
+  .reader-bar { left: 8px; right: 8px; width: auto; bottom: calc(72px + env(safe-area-inset-bottom)); }
+  body.reading main { padding-bottom: calc(330px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { .rb-progress span, .manuscript.listening .para { transition: none; } }
+body.reading .toast { top: calc(16px + env(safe-area-inset-top)); bottom: auto; transform: translate(-50%, -20px); }
+body.reading .toast.show { transform: translate(-50%, 0); }

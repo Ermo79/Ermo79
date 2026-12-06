@@ -10,6 +10,7 @@ An installable web app (PWA) that puts the Project Control Protocol (PCP v1.6.1)
 - **Questions and conflicts**: kept separate from questions for the author, with a resolution log.
 - **Registry**: the protocol hierarchy with append-only version histories, the modality registry, and each modality's form registry. The initial registry is seeded from PCP Part XIV.
 - **Master Index snapshots**: unique and never overwritten. Their IDs use a provisional format until the snapshot ID convention is approved.
+- **Read aloud**: a **Listen** button on each version, and on each piece for its canonical or latest version. It uses the most natural voice installed on the device and offers speed and voice choices, play/pause and skip. The paragraph being read is highlighted, and you can tap a paragraph to jump to it. The text never leaves the device and the manuscript is never changed.
 - **Integrity checks, an audit log and exports**: consolidated version documents with the 11 required sections, continuity briefs, the Master Index in Markdown, and a full JSON backup.
 
 ## Run it

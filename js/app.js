@@ -10,6 +10,7 @@ import { runIntegrity } from './core/integrity.js';
 import { createSnapshot } from './core/snapshots.js';
 import { consolidatedVersionDocument, continuityBrief, masterIndexDocument } from './core/export.js';
 import { seedState } from './core/seed.js';
+import * as Reader from './ui/reader.js';
 import { displayVersion, versionFilename } from './core/ids.js';
 import {
   LABELS, LABEL_HELP, VERIFICATIONS, PROTOCOL_STATUSES, MODALITY_STATUSES, VERSION_STATUSES,
@@ -113,6 +114,7 @@ function render() {
   bindInput('#activitySearch', (v) => { ui.activityQuery = v; });
   const mf = $('#modFilter');
   if (mf) mf.addEventListener('change', () => { ui.modFilter = mf.value; render(); });
+  Reader.sync();
   if (focused && $(`#${focused}`)) { const el = $(`#${focused}`); el.focus(); try { el.setSelectionRange(caret, caret); } catch { /* not text */ } }
 }
 
@@ -123,6 +125,8 @@ function bindInput(sel, set) {
 
 let lastHash = '';
 function onRoute() {
+  const reading = Reader.readerVersionId();
+  if (reading && location.hash !== `#/version/${reading}`) Reader.close();
   render();
   if (location.hash !== lastHash) { window.scrollTo(0, 0); lastHash = location.hash; }
 }
@@ -377,6 +381,18 @@ const actions = {
         toast(r ? 'Correction recorded' : 'No change — value was already the same', r ? 'ok' : 'info');
       },
     });
+  },
+  listen(versionId) {
+    const v = S().versions[versionId];
+    Reader.startReading(v, S().pieces[v.pieceId].title);
+  },
+  listenPiece(pieceId) {
+    const d = M.designations(S(), pieceId);
+    const vid = d.canonical || d.latestSubmitted;
+    if (!vid) return;
+    location.hash = `#/version/${vid}`;
+    render();
+    Reader.startReading(S().versions[vid], S().pieces[pieceId].title);
   },
   exportVersionDoc(versionId) {
     download(versionFilename(versionId), consolidatedVersionDocument(S(), versionId));
@@ -714,6 +730,11 @@ async function boot() {
   store.subscribe(() => { ui.findings = runIntegrity(S(), { verifyHashes: false }); render(); });
 
   document.addEventListener('click', (e) => {
+    const para = e.target.closest('.manuscript[data-version] .para');
+    if (para) {
+      const v = S().versions[para.closest('.manuscript').dataset.version];
+      if (v && Reader.onManuscriptClick(e, v, S().pieces[v.pieceId].title)) return;
+    }
     const b = e.target.closest('[data-action]');
     if (!b) return;
     const fn = actions[b.dataset.action];

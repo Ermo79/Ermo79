@@ -7,6 +7,8 @@ import { displayVersion, versionFilename } from '../core/ids.js';
 import { versionsOf, designations, effectiveLabel, currentProtocolVersion, activeSession } from '../core/model.js';
 import { findingsFor } from '../core/integrity.js';
 import { diffParagraphs, normalizeTitle } from '../core/text.js';
+import { segmentText } from '../core/speech.js';
+import { ttsSupported } from './reader.js';
 import { LABEL_HELP, LEVELS, ISSUE_KINDS } from '../core/vocab.js';
 
 // ───────────── small building blocks ─────────────
@@ -266,7 +268,7 @@ export function pieceView(state, { id }, ui) {
   return html`${pageHead(p.title, {
     back: project ? { href: `#/project/${project.id}`, label: project.title } : { href: '#/pieces', label: 'Pieces' },
     sub: html`${idChip(p.id)} ${statusChip(p.status)} ${p.aliases.length ? html`<span class="muted">Also known as: ${p.aliases.join('; ')}</span>` : ''}`,
-    actions: html`${btn('submitVersion', 'Submit version', { id, kind: 'primary', icon: '＋' })}${btn('renamePiece', 'Rename', { id })}${btn('editPiece', 'Edit', { id })}${btn('exportBrief', 'Resume brief', { id, kind: 'ghost', icon: '⤓' })}`,
+    actions: html`${btn('submitVersion', 'Submit version', { id, kind: 'primary', icon: '＋' })}${ttsSupported && (d.canonical || d.latestSubmitted) && state.versions[d.canonical || d.latestSubmitted].manuscript.text ? btn('listenPiece', `Listen to ${vText(state.versions[d.canonical || d.latestSubmitted])}`, { id, icon: '🔊' }) : ''}${btn('renamePiece', 'Rename', { id })}${btn('editPiece', 'Edit', { id })}${btn('exportBrief', 'Resume brief', { id, kind: 'ghost', icon: '⤓' })}`,
   })}
   <section class="card">
     <div class="card-head"><h2>Designations</h2><span class="muted small">Independent — never collapsed into one label (PCP 5.6, 5.9)</span></div>
@@ -367,10 +369,11 @@ export function versionView(state, { id }, ui) {
     <div class="toolbar"><select id="compareWith" aria-label="Compare with version">${others.map((o) => html`<option value="${o.id}">${vText(o)} — ${o.id}</option>`)}</select>
     ${btn('compareWith', 'Compare', { id, kind: 'small' })}</div></section>` : ''}
   <section class="card manuscript-card">
-    <div class="card-head"><h2>Manuscript</h2>${labelChip('VERBATIM')}
-      ${v.manuscript.text ? btn('copyManuscript', 'Copy', { id, kind: 'small ghost' }) : ''}</div>
+    <div class="card-head"><div class="actions"><h2>Manuscript</h2>${labelChip('VERBATIM')}</div>
+      <div class="actions">${v.manuscript.text && ttsSupported ? btn('listen', 'Listen', { id, kind: 'small primary', icon: '🔊' }) : ''}
+      ${v.manuscript.text ? btn('copyManuscript', 'Copy', { id, kind: 'small ghost' }) : ''}</div></div>
     ${v.manuscript.limitation ? html`<p class="banner warn">${v.manuscript.limitation}</p>` : ''}
-    ${v.manuscript.text ? html`<pre class="manuscript" tabindex="0">${v.manuscript.text}</pre>`
+    ${v.manuscript.text ? html`<pre class="manuscript" tabindex="0" data-version="${v.id}">${segmentText(v.manuscript.text).map((sg) => (sg.para === null ? sg.text : html`<span class="para" data-p="${sg.para}">${sg.text}</span>`))}</pre>`
       : html`<p class="muted">No text stored (${v.manuscript.availability}). A missing record does not establish that the text never existed.</p>`}
     <p class="muted small">Preserved exactly as supplied. Manuscripts cannot be edited — submit a new version instead (PCP 6.4).</p>
   </section>

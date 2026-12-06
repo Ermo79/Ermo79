@@ -1,10 +1,11 @@
 // Offline support: cache the app shell; network first so updates arrive when online.
-const CACHE = 'pcp-v1';
+const CACHE = 'pcp-v2';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'icons/icon.svg',
   'js/app.js', 'js/store.js', 'js/ui/dom.js', 'js/ui/forms.js', 'js/ui/views.js', 'js/ui/views-registry.js',
   'js/core/ids.js', 'js/core/sha256.js', 'js/core/text.js', 'js/core/vocab.js', 'js/core/model.js',
   'js/core/integrity.js', 'js/core/snapshots.js', 'js/core/seed.js', 'js/core/export.js',
+  'js/core/speech.js', 'js/ui/reader.js',
 ];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
