@@ -11,5 +11,6 @@
   "model.part04.bin",
   "model.part05.bin",
   "model.part06.bin"
- ]
+ ],
+ "voice": "am_michael.bin"
 }

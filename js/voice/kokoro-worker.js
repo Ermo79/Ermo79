@@ -33,8 +33,11 @@ async function cachedFetch(url) {
   return buf;
 }
 
+let manifestPromise = null;
+const getManifest = () => (manifestPromise ||= fetch(new URL('model.json', KOKORO_DIR)).then((r) => r.json()));
+
 async function loadModel() {
-  const manifest = await (await fetch(new URL('model.json', KOKORO_DIR))).json();
+  const manifest = await getManifest();
   const model = new Uint8Array(manifest.size);
   let offset = 0;
   self.postMessage({ type: 'progress', loaded: 0, total: manifest.size });
@@ -54,7 +57,8 @@ async function loadModel() {
 
 async function load() {
   if (session) return;
-  const [model, voiceBuf] = await Promise.all([loadModel(), cachedFetch(new URL('am_michael.bin', KOKORO_DIR).href)]);
+  const voiceFile = (await getManifest()).voice || 'am_michael.bin';
+  const [model, voiceBuf] = await Promise.all([loadModel(), cachedFetch(new URL(voiceFile, KOKORO_DIR).href)]);
   voice = new Float32Array(voiceBuf);
   session = await ort.InferenceSession.create(model, { executionProviders: ['wasm'] });
 }
