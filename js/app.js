@@ -11,6 +11,7 @@ import { createSnapshot } from './core/snapshots.js';
 import { consolidatedVersionDocument, continuityBrief, masterIndexDocument } from './core/export.js';
 import { seedState } from './core/seed.js';
 import * as Reader from './ui/reader.js';
+import * as Studio from './ui/voice-studio.js';
 import { displayVersion, versionFilename } from './core/ids.js';
 import {
   LABELS, LABEL_HELP, VERIFICATIONS, PROTOCOL_STATUSES, MODALITY_STATUSES, VERSION_STATUSES,
@@ -45,6 +46,7 @@ const routes = [
   [/^#\/integrity$/, R.integrityView, 'more'],
   [/^#\/activity$/, R.activityView, 'more'],
   [/^#\/settings$/, R.settingsView, 'more'],
+  [/^#\/voice$/, Studio.voiceView, 'more'],
   [/^#\/more$/, moreView, 'more'],
 ];
 
@@ -54,6 +56,7 @@ function moreView() {
     <a href="#/snapshots">Master Index snapshots</a>
     <a href="#/integrity">Integrity checks</a>
     <a href="#/activity">Activity log</a>
+    <a href="#/voice">My voice</a>
     <a href="#/settings">Settings & data</a>
   </nav>`;
 }
@@ -67,6 +70,7 @@ const ICONS = {
   integrity: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
   activity: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+  voice: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
   more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
 };
 const icon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
@@ -75,7 +79,7 @@ function shell() {
   const side = [
     ['#/', 'home', 'Overview'], ['#/projects', 'projects', 'Projects'], ['#/pieces', 'pieces', 'Pieces'],
     ['#/registry', 'registry', 'Registry'], ['#/snapshots', 'snapshots', 'Snapshots'], ['#/integrity', 'integrity', 'Integrity'],
-    ['#/activity', 'activity', 'Activity'], ['#/settings', 'settings', 'Settings'],
+    ['#/activity', 'activity', 'Activity'], ['#/voice', 'voice', 'My voice'], ['#/settings', 'settings', 'Settings'],
   ];
   const bottom = [['#/', 'home', 'Overview'], ['#/pieces', 'pieces', 'Pieces'], ['#/projects', 'projects', 'Projects'], ['#/registry', 'registry', 'Registry'], ['#/more', 'more', 'More']];
   document.getElementById('app').innerHTML = `
@@ -106,7 +110,7 @@ function render() {
   const caret = focused && document.activeElement.selectionStart;
   main.innerHTML = String(view(S(), params, ui));
   // Active nav
-  const sideKey = { more: hash.includes('snapshot') ? 'snapshots' : hash.includes('integrity') ? 'integrity' : hash.includes('activity') ? 'activity' : 'settings' }[section] || section;
+  const sideKey = { more: hash.includes('snapshot') ? 'snapshots' : hash.includes('integrity') ? 'integrity' : hash.includes('activity') ? 'activity' : hash.includes('voice') ? 'voice' : 'settings' }[section] || section;
   $$('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === sideKey));
   $$('[data-bnav]').forEach((a) => a.classList.toggle('active', a.dataset.bnav === section));
   // Live inputs
@@ -120,6 +124,9 @@ function render() {
   });
   const mf = $('#modFilter');
   if (mf) mf.addEventListener('change', () => { ui.modFilter = mf.value; render(); });
+  const studio = $('#voiceStudio');
+  if (studio) Studio.mount(studio, S());
+  else Studio.unmount();
   Reader.sync();
   if (focused && $(`#${focused}`)) { const el = $(`#${focused}`); el.focus(); try { el.setSelectionRange(caret, caret); } catch { /* not text */ } }
 }
@@ -411,7 +418,7 @@ const actions = {
       toast('There is no manuscript text to read yet. Tap “Add the manuscript”, paste the text, then tap Listen.', 'info');
       return;
     }
-    if (!Reader.ttsSupported) {
+    if (!Reader.canRead()) {
       openForm({
         title: 'Read-aloud isn’t available here',
         submitLabel: 'OK',

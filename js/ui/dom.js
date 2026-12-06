@@ -49,6 +49,22 @@ export function fmtDay(iso) {
 }
 
 const embedded = (() => { try { return window.self !== window.top; } catch { return true; } })();
+/** True inside an embedded preview, where downloads and the microphone are blocked. */
+export const isEmbedded = embedded;
+
+/** Save binary data as a file. Returns false where downloads are blocked. */
+export function downloadBlob(filename, blob) {
+  if (embedded) return false;
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  return true;
+}
 
 /** In an embedded preview, downloads are blocked, so show the text with a Copy button instead. */
 function showExport(filename, text) {

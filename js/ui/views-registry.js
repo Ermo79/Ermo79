@@ -205,6 +205,9 @@ export function settingsView(state, _p, ui) {
     ${session ? html`<p>Open: Stage Zero <strong>${session.mode}</strong>, Addition A <strong>${session.additionA}</strong>.</p>${btn('endSession', 'End session', { kind: 'small ghost' })}`
       : html`<p class="muted">No open session.</p>${btn('startSession', 'Start session', { kind: 'small' })}`}
   </section>
+  <section class="card"><div class="card-head"><h2>My voice</h2></div>
+    <p>Record your own voice, train it, and have Listen read your manuscripts in it — offline, on this device.</p>
+    <div class="actions"><a class="btn small" href="#/voice">Open My voice</a></div></section>
   <section class="card"><div class="card-head"><h2>Your data</h2></div>
     <p>Everything is stored on this device${ui.memoryOnly ? html` — <strong>but storage is unavailable here, so changes will be lost when you close the app.</strong>` : ''}.
       ${ui.persisted ? 'The browser has agreed to keep it persistently.' : 'The browser may clear it under storage pressure, so keep backups.'}

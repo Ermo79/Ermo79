@@ -11,6 +11,7 @@ An installable web app (PWA) that puts the Project Control Protocol (PCP v1.6.1)
 - **Registry**: the protocol hierarchy with append-only version histories, the modality registry, and each modality's form registry. The initial registry is seeded from PCP Part XIV.
 - **Master Index snapshots**: unique and never overwritten. Their IDs use a provisional format until the snapshot ID convention is approved.
 - **Read aloud**: a **Listen** button on each version, and on each piece for its canonical or latest version. It uses the most natural voice installed on the device and offers speed and voice choices, play/pause and skip. The paragraph being read is highlighted, and you can tap a paragraph to jump to it. The text never leaves the device and the manuscript is never changed.
+- **My voice**: record your own voice in the app's recording studio (sentences from your manuscripts plus ~100 phonetically varied ones), download the training set, train it free in Google Colab with `training/train_my_voice.ipynb`, then add the voice files back in the app. Listen then reads in your voice, offline, generated on the device by [Piper](https://github.com/OHF-Voice/piper1-gpl). See [training/README.md](training/README.md). Third-party engine files and their licences: [vendor/NOTICE.md](vendor/NOTICE.md).
 - **Integrity checks, an audit log and exports**: consolidated version documents with the 11 required sections, continuity briefs, the Master Index in Markdown, and a full JSON backup.
 
 ## Run it
@@ -20,7 +21,7 @@ npm start      # http://localhost:8080
 npm test       # core protocol rules
 ```
 
-There's no build step. To use it on your phone, host the folder on any static host with HTTPS (for example GitHub Pages), open it, and choose "Add to Home Screen" or "Install".
+There's no build step. Recording needs the microphone, which browsers allow only on HTTPS or `localhost`. To use it on your phone, host the folder on any static host with HTTPS (for example GitHub Pages), open it, and choose "Add to Home Screen" or "Install".
 
 ## Data
 
