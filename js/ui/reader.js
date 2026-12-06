@@ -7,6 +7,7 @@
 import { html, $, $$, toast } from './dom.js';
 import { paragraphsForReading, chunkForSpeech, rankVoices } from '../core/speech.js';
 import { displayVersion } from '../core/ids.js';
+import { encodeWav } from '../core/audio.js';
 import { engine, hasVoiceSync, getVoiceInfo, builtinEngine, builtinSupported, BUILTIN_VOICE } from '../voice/engine.js';
 
 export const ttsSupported = typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
@@ -26,7 +27,7 @@ const R = {
   versionId: null, title: '', paras: [], idx: 0, chunks: [], chunkIdx: 0,
   playing: false, token: 0, open: false,
   rate: Number(pref.get('rate')) || 1, voiceURI: pref.get('voice2') || '',
-  preparing: false, audio: null, source: null, cache: new Map(),
+  preparing: false, prepStart: 0, player: null, clipUrl: '', cache: new Map(),
 };
 
 let myVoice = null;
@@ -84,16 +85,49 @@ function stopSpeaking() {
   R.playing = false;
   R.preparing = false;
   if (synth) synth.cancel();
-  if (R.source) { try { R.source.onended = null; R.source.stop(); } catch { /* already stopped */ } R.source = null; }
+  if (R.player) { R.player.onended = null; R.player.onerror = null; R.player.pause(); }
 }
 
-/** Audio output for the personal voice. Must be created or resumed inside a tap. */
+// A tiny silent WAV, played inside a tap so the browser (iPhone especially) lets this player make sound later.
+const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQAAAAA=';
+
+/**
+ * Audio output for generated voices: one <audio> element, unlocked during a tap.
+ * (An <audio> element keeps playing with the iPhone's silent switch on and isn't suspended like Web Audio.)
+ */
 function unlockAudio() {
   if (!usesEngine()) return;
-  const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return;
-  if (!R.audio) R.audio = new AC();
-  if (R.audio.state === 'suspended') R.audio.resume();
+  if (!R.player) {
+    R.player = new Audio();
+    R.player.preload = 'auto';
+    R.player.setAttribute('playsinline', '');
+  }
+  if (R.player.paused) {
+    R.player.src = SILENT_WAV;
+    R.player.play().catch(() => { /* unlocking is best effort */ });
+  }
+}
+
+/** Seconds counter and "use device voice" button while a generated voice is getting ready. */
+let waitTimer = 0;
+function startWaitTicker() {
+  clearInterval(waitTimer);
+  waitTimer = setInterval(() => {
+    if (!R.open || !R.preparing) { clearInterval(waitTimer); return; }
+    const secs = Math.round((Date.now() - R.prepStart) / 1000);
+    const el = $('#rbWait');
+    if (el) el.textContent = `${secs} s`;
+    if (secs >= 8 && ttsSupported && voiceKind() === 'builtin' && !$('#readerBar [data-rb=device]')) drawBar();
+  }, 1000);
+}
+
+/** Switch to the device's own best voice for the rest of this reading (not saved as the choice). */
+function fallBackToDevice(reason) {
+  const best = voices()[0];
+  if (!best) return false;
+  R.voiceURI = best.voice.voiceURI;
+  toast(`${reason} Reading with ${best.voice.name} instead.`, 'info');
+  return true;
 }
 
 function play() {
@@ -167,7 +201,7 @@ function nextPosition(idx, chunkIdx) {
 async function speakEngine() {
   const token = ++R.token;
   if (synth) synth.cancel();
-  if (R.source) { try { R.source.onended = null; R.source.stop(); } catch { /* ignore */ } R.source = null; }
+  if (R.player) { R.player.onended = null; R.player.onerror = null; }
   const text = R.chunks[R.chunkIdx];
   if (text === undefined) { advance(token); return; }
   sync();
@@ -176,15 +210,24 @@ async function speakEngine() {
   let clip;
   try {
     R.preparing = true;
+    R.prepStart = Date.now();
+    startWaitTicker();
     const slow = setTimeout(() => { if (token === R.token) drawBar(); }, 250);
     clip = await pending;
     clearTimeout(slow);
   } catch (err) {
     if (token !== R.token) return;
     R.preparing = false;
+    const who = voiceKind() === 'mine' ? 'Your voice' : `${BUILTIN_VOICE.name}’s voice`;
+    if (fallBackToDevice(`${who} couldn’t start on this device (${err.message}).`)) {
+      R.cache.clear();
+      speakCurrent();
+      drawBar();
+      return;
+    }
     R.playing = false;
     drawBar();
-    toast(`${voiceKind() === 'mine' ? 'Your voice' : 'The built-in voice'} could not play: ${err.message}`, 'error');
+    toast(`${who} could not play: ${err.message}`, 'error');
     return;
   }
   if (token !== R.token) return;
@@ -197,17 +240,29 @@ async function speakEngine() {
     const after2 = nextPosition(after[0], after[1]);
     if (after2) clipFor(after2[0], after2[1]);
   }
-  unlockAudio();
-  const ctx = R.audio;
-  if (!clip.samples.length || !ctx) { advance(token); return; }
-  const buf = ctx.createBuffer(1, clip.samples.length, clip.sampleRate);
-  buf.getChannelData(0).set(clip.samples);
-  const src = ctx.createBufferSource();
-  src.buffer = buf;
-  src.connect(ctx.destination);
-  src.onended = () => { if (token === R.token) { R.source = null; advance(token); } };
-  R.source = src;
-  src.start();
+  if (!clip.samples.length) { advance(token); return; }
+  if (!R.player) unlockAudio();
+  const pl = R.player;
+  if (R.clipUrl) URL.revokeObjectURL(R.clipUrl);
+  R.clipUrl = URL.createObjectURL(new Blob([encodeWav(clip.samples, clip.sampleRate)], { type: 'audio/wav' }));
+  const seconds = clip.samples.length / clip.sampleRate;
+  pl.onended = () => { if (token === R.token) advance(token); };
+  pl.onerror = () => { if (token === R.token) advance(token); };
+  pl.src = R.clipUrl;
+  pl.play().catch((err) => {
+    if (token !== R.token || err.name === 'AbortError') return;
+    R.playing = false;
+    drawBar();
+    toast('Your device didn’t allow the sound to start. Tap ▶ to play.', 'info');
+  });
+  // If the device never reports the end of the sentence, don't wait forever.
+  setTimeout(() => {
+    if (token !== R.token || !R.playing) return;
+    if (pl.currentTime > 0) { advance(token); return; }
+    stopSpeaking();
+    drawBar();
+    toast('Your device didn’t play the sound. Check that the volume is up, then tap ▶.', 'info');
+  }, seconds * 1000 + 6000);
 }
 
 function advance(token) {
@@ -287,7 +342,8 @@ function drawBar() {
         ${list.length ? list.map(({ voice, natural }) => html`<option value="${voice.voiceURI}" ${cur && voice.voiceURI === cur.voiceURI ? 'selected' : ''}>${natural ? '★ ' : ''}${voice.name} (${voice.lang})</option>`) : (myVoice || builtinSupported ? '' : html`<option>Default voice</option>`)}
       </select>
     </div>
-    ${R.preparing && R.playing ? html`<p class="rb-hint rb-preparing" role="status">${loadingPct !== null ? `Loading ${BUILTIN_VOICE.name}’s voice… ${loadingPct}% (first time only, about 92 MB)` : mine ? 'Preparing your voice…' : `Preparing ${BUILTIN_VOICE.name}’s voice…`}</p>` : ''}
+    ${R.preparing && R.playing ? html`<p class="rb-hint rb-preparing" role="status">${loadingPct !== null ? `Loading ${BUILTIN_VOICE.name}’s voice… ${loadingPct}% (first time only, about 92 MB)` : mine ? 'Preparing your voice…' : `Preparing ${BUILTIN_VOICE.name}’s voice…`} <span id="rbWait" class="muted">${Math.round((Date.now() - R.prepStart) / 1000)} s</span></p>
+      ${kind === 'builtin' && ttsSupported && Date.now() - R.prepStart >= 8000 ? html`<p class="rb-hint">Taking a while? <button type="button" class="btn small" data-rb="device">Use this device’s voice instead</button></p>` : ''}` : ''}
     ${kind === 'device' && !myVoice && !builtinSupported && list.length && !list[0].natural ? html`<p class="rb-hint">For more realistic voices: on iPhone or Mac, download a Premium or Enhanced voice in Settings → Accessibility → Spoken Content → Voices. On Windows, open the app in Microsoft Edge to use its Natural voices.</p>` : ''}
     <p class="rb-hint">Tap any paragraph to read from there.</p>`);
   sync();
@@ -298,7 +354,14 @@ function onBarClick(e) {
   if (!b) return;
   const a = b.dataset.rb;
   if (a === 'close') close();
-  else if (a === 'toggle') { if (R.playing) pause(); else { unlockAudio(); play(); } }
+  else if (a === 'device') {
+    stopSpeaking();
+    const best = voices()[0];
+    if (best) { R.voiceURI = best.voice.voiceURI; pref.set('voice2', R.voiceURI); }
+    R.playing = true;
+    speakCurrent();
+    drawBar();
+  } else if (a === 'toggle') { if (R.playing) pause(); else { unlockAudio(); play(); } }
   else if (a === 'prev') goTo(R.chunkIdx > 0 ? R.idx : R.idx - 1);
   else if (a === 'next') goTo(R.idx + 1);
 }

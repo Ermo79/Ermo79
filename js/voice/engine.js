@@ -60,6 +60,15 @@ export async function removeVoice() {
   engine.reset();
 }
 
+/** Reject if `promise` takes longer than `ms`; `onTimeout` runs first (to stop a stuck worker). */
+function withTimeout(promise, ms, message, onTimeout) {
+  let timer;
+  return Promise.race([
+    promise.finally(() => clearTimeout(timer)),
+    new Promise((_, reject) => { timer = setTimeout(() => { onTimeout?.(); reject(new Error(message)); }, ms); }),
+  ]);
+}
+
 // ---- recorded clips ----
 export const clips = {
   all: () => tx('clips', 'readonly', (s) => s.getAll()),
@@ -121,8 +130,8 @@ class PiperEngine {
 
   /** Generate speech for one piece of text. Resolves { samples: Float32Array, sampleRate }. */
   async synth(text, rate = 1) {
-    await this.load();
-    const m = await this.call({ type: 'speak', text, rate });
+    await withTimeout(this.load(), 120000, 'it took too long to load', () => this.reset());
+    const m = await withTimeout(this.call({ type: 'speak', text, rate }), 90000, 'it stopped responding', () => this.reset());
     return { samples: m.samples, sampleRate: m.sampleRate };
   }
 }
@@ -184,11 +193,25 @@ class KokoroEngine {
 
   emit(m) { this.progress = m; this.listeners.forEach((f) => f(m)); }
 
+  reset() {
+    this.workers.forEach((w) => w.terminate());
+    this.workers = [];
+    this.ready = null;
+    this.progress = null;
+  }
+
   load() {
     if (!this.ready) {
-      const first = new KokoroWorker((m) => this.emit(m));
+      // Give up if loading shows no progress for 45 seconds (a stopped worker never reports an error).
+      let stall;
+      const watch = new Promise((_, reject) => {
+        const arm = () => { clearTimeout(stall); stall = setTimeout(() => reject(new Error('it stopped responding while loading')), 45000); };
+        arm();
+        this._arm = arm;
+      });
+      const first = new KokoroWorker((m) => { this._arm?.(); this.emit(m); });
       this.workers = [first];
-      this.ready = first.call({ type: 'load' }).then(() => {
+      this.ready = Promise.race([first.call({ type: 'load' }), watch]).finally(() => { clearTimeout(stall); this._arm = null; }).then(() => {
         this.emit('ready');
         // Extra copies load from the files just cached, in the background.
         for (let i = 1; i < poolSize(); i++) {
@@ -196,12 +219,7 @@ class KokoroEngine {
           w.call({ type: 'load' }).then(() => this.workers.push(w), () => w.terminate());
         }
       });
-      this.ready.catch(() => {
-        this.workers.forEach((w) => w.terminate());
-        this.workers = [];
-        this.ready = null;
-        this.progress = null;
-      });
+      this.ready.catch(() => this.reset());
     }
     return this.ready;
   }
@@ -209,7 +227,8 @@ class KokoroEngine {
   async synth(text, rate = 1) {
     await this.load();
     const w = this.workers.reduce((a, b) => (b.pending.size < a.pending.size ? b : a));
-    const m = await w.call({ type: 'speak', text, rate });
+    // A sentence takes a few seconds; queued ones wait their turn, so allow generously, then restart.
+    const m = await withTimeout(w.call({ type: 'speak', text, rate }), 90000, 'it stopped responding', () => this.reset());
     return { samples: m.samples, sampleRate: m.sampleRate };
   }
 }

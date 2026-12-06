@@ -19,18 +19,38 @@ ort.env.wasm.wasmPaths = new URL('../../vendor/ort/', import.meta.url).href;
 let session = null;
 let voice = null;
 
-async function cachedFetch(url) {
-  let cache = null;
-  try { cache = await caches.open(CACHE); } catch { /* Cache Storage unavailable */ }
+async function openCache() {
+  try {
+    // Some browsers never answer inside embedded pages; don't let that hold up the voice.
+    return await Promise.race([caches.open(CACHE), new Promise((r) => setTimeout(() => r(null), 3000))]);
+  } catch { return null; }
+}
+
+/** Fetch a file (from Cache Storage when saved), reporting bytes as they arrive via onBytes(n). */
+async function cachedFetch(url, onBytes = () => {}) {
+  const cache = await openCache();
   if (cache) {
-    const hit = await cache.match(url);
-    if (hit) return hit.arrayBuffer();
+    const hit = await cache.match(url).catch(() => null);
+    if (hit) { const buf = await hit.arrayBuffer(); onBytes(buf.byteLength); return buf; }
   }
   const res = await fetch(url);
-  if (!res.ok) throw new Error(`Could not load the voice (${res.status})`);
-  const buf = await res.arrayBuffer();
-  if (cache) cache.put(url, new Response(buf.slice(0))).catch(() => {});
-  return buf;
+  if (!res.ok) throw new Error(`could not download the voice (${res.status})`);
+  if (cache) cache.put(url, res.clone()).catch(() => {});
+  if (!res.body) { const buf = await res.arrayBuffer(); onBytes(buf.byteLength); return buf; }
+  const reader = res.body.getReader();
+  const chunks = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    size += value.length;
+    onBytes(value.length);
+  }
+  const out = new Uint8Array(size);
+  let o = 0;
+  for (const c of chunks) { out.set(c, o); o += c.length; }
+  return out.buffer;
 }
 
 let manifestPromise = null;
@@ -40,9 +60,16 @@ async function loadModel() {
   const manifest = await getManifest();
   const model = new Uint8Array(manifest.size);
   let offset = 0;
+  let received = 0;
+  let lastPost = 0;
+  const report = (n) => {
+    received += n;
+    const now = Date.now();
+    if (now - lastPost > 250) { lastPost = now; self.postMessage({ type: 'progress', loaded: Math.min(received, manifest.size), total: manifest.size }); }
+  };
   self.postMessage({ type: 'progress', loaded: 0, total: manifest.size });
   for (const part of manifest.parts) {
-    const buf = new Uint8Array(await cachedFetch(new URL(part, KOKORO_DIR).href));
+    const buf = new Uint8Array(await cachedFetch(new URL(part, KOKORO_DIR).href, report));
     if (offset + buf.length > manifest.size) throw new Error('The voice files are damaged (too large). Reload the app.');
     model.set(buf, offset);
     offset += buf.length;
