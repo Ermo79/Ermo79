@@ -407,6 +407,19 @@ const actions = {
   },
   listen(versionId) {
     const v = S().versions[versionId];
+    if (!v || !v.manuscript.text) {
+      toast('There is no manuscript text to read yet. Tap “Add the manuscript”, paste the text, then tap Listen.', 'info');
+      return;
+    }
+    if (!Reader.ttsSupported) {
+      openForm({
+        title: 'Read-aloud isn’t available here',
+        submitLabel: 'OK',
+        fields: [{ name: 'why', type: 'info', label: 'The browser or app this page is open in doesn’t allow websites to speak. Open the same link in Safari (iPhone, iPad, Mac), Chrome or Microsoft Edge and the Listen button will read the manuscript aloud.' }],
+        onSubmit() {},
+      });
+      return;
+    }
     Reader.startReading(v, S().pieces[v.pieceId].title);
   },
   exportVersionDoc(versionId) {

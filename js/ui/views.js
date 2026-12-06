@@ -1,7 +1,7 @@
 // Screen renderers. Each returns escaped HTML; buttons carry data-action attributes
 // that app.js handles. Nothing in this file changes state.
 
-import { html } from './dom.js';
+import { html, raw } from './dom.js';
 import { fmtDate, fmtDay } from './dom.js';
 import { displayVersion, versionFilename } from '../core/ids.js';
 import { versionsOf, designations, effectiveLabel, currentProtocolVersion, activeSession } from '../core/model.js';
@@ -17,6 +17,7 @@ const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-');
 export const labelChip = (label) => html`<span class="chip lbl lbl-${slug(label)}" title="${LABEL_HELP[label] || ''}">[${label}]</span>`;
 const statusChip = (s) => html`<span class="chip status st-${slug(s)}">${s}</span>`;
 const idChip = (id) => html`<code class="idchip" title="Permanent identifier">${id}</code>`;
+export const SPEAKER = raw('<svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>');
 const btn = (action, label, { id = '', kind = '', extra = '', icon = '' } = {}) =>
   html`<button type="button" class="btn ${kind}" data-action="${action}" data-id="${id}" ${extra}>${icon ? html`<span aria-hidden="true">${icon}</span> ` : ''}${label}</button>`;
 const empty = (text, action) => html`<div class="empty"><p>${text}</p>${action || ''}</div>`;
@@ -270,7 +271,7 @@ export function pieceView(state, { id }, ui) {
   return html`${pageHead(p.title, {
     back: project ? { href: `#/project/${project.id}`, label: project.title } : { href: '#/pieces', label: 'Pieces' },
     sub: html`${idChip(p.id)} ${statusChip(p.status)} ${p.aliases.length ? html`<span class="muted">Also known as: ${p.aliases.join('; ')}</span>` : ''}`,
-    actions: html`${vs.length ? btn('submitVersion', 'Add new version', { id, icon: '＋' }) : ''}${btn('renamePiece', 'Rename', { id })}${btn('editPiece', 'Edit', { id })}${btn('exportBrief', 'Resume brief', { id, kind: 'ghost', icon: '⤓' })}`,
+    actions: html`${btn('listen', 'Listen', { id: shown ? shown.id : '', kind: 'primary', icon: SPEAKER })}${vs.length ? btn('submitVersion', 'Add new version', { id, icon: '＋' }) : ''}${btn('renamePiece', 'Rename', { id })}${btn('editPiece', 'Edit', { id })}${btn('exportBrief', 'Resume brief', { id, kind: 'ghost', icon: '⤓' })}`,
   })}
   ${shown ? manuscriptCard(state, shown, { picker: html`<label class="ms-picker"><span class="sr-only">Version to show</span>
       <select id="versionPicker" data-piece="${id}">${pickerOrder(vs, d.canonical).map((v) => html`<option value="${v.id}" ${v.id === shown.id ? 'selected' : ''}>${vText(v)}${v.id === d.canonical ? ' · Canonical' : ''}${v.id === d.latestSubmitted && v.id !== d.canonical ? ' · Latest' : ''}</option>`)}</select></label>`,
@@ -278,7 +279,7 @@ export function pieceView(state, { id }, ui) {
         ? html`<span class="chip canon">★ Canonical version</span>`
         : html`<span class="muted small">${d.canonical ? `Not the canonical version — the canonical is ${vText(state.versions[d.canonical])}.` : 'No canonical version chosen yet.'}</span>${btn('designateCanonical', `Make ${vText(shown)} canonical`, { id: shown.id, kind: 'small' })}` })
     : html`<section class="card manuscript-card"><div class="card-head"><h2>Manuscript</h2></div>
-      ${empty('No manuscript yet. Add the text of this piece to read it here and listen to it. It becomes version 1.', btn('submitVersion', 'Add the manuscript', { id, kind: 'primary', icon: '＋' }))}</section>`}
+      ${empty('No manuscript yet. Add the text of this piece to read it here and listen to it. It becomes version 1.', html`${btn('submitVersion', 'Add the manuscript', { id, kind: 'primary', icon: '＋' })} ${btn('listen', 'Listen', { id: '', kind: 'listen-btn', icon: SPEAKER })}`)}</section>`}
   <section class="card">
     <div class="card-head"><h2>Designations</h2><span class="muted small">Independent — never collapsed into one label (PCP 5.6, 5.9)</span></div>
     <dl class="designations">
@@ -344,17 +345,17 @@ function pickerOrder(vs, canonicalId) {
 }
 
 function manuscriptCard(state, v, { picker = null, canonicalNote = null } = {}) {
-  const canRead = v.manuscript.text && ttsSupported;
+
   return html`<section class="card manuscript-card">
     <div class="card-head ms-head">
       <div class="actions"><h2>Manuscript</h2>${labelChip('VERBATIM')}</div>
       ${picker || html`<span class="muted small">${vText(v)} · ${v.manuscript.words.toLocaleString()} words</span>`}
     </div>
-    ${v.manuscript.text ? html`<div class="ms-actions">
-      ${canRead ? btn('listen', `Listen to ${vText(v)}`, { id: v.id, kind: 'primary listen-btn', icon: '🔊' }) : ''}
-      ${btn('copyManuscript', 'Copy text', { id: v.id, kind: 'ghost small' })}
+    <div class="ms-actions">
+      ${btn('listen', `Listen to ${vText(v)}`, { id: v.id, kind: 'primary listen-btn', icon: SPEAKER })}
+      ${v.manuscript.text ? btn('copyManuscript', 'Copy text', { id: v.id, kind: 'ghost small' }) : ''}
       ${picker ? html`<a class="small" href="#/version/${v.id}">Version details →</a>` : ''}
-    </div>` : ''}
+    </div>
     ${canonicalNote ? html`<div class="ms-canon">${canonicalNote}</div>` : ''}
     ${v.manuscript.limitation ? html`<p class="banner warn">${v.manuscript.limitation}</p>` : ''}
     ${v.manuscript.text ? html`<pre class="manuscript" tabindex="0" data-version="${v.id}">${segmentText(v.manuscript.text).map((sg) => (sg.para === null ? sg.text : html`<span class="para" data-p="${sg.para}">${sg.text}</span>`))}</pre>`
