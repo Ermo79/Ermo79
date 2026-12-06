@@ -1,19 +1,21 @@
-// Read-aloud player. Two kinds of voice:
-//  - the voices installed on this device (Web Speech API);
-//  - the author's own trained voice ("My voice"), generated in the app by the Piper engine.
+// Read-aloud player. Three kinds of voice:
+//  - the built-in voice, Michael (Kokoro), generated in the app — the default, same on every device;
+//  - the author's own trained voice ("My voice"), generated in the app by the Piper engine;
+//  - the voices installed on this device (Web Speech API).
 // The bar lives outside <main>, so it survives re-renders of the page.
 
 import { html, $, $$, toast } from './dom.js';
 import { paragraphsForReading, chunkForSpeech, rankVoices } from '../core/speech.js';
 import { displayVersion } from '../core/ids.js';
-import { engine, hasVoiceSync, getVoiceInfo } from '../voice/engine.js';
+import { engine, hasVoiceSync, getVoiceInfo, builtinEngine, builtinSupported, BUILTIN_VOICE } from '../voice/engine.js';
 
 export const ttsSupported = typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 const synth = ttsSupported ? window.speechSynthesis : null;
 const MINE = 'mine';
+const BUILTIN = BUILTIN_VOICE.id;
 
-/** True when something can read aloud: a device voice or the installed personal voice. */
-export function canRead() { return ttsSupported || hasVoiceSync(); }
+/** True when something can read aloud: the built-in voice, the personal voice or a device voice. */
+export function canRead() { return builtinSupported || ttsSupported || hasVoiceSync(); }
 
 const pref = {
   get(k) { try { return localStorage.getItem(`pcp.reader.${k}`); } catch { return null; } },
@@ -23,7 +25,7 @@ const pref = {
 const R = {
   versionId: null, title: '', paras: [], idx: 0, chunks: [], chunkIdx: 0,
   playing: false, token: 0, open: false,
-  rate: Number(pref.get('rate')) || 1, voiceURI: pref.get('voice') || '',
+  rate: Number(pref.get('rate')) || 1, voiceURI: pref.get('voice2') || '',
   preparing: false, audio: null, source: null, cache: new Map(),
 };
 
@@ -32,13 +34,22 @@ getVoiceInfo().then((v) => { myVoice = v; if (R.open) drawBar(); });
 /** Called after a voice is installed or removed. */
 export function refreshVoice() { return getVoiceInfo().then((v) => { myVoice = v; R.cache.clear(); if (R.open) drawBar(); }); }
 
-/** Personal voice in use: chosen explicitly, or the default when it is installed and nothing else was chosen. */
-function usingMine() {
-  if (!myVoice) return false;
-  if (R.voiceURI === MINE) return true;
-  if (!ttsSupported) return true;
-  return !R.voiceURI;
+/**
+ * Which kind of voice reads: 'mine', 'builtin' or 'device'.
+ * An explicit choice wins when still available; otherwise My voice if installed, then Michael, then the device.
+ */
+function voiceKind() {
+  if (R.voiceURI === MINE && myVoice) return 'mine';
+  if (R.voiceURI === BUILTIN && builtinSupported) return 'builtin';
+  if (R.voiceURI && R.voiceURI !== MINE && R.voiceURI !== BUILTIN && ttsSupported && voices().some((x) => x.voice.voiceURI === R.voiceURI)) return 'device';
+  if (myVoice) return 'mine';
+  if (builtinSupported) return 'builtin';
+  return 'device';
 }
+const usesEngine = () => voiceKind() !== 'device';
+const activeEngine = () => (voiceKind() === 'mine' ? engine : builtinEngine);
+
+builtinEngine.onProgress(() => { if (R.open && R.preparing) drawBar(); });
 
 const lang = () => (typeof navigator !== 'undefined' && navigator.language) || 'en-US';
 function voices() { return synth ? rankVoices(synth.getVoices(), lang()) : []; }
@@ -78,7 +89,7 @@ function stopSpeaking() {
 
 /** Audio output for the personal voice. Must be created or resumed inside a tap. */
 function unlockAudio() {
-  if (!usingMine()) return;
+  if (!usesEngine()) return;
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   if (!R.audio) R.audio = new AC();
@@ -112,7 +123,7 @@ function goTo(i) {
 }
 
 function speakCurrent() {
-  if (usingMine()) { speakMine(); return; }
+  if (usesEngine()) { speakEngine(); return; }
   const token = ++R.token;
   synth.cancel();
   const text = R.chunks[R.chunkIdx];
@@ -136,9 +147,10 @@ function speakCurrent() {
 function clipFor(idx, chunkIdx) {
   const text = chunkForSpeech(R.paras[idx] || '')[chunkIdx];
   if (text === undefined) return null;
-  const key = `${idx}:${chunkIdx}:${R.rate}`;
+  const kind = voiceKind();
+  const key = `${kind}:${idx}:${chunkIdx}:${R.rate}`;
   if (!R.cache.has(key)) {
-    const p = engine.synth(text, R.rate);
+    const p = activeEngine().synth(text, R.rate);
     p.catch(() => R.cache.delete(key));
     R.cache.set(key, p);
     if (R.cache.size > 12) R.cache.delete(R.cache.keys().next().value);
@@ -152,7 +164,7 @@ function nextPosition(idx, chunkIdx) {
   return null;
 }
 
-async function speakMine() {
+async function speakEngine() {
   const token = ++R.token;
   if (synth) synth.cancel();
   if (R.source) { try { R.source.onended = null; R.source.stop(); } catch { /* ignore */ } R.source = null; }
@@ -172,14 +184,19 @@ async function speakMine() {
     R.preparing = false;
     R.playing = false;
     drawBar();
-    toast(`Your voice could not be loaded: ${err.message}`, 'error');
+    toast(`${voiceKind() === 'mine' ? 'Your voice' : 'The built-in voice'} could not play: ${err.message}`, 'error');
     return;
   }
   if (token !== R.token) return;
   const wasPreparing = R.preparing;
   R.preparing = false;
   if (wasPreparing) drawBar();
-  if (after) clipFor(after[0], after[1]); // prepare the next sentence while this one plays
+  // Prepare the next two pieces while this one plays.
+  if (after) {
+    clipFor(after[0], after[1]);
+    const after2 = nextPosition(after[0], after[1]);
+    if (after2) clipFor(after2[0], after2[1]);
+  }
   unlockAudio();
   const ctx = R.audio;
   if (!clip.samples.length || !ctx) { advance(token); return; }
@@ -245,8 +262,11 @@ function drawBar() {
     bar.addEventListener('change', onBarChange);
   }
   const list = voices();
-  const mine = usingMine();
-  const cur = mine ? null : currentVoice();
+  const kind = voiceKind();
+  const mine = kind === 'mine';
+  const cur = kind === 'device' ? currentVoice() : null;
+  const prog = builtinEngine.progress;
+  const loadingPct = kind === 'builtin' && prog && prog !== 'ready' && prog.total ? Math.floor((100 * prog.loaded) / prog.total) : null;
   const rates = [0.75, 0.9, 1, 1.1, 1.25, 1.5];
   bar.innerHTML = String(html`
     <div class="rb-top">
@@ -263,11 +283,12 @@ function drawBar() {
       <label class="sr-only" for="rbVoice">Voice</label>
       <select id="rbVoice" data-rb="voice">
         ${myVoice ? html`<option value="${MINE}" ${mine ? 'selected' : ''}>🎙 My voice (${myVoice.name})</option>` : ''}
-        ${list.length ? list.map(({ voice, natural }) => html`<option value="${voice.voiceURI}" ${cur && voice.voiceURI === cur.voiceURI ? 'selected' : ''}>${natural ? '★ ' : ''}${voice.name} (${voice.lang})</option>`) : (myVoice ? '' : html`<option>Default voice</option>`)}
+        ${builtinSupported ? html`<option value="${BUILTIN}" ${kind === 'builtin' ? 'selected' : ''}>★ ${BUILTIN_VOICE.name} (built-in, American)</option>` : ''}
+        ${list.length ? list.map(({ voice, natural }) => html`<option value="${voice.voiceURI}" ${cur && voice.voiceURI === cur.voiceURI ? 'selected' : ''}>${natural ? '★ ' : ''}${voice.name} (${voice.lang})</option>`) : (myVoice || builtinSupported ? '' : html`<option>Default voice</option>`)}
       </select>
     </div>
-    ${R.preparing && R.playing ? html`<p class="rb-hint rb-preparing" role="status">Preparing your voice…</p>` : ''}
-    ${!mine && !myVoice && list.length && !list[0].natural ? html`<p class="rb-hint">For more realistic voices: on iPhone or Mac, download a Premium or Enhanced voice in Settings → Accessibility → Spoken Content → Voices. On Windows, open the app in Microsoft Edge to use its Natural voices.</p>` : ''}
+    ${R.preparing && R.playing ? html`<p class="rb-hint rb-preparing" role="status">${loadingPct !== null ? `Loading ${BUILTIN_VOICE.name}’s voice… ${loadingPct}% (first time only, about 92 MB)` : mine ? 'Preparing your voice…' : `Preparing ${BUILTIN_VOICE.name}’s voice…`}</p>` : ''}
+    ${kind === 'device' && !myVoice && !builtinSupported && list.length && !list[0].natural ? html`<p class="rb-hint">For more realistic voices: on iPhone or Mac, download a Premium or Enhanced voice in Settings → Accessibility → Spoken Content → Voices. On Windows, open the app in Microsoft Edge to use its Natural voices.</p>` : ''}
     <p class="rb-hint">Tap any paragraph to read from there.</p>`);
   sync();
 }
@@ -285,7 +306,7 @@ function onBarClick(e) {
 function onBarChange(e) {
   const a = e.target.dataset.rb;
   if (a === 'rate') { R.rate = Number(e.target.value); pref.set('rate', R.rate); }
-  if (a === 'voice') { R.voiceURI = e.target.value; pref.set('voice', R.voiceURI); unlockAudio(); }
+  if (a === 'voice') { R.voiceURI = e.target.value; pref.set('voice2', R.voiceURI); unlockAudio(); }
   if (R.playing) { stopSpeaking(); R.playing = true; speakCurrent(); }
   else drawBar();
 }

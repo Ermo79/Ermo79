@@ -1,0 +1,15 @@
+{
+ "name": "kokoro-v1.0.int8.onnx",
+ "source": "https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0",
+ "size": 92361271,
+ "sha256": "6e742170d309016e5891a994e1ce1559c702a2ccd0075e67ef7157974f6406cb",
+ "parts": [
+  "model.part00.bin",
+  "model.part01.bin",
+  "model.part02.bin",
+  "model.part03.bin",
+  "model.part04.bin",
+  "model.part05.bin",
+  "model.part06.bin"
+ ]
+}

@@ -1,5 +1,5 @@
 // Offline support: cache the app shell; network first so updates arrive when online.
-const CACHE = 'pcp-v3';
+const CACHE = 'pcp-v4';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'icons/icon.svg',
   'js/app.js', 'js/store.js', 'js/ui/dom.js', 'js/ui/forms.js', 'js/ui/views.js', 'js/ui/views-registry.js',
@@ -7,15 +7,18 @@ const SHELL = [
   'js/core/integrity.js', 'js/core/snapshots.js', 'js/core/seed.js', 'js/core/export.js',
   'js/core/speech.js', 'js/ui/reader.js',
   'js/core/audio.js', 'js/core/zip.js', 'js/core/voice.js', 'js/ui/voice-studio.js', 'js/voice/engine.js', 'js/voice/piper-worker.js',
+  'js/core/kokoro.js', 'js/voice/kokoro-worker.js',
 ];
-// The voice engine files (vendor/, about 30 MB) are not fetched up front: they are cached the first time
-// your voice is used, and work offline after that.
+// The voice engine files (vendor/) are not fetched up front: they are cached the first time a voice is used,
+// and work offline after that. The built-in voice model (vendor/kokoro/model.part*) is kept by its own
+// cache (pcp-kokoro-v1, see js/voice/kokoro-worker.js), so it is not stored twice.
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && !k.startsWith('pcp-kokoro')).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.includes('/vendor/kokoro/model.part')) return;
   e.respondWith(fetch(e.request).then((res) => {
     const copy = res.clone();
     caches.open(CACHE).then((c) => c.put(e.request, copy));
