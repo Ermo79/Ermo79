@@ -83,3 +83,38 @@ test('voice config check accepts a Piper config and explains bad ones', () => {
   assert.equal(checkVoiceConfig({}).length, 3);
   assert.match(checkVoiceConfig({ ...cfg, phoneme_type: 'text' })[0], /not supported/);
 });
+
+import { wordSpans, chunkWordOffsets, wordIndexAtChar, wordWeights, speechBounds, wordAtTime, chunkForSpeech, paragraphsForReading, segmentText } from '../js/core/speech.js';
+
+test('word positions line up between the shown paragraph, its reading text and its chunks', () => {
+  const shown = segmentText('Title\n\nThe  keeper\nclimbed, slowly.   Then he slept! ' + 'Word '.repeat(60) + 'end.')
+    .filter((s) => s.para !== null)[1].text;
+  const para = paragraphsForReading(shown)[0];
+  const chunks = chunkForSpeech(para);
+  assert.ok(chunks.length > 1);
+  const offs = chunkWordOffsets(chunks);
+  const all = chunks.flatMap((c) => wordSpans(c).map((w) => w.word));
+  assert.deepEqual(all, wordSpans(shown).map((w) => w.word));
+  assert.equal(all[offs[1]], wordSpans(chunks[1])[0].word);
+});
+
+test('boundary character → word index', () => {
+  const t = 'One two, three.';
+  assert.equal(wordIndexAtChar(t, 0), 0);
+  assert.equal(wordIndexAtChar(t, 4), 1);
+  assert.equal(wordIndexAtChar(t, 6), 1);
+  assert.equal(wordIndexAtChar(t, 9), 2);
+});
+
+test('estimated word timing moves forward through the sentence', () => {
+  const w = wordWeights('Hello there, my friend.');
+  assert.ok(w[1] > w[2], 'a comma adds a pause');
+  const b = { start: 0.2, end: 2.2 };
+  const seq = [0, 0.5, 1, 1.5, 2, 3].map((t) => wordAtTime(w, t, b));
+  assert.deepEqual(seq, [...seq].sort((x, y) => x - y));
+  assert.equal(seq[0], 0);
+  assert.equal(seq.at(-1), 3);
+  const s = new Float32Array(1000); s.fill(0.5, 200, 800);
+  const sb = speechBounds(s, 1000);
+  assert.ok(Math.abs(sb.start - 0.2) < 0.01 && Math.abs(sb.end - 0.8) < 0.01);
+});

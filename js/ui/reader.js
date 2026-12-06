@@ -5,7 +5,9 @@
 // The bar lives outside <main>, so it survives re-renders of the page.
 
 import { html, $, $$, toast } from './dom.js';
-import { paragraphsForReading, chunkForSpeech, rankVoices } from '../core/speech.js';
+import { paragraphsForReading, chunkForSpeech, rankVoices, chunkWordOffsets, wordIndexAtChar, wordWeights, speechBounds, wordAtTime } from '../core/speech.js';
+import { highlightWord, clearWords } from './follow.js';
+import { keepAwake, allowSleep } from './awake.js';
 import { displayVersion } from '../core/ids.js';
 import { encodeWav } from '../core/audio.js';
 import { engine, hasVoiceSync, getVoiceInfo, builtinEngine, builtinSupported, BUILTIN_VOICE } from '../voice/engine.js';
@@ -27,7 +29,7 @@ const R = {
   versionId: null, title: '', paras: [], idx: 0, chunks: [], chunkIdx: 0,
   playing: false, token: 0, open: false,
   rate: Number(pref.get('rate')) || 1, voiceURI: pref.get('voice2') || '',
-  preparing: false, prepStart: 0, player: null, clipUrl: '', cache: new Map(),
+  word: -1, preparing: false, prepStart: 0, player: null, clipUrl: '', cache: new Map(),
 };
 
 let myVoice = null;
@@ -52,6 +54,16 @@ const activeEngine = () => (voiceKind() === 'mine' ? engine : builtinEngine);
 
 builtinEngine.onProgress(() => { if (R.open && R.preparing) drawBar(); });
 
+/** Word index (within the current paragraph) where the current chunk starts. */
+function chunkStartWord() { return chunkWordOffsets(R.chunks)[R.chunkIdx] || 0; }
+
+function setWord(w) {
+  if (w === R.word && R.idx === R.wordPara) return;
+  R.word = w;
+  R.wordPara = R.idx;
+  highlightWord(R.versionId, R.idx, w, { follow: R.playing });
+}
+
 const lang = () => (typeof navigator !== 'undefined' && navigator.language) || 'en-US';
 function voices() { return synth ? rankVoices(synth.getVoices(), lang()) : []; }
 function currentVoice() {
@@ -72,6 +84,8 @@ export function start(version, title, fromPara = 0) {
   R.title = `${title} — ${displayVersion(version.major, version.minor)}`;
   R.paras = paragraphsForReading(version.manuscript.text);
   R.idx = Math.max(0, Math.min(fromPara, R.paras.length - 1));
+  R.word = -1;
+  clearWords();
   R.chunks = chunkForSpeech(R.paras[R.idx] || '');
   R.chunkIdx = 0;
   R.cache.clear();
@@ -141,6 +155,9 @@ export function pause() { stopSpeaking(); drawBar(); }
 
 export function close() {
   stopSpeaking();
+  allowSleep();
+  clearWords();
+  R.word = -1;
   R.open = false;
   R.versionId = null;
   document.body.classList.remove('reading');
@@ -150,6 +167,7 @@ export function close() {
 
 function goTo(i) {
   R.idx = Math.max(0, Math.min(i, R.paras.length - 1));
+  R.word = -1;
   R.chunks = chunkForSpeech(R.paras[R.idx]);
   R.chunkIdx = 0;
   if (R.playing) { stopSpeaking(); R.playing = true; speakCurrent(); }
@@ -166,6 +184,12 @@ function speakCurrent() {
   const v = currentVoice();
   if (v) { u.voice = v; u.lang = v.lang; }
   u.rate = R.rate;
+  const base = chunkStartWord();
+  setWord(base);
+  u.onboundary = (e) => {
+    if (token !== R.token || (e.name && e.name !== 'word')) return;
+    setWord(base + wordIndexAtChar(text, e.charIndex));
+  };
   u.onend = () => { if (token === R.token) advance(token); };
   u.onerror = (e) => {
     if (token !== R.token || e.error === 'interrupted' || e.error === 'canceled') return;
@@ -249,6 +273,16 @@ async function speakEngine() {
   pl.onended = () => { if (token === R.token) advance(token); };
   pl.onerror = () => { if (token === R.token) advance(token); };
   pl.src = R.clipUrl;
+  const base = chunkStartWord();
+  const weights = wordWeights(text);
+  const bounds = speechBounds(clip.samples, clip.sampleRate);
+  setWord(base);
+  const follow = () => {
+    if (token !== R.token) return;
+    setWord(base + Math.max(0, wordAtTime(weights, pl.currentTime, bounds)));
+    requestAnimationFrame(follow);
+  };
+  requestAnimationFrame(follow);
   pl.play().catch((err) => {
     if (token !== R.token || err.name === 'AbortError') return;
     R.playing = false;
@@ -271,6 +305,7 @@ function advance(token) {
   if (R.chunkIdx < R.chunks.length) { speakCurrent(); return; }
   if (R.idx + 1 < R.paras.length) {
     R.idx++;
+    R.word = -1;
     R.chunks = chunkForSpeech(R.paras[R.idx]);
     R.chunkIdx = 0;
     speakCurrent();
@@ -279,6 +314,8 @@ function advance(token) {
   }
   R.playing = false;
   R.idx = 0;
+  R.word = -1;
+  clearWords();
   R.chunks = chunkForSpeech(R.paras[0]);
   R.chunkIdx = 0;
   drawBar();
@@ -297,7 +334,8 @@ export function sync() {
     const r = el.getBoundingClientRect();
     const bar = $('#readerBar')?.getBoundingClientRect();
     const bottom = bar ? bar.top : window.innerHeight;
-    if (R.playing && (r.top < 0 || r.top > bottom - 40)) {
+    if (R.word >= 0) highlightWord(R.versionId, R.idx, R.word, { follow: false });
+    else if (R.playing && (r.top < 0 || r.top > bottom - 40)) {
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       el.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
     }
@@ -306,6 +344,7 @@ export function sync() {
 
 function drawBar() {
   if (!R.open) return;
+  if (R.playing) keepAwake(); else allowSleep();
   let bar = $('#readerBar');
   if (!bar) {
     bar = document.createElement('section');

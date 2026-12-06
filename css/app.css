@@ -316,3 +316,14 @@ body.reading .toast.show { transform: translate(-50%, 0); }
 .vs-tips { margin: 12px 0; }
 .vs-tips summary { cursor: pointer; color: var(--accent); }
 .rb-preparing { color: var(--accent); font-weight: 600; }
+
+/* Follow-along: the word being spoken */
+.manuscript .para.current:has(.w.now) { background: color-mix(in srgb, var(--gold) 9%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 9%, transparent); }
+.manuscript .w.now {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 4px;
+  box-shadow: 0 0 0 3px var(--accent);
+  text-shadow: 0 0 .5px currentColor, 0 0 .5px currentColor; /* bolder without shifting the line */
+}
+@media (forced-colors: active) { .manuscript .w.now { background: Highlight; color: HighlightText; } }

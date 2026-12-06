@@ -1,5 +1,5 @@
 // Offline support: cache the app shell; network first so updates arrive when online.
-const CACHE = 'pcp-v4';
+const CACHE = 'pcp-v5';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'icons/icon.svg',
   'js/app.js', 'js/store.js', 'js/ui/dom.js', 'js/ui/forms.js', 'js/ui/views.js', 'js/ui/views-registry.js',
@@ -7,7 +7,7 @@ const SHELL = [
   'js/core/integrity.js', 'js/core/snapshots.js', 'js/core/seed.js', 'js/core/export.js',
   'js/core/speech.js', 'js/ui/reader.js',
   'js/core/audio.js', 'js/core/zip.js', 'js/core/voice.js', 'js/ui/voice-studio.js', 'js/voice/engine.js', 'js/voice/piper-worker.js',
-  'js/core/kokoro.js', 'js/voice/kokoro-worker.js',
+  'js/core/kokoro.js', 'js/voice/kokoro-worker.js', 'js/ui/follow.js', 'js/ui/awake.js', 'media/keep-awake.mp4',
 ];
 // The voice engine files (vendor/) are not fetched up front: they are cached the first time a voice is used,
 // and work offline after that. The built-in voice model (vendor/kokoro/model.part*) is kept by its own
