@@ -131,6 +131,7 @@ function bindInput(sel, set) {
 
 let lastHash = '';
 function onRoute() {
+  if (location.hash !== lastHash) ui.pieceVersion = {}; // a piece always opens on its canonical version
   const reading = Reader.readerVersionId();
   if (reading && location.hash !== `#/version/${reading}` && location.hash !== `#/piece/${reading.slice(0, 10)}`) Reader.close();
   render();
@@ -309,6 +310,7 @@ const actions = {
         { name: 'sourceDate', label: 'Source date', type: 'date' },
         { name: 'provenanceNote', label: 'Provenance note', type: 'textarea', rows: 2 },
         { name: 'location', label: 'Storage location of this version' },
+        { name: 'makeCanonical', label: 'Make this the canonical version. (Your decision as the author; the date is recorded.)', type: 'checkbox', value: !has },
         { name: 'acceptWhitespaceDifference', label: 'This is a distinct version even though only whitespace differs.', type: 'checkbox', revealOn: 'WHITESPACE_ONLY' },
       ],
       submitLabel: 'Compare & register',
@@ -320,13 +322,26 @@ const actions = {
         }
         delete input.file;
         if (input.sourceVersionId === '__none') { input.sourceVersionId = null; input.lineageNone = true; }
-        const r = await run((s, c) => M.submitVersion(s, input, c));
+        const makeCanonical = input.makeCanonical;
+        delete input.makeCanonical;
+        const r = await run((s, c) => {
+          const res = M.submitVersion(s, input, c);
+          if (makeCanonical && s.pieces[pieceId].canonical?.versionId !== res.versionId) {
+            M.designateCanonical(s, pieceId, res.versionId, { authorConfirmed: true, confirmedBy: c.actor, date: today(), note: 'Designated when the version was added.' }, c);
+          }
+          return res;
+        });
+        const vt = displayVersion(S().versions[r.versionId].major, S().versions[r.versionId].minor);
+        const canon = S().pieces[pieceId].canonical;
         if (r.outcome === 'identical') {
-          toast(`Identical to ${displayVersion(S().versions[r.versionId].major, S().versions[r.versionId].minor)} — no new version. Comparison recorded.`, 'info');
+          toast(`Identical to ${vt} — no new version. Comparison recorded.`, 'info');
+        } else if (canon && canon.versionId !== r.versionId) {
+          const ct = S().versions[canon.versionId];
+          toast(`Saved as ${vt}. The page still opens on your canonical ${displayVersion(ct.major, ct.minor)} — choose ${vt} from the version menu.`, 'info');
         } else {
-          toast(`Registered ${r.versionId}`);
+          toast(`Saved as ${vt}${canon ? ' — your canonical version' : ''}`);
         }
-        ui.pieceVersion[pieceId] = r.versionId;
+        delete ui.pieceVersion[pieceId];
         if (Reader.readerVersionId()) Reader.close();
         go(`#/piece/${pieceId}`);
       },

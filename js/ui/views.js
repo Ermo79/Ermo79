@@ -273,7 +273,10 @@ export function pieceView(state, { id }, ui) {
     actions: html`${vs.length ? btn('submitVersion', 'Add new version', { id, icon: '＋' }) : ''}${btn('renamePiece', 'Rename', { id })}${btn('editPiece', 'Edit', { id })}${btn('exportBrief', 'Resume brief', { id, kind: 'ghost', icon: '⤓' })}`,
   })}
   ${shown ? manuscriptCard(state, shown, { picker: html`<label class="ms-picker"><span class="sr-only">Version to show</span>
-      <select id="versionPicker" data-piece="${id}">${vs.slice().reverse().map((v) => html`<option value="${v.id}" ${v.id === shown.id ? 'selected' : ''}>${vText(v)}${v.id === d.canonical ? ' · Canonical' : ''}${v.id === d.latestSubmitted ? ' · Latest' : ''}</option>`)}</select></label>` })
+      <select id="versionPicker" data-piece="${id}">${pickerOrder(vs, d.canonical).map((v) => html`<option value="${v.id}" ${v.id === shown.id ? 'selected' : ''}>${vText(v)}${v.id === d.canonical ? ' · Canonical' : ''}${v.id === d.latestSubmitted && v.id !== d.canonical ? ' · Latest' : ''}</option>`)}</select></label>`,
+      canonicalNote: shown.id === d.canonical
+        ? html`<span class="chip canon">★ Canonical version</span>`
+        : html`<span class="muted small">${d.canonical ? `Not the canonical version — the canonical is ${vText(state.versions[d.canonical])}.` : 'No canonical version chosen yet.'}</span>${btn('designateCanonical', `Make ${vText(shown)} canonical`, { id: shown.id, kind: 'small' })}` })
     : html`<section class="card manuscript-card"><div class="card-head"><h2>Manuscript</h2></div>
       ${empty('No manuscript yet. Add the text of this piece to read it here and listen to it. It becomes version 1.', btn('submitVersion', 'Add the manuscript', { id, kind: 'primary', icon: '＋' }))}</section>`}
   <section class="card">
@@ -333,7 +336,14 @@ export function pieceView(state, { id }, ui) {
 }
 
 /** The manuscript itself, with read-aloud. Shown first on piece and version pages. */
-function manuscriptCard(state, v, { picker = null } = {}) {
+/** Canonical first, then the rest newest first. */
+function pickerOrder(vs, canonicalId) {
+  const rest = vs.slice().reverse().filter((v) => v.id !== canonicalId);
+  const canon = vs.find((v) => v.id === canonicalId);
+  return canon ? [canon, ...rest] : rest;
+}
+
+function manuscriptCard(state, v, { picker = null, canonicalNote = null } = {}) {
   const canRead = v.manuscript.text && ttsSupported;
   return html`<section class="card manuscript-card">
     <div class="card-head ms-head">
@@ -345,6 +355,7 @@ function manuscriptCard(state, v, { picker = null } = {}) {
       ${btn('copyManuscript', 'Copy text', { id: v.id, kind: 'ghost small' })}
       ${picker ? html`<a class="small" href="#/version/${v.id}">Version details →</a>` : ''}
     </div>` : ''}
+    ${canonicalNote ? html`<div class="ms-canon">${canonicalNote}</div>` : ''}
     ${v.manuscript.limitation ? html`<p class="banner warn">${v.manuscript.limitation}</p>` : ''}
     ${v.manuscript.text ? html`<pre class="manuscript" tabindex="0" data-version="${v.id}">${segmentText(v.manuscript.text).map((sg) => (sg.para === null ? sg.text : html`<span class="para" data-p="${sg.para}">${sg.text}</span>`))}</pre>`
       : html`<p class="muted">No text stored for ${vText(v)} (${v.manuscript.availability}). A missing record does not establish that the text never existed.</p>`}
