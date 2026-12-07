@@ -1,5 +1,5 @@
 // Offline support: cache the app shell; network first so updates arrive when online.
-const CACHE = 'pcp-v6';
+const CACHE = 'pcp-v7';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'icons/icon.svg',
   'js/app.js', 'js/store.js', 'js/ui/dom.js', 'js/ui/forms.js', 'js/ui/views.js', 'js/ui/views-registry.js',

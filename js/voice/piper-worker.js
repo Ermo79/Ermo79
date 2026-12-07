@@ -27,6 +27,20 @@ async function fetchBuf(url) {
   return r.arrayBuffer();
 }
 
+/** The pronunciation data ships in parts (≤10 MB each); join them back into one file. */
+async function fetchParts(dir) {
+  const m = await (await fetch(dir + 'data.json')).json();
+  const out = new Uint8Array(m.size);
+  let o = 0;
+  for (const p of m.parts) {
+    const b = new Uint8Array(await fetchBuf(dir + p));
+    out.set(b, o);
+    o += b.length;
+  }
+  if (o !== m.size) throw new Error('Pronunciation data is incomplete');
+  return out.buffer;
+}
+
 async function ensureLibraries() {
   if (self.ort && self.createPiperPhonemize && phonemizerFiles) return;
   importScripts(base + 'vendor/ort/ort.wasm.min.js', base + 'vendor/piper/piper_phonemize.js');
@@ -34,7 +48,7 @@ async function ensureLibraries() {
   self.ort.env.wasm.wasmPaths = base + 'vendor/ort/';
   const [wasm, data] = await Promise.all([
     fetchBuf(base + 'vendor/piper/piper_phonemize.wasm'),
-    fetchBuf(base + 'vendor/piper/piper_phonemize.data'),
+    fetchParts(base + 'vendor/piper/'),
   ]);
   phonemizerFiles = { wasm, data };
 }
