@@ -55,3 +55,21 @@ test('built-in voice files are complete', () => {
   assert.equal(h.digest('hex'), m.sha256);
   assert.equal(statSync(new URL('am_michael.bin', dir)).size, 510 * 256 * 4);
 });
+
+test('lighter built-in voice (Ryan) files are complete', () => {
+  const dir = new URL('../vendor/ryan/', import.meta.url);
+  const m = JSON.parse(readFileSync(new URL('model.json', dir)));
+  const h = createHash('sha256');
+  let size = 0;
+  for (const p of m.parts) {
+    const b = readFileSync(new URL(p, dir));
+    assert.ok(b.length <= 15 * 1024 * 1024);
+    h.update(b);
+    size += b.length;
+  }
+  assert.equal(size, m.size);
+  assert.equal(h.digest('hex'), m.sha256);
+  const cfg = JSON.parse(readFileSync(new URL(m.config, dir)));
+  assert.equal(cfg.espeak.voice, 'en-us');
+  assert.equal(cfg.audio.sample_rate, 22050);
+});

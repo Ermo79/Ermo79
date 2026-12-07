@@ -83,8 +83,45 @@ function appBase() {
   return u.href;
 }
 
+/** Load a voice shipped with the app (model in parts + config), kept in Cache Storage for offline use. */
+async function loadBundledVoice(dir, onProgress) {
+  const base = new URL(dir, new URL('../../', import.meta.url));
+  const manifest = await (await fetch(new URL('model.json', base))).json();
+  let cache = null;
+  try { cache = await Promise.race([caches.open('pcp-voicefiles-v1'), new Promise((r) => setTimeout(() => r(null), 3000))]); } catch { /* no cache */ }
+  const model = new Uint8Array(manifest.size);
+  let offset = 0;
+  onProgress({ loaded: 0, total: manifest.size });
+  for (const part of manifest.parts) {
+    const url = new URL(part, base).href;
+    let res = cache ? await cache.match(url).catch(() => null) : null;
+    if (!res) {
+      res = await fetch(url);
+      if (!res.ok) throw new Error(`could not download the voice (${res.status})`);
+      if (cache) cache.put(url, res.clone()).catch(() => {});
+    }
+    const buf = new Uint8Array(await res.arrayBuffer());
+    if (offset + buf.length > manifest.size) throw new Error('the voice files are damaged');
+    model.set(buf, offset);
+    offset += buf.length;
+    onProgress({ loaded: offset, total: manifest.size });
+  }
+  if (offset !== manifest.size) throw new Error('the voice files are incomplete');
+  const config = await (await fetch(new URL(manifest.config, base))).json();
+  return { model: model.buffer, config };
+}
+
 class PiperEngine {
-  constructor() { this.worker = null; this.ready = null; this.seq = 0; this.pending = new Map(); }
+  /** source(onProgress) resolves { model: ArrayBuffer, config }. */
+  constructor(source) {
+    this.source = source;
+    this.worker = null; this.ready = null; this.seq = 0; this.pending = new Map();
+    this.progress = null; this.listeners = new Set();
+  }
+
+  onProgress(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
+
+  emit(m) { this.progress = m; this.listeners.forEach((f) => f(m)); }
 
   reset() {
     if (this.worker) this.worker.terminate();
@@ -92,6 +129,7 @@ class PiperEngine {
     this.pending.clear();
     this.worker = null;
     this.ready = null;
+    this.progress = null;
   }
 
   call(msg, transfer) {
@@ -106,8 +144,7 @@ class PiperEngine {
   load() {
     if (this.ready) return this.ready;
     this.ready = (async () => {
-      const rec = await tx('voice', 'readonly', (s) => s.get('mine'));
-      if (!rec) throw new Error('No personal voice is installed.');
+      const rec = await this.source((m) => this.emit(m));
       this.worker = new Worker(new URL('./piper-worker.js', import.meta.url));
       this.worker.onmessage = (e) => {
         const m = e.data;
@@ -121,8 +158,9 @@ class PiperEngine {
         for (const p of this.pending.values()) p.reject(new Error(e.message || 'Voice engine failed'));
         this.pending.clear();
       };
-      const model = rec.model.slice(0);
+      const model = rec.model;
       await this.call({ type: 'load', model, config: rec.config, base: appBase() }, [model]);
+      this.emit('ready');
     })();
     this.ready.catch(() => this.reset());
     return this.ready;
@@ -136,7 +174,16 @@ class PiperEngine {
   }
 }
 
-export const engine = new PiperEngine();
+/** The author's own trained voice, from this device's storage. */
+export const engine = new PiperEngine(async () => {
+  const rec = await tx('voice', 'readonly', (s) => s.get('mine'));
+  if (!rec) throw new Error('No personal voice is installed.');
+  return rec;
+});
+
+/** Ryan: a lighter built-in voice (Piper) for slower devices. */
+export const LIGHT_VOICE = { id: 'light', name: 'Ryan', description: 'Built-in American male voice, lighter and faster (Piper)' };
+export const lightEngine = new PiperEngine((onProgress) => loadBundledVoice('vendor/ryan/', onProgress));
 
 // ---- built-in voice (Kokoro "Michael") ----
 export const BUILTIN_VOICE = { id: 'builtin', name: 'Michael', description: 'Built-in American male voice (Kokoro)' };
@@ -144,7 +191,7 @@ export const BUILTIN_VOICE = { id: 'builtin', name: 'Michael', description: 'Bui
 /** How many engine copies to run side by side: two where memory allows, one on phones and tablets. */
 function poolSize() {
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const lowMem = navigator.deviceMemory && navigator.deviceMemory < 4;
+  const lowMem = !navigator.deviceMemory || navigator.deviceMemory < 8; // two copies need plenty of memory
   const cores = navigator.hardwareConcurrency || 2;
   return ios || lowMem || cores < 4 ? 1 : 2;
 }

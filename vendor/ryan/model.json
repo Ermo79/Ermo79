@@ -1,0 +1,16 @@
+{
+ "name": "en-us-ryan-medium.onnx",
+ "source": "https://github.com/rhasspy/piper/releases/tag/v0.0.2",
+ "license": "CC BY-NC-SA 4.0 (non-commercial)",
+ "size": 70606504,
+ "sha256": "5625f6dd30d0fd793018f8636f073872bc8de5bea21198679f24187fa982b74e",
+ "parts": [
+  "model.part00.bin",
+  "model.part01.bin",
+  "model.part02.bin",
+  "model.part03.bin",
+  "model.part04.bin",
+  "model.part05.bin"
+ ],
+ "config": "ryan.onnx.json"
+}

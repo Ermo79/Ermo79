@@ -9,7 +9,7 @@ import { versionsOf, designations } from '../core/model.js';
 import { buildScript, clipFilename, metadataCsv, checkVoiceConfig, totalMinutes } from '../core/voice.js';
 import { encodeWav, decodeWav, levels, trimSilence, resample, clipQuality, TRAINING_SAMPLE_RATE } from '../core/audio.js';
 import { zipParts } from '../core/zip.js';
-import { clips as clipStore, getVoiceInfo, installVoice, removeVoice, engine, builtinEngine, BUILTIN_VOICE } from '../voice/engine.js';
+import { clips as clipStore, getVoiceInfo, installVoice, removeVoice, engine, builtinEngine, BUILTIN_VOICE, lightEngine, LIGHT_VOICE } from '../voice/engine.js';
 import { encodeWav as wavOf } from '../core/audio.js';
 import { refreshVoice } from './reader.js';
 
@@ -86,8 +86,8 @@ function draw() {
 
 function checkCard() {
   const c = V.check;
-  return html`<section class="card" id="vsCheck"><div class="card-head"><h2>Built-in voice: ${BUILTIN_VOICE.name}</h2></div>
-    <p>If Listen doesn't read with ${BUILTIN_VOICE.name} on this device, run this check. It tries each step and shows where it stops.</p>
+  return html`<section class="card" id="vsCheck"><div class="card-head"><h2>Built-in voices: ${BUILTIN_VOICE.name} and ${LIGHT_VOICE.name}</h2></div>
+    <p>${BUILTIN_VOICE.name} sounds the most natural; ${LIGHT_VOICE.name} is lighter and suits slower devices. If Listen doesn't read on this device, run this check. It tries each step for both voices and shows where it stops.</p>
     <div class="actions wrap"><button type="button" class="btn ${c ? '' : 'primary'}" data-vs="check" ${c && c.running ? 'disabled' : ''}>${c && c.running ? 'Checking…' : '▶ Check the voice on this device'}</button>
       ${c && !c.running ? html`<button type="button" class="btn ghost" data-vs="copyCheck">Copy results</button>` : ''}</div>
     ${c ? html`<ol class="check-steps">${c.steps.map((st) => html`<li class="${st.ok === true ? 'ok' : st.ok === false ? 'bad' : 'wait'}"><span aria-hidden="true">${st.ok === true ? '✓' : st.ok === false ? '✗' : '…'}</span> <strong>${st.label}</strong>${st.detail ? html` — ${st.detail}` : ''}</li>`)}</ol>` : ''}
@@ -114,44 +114,60 @@ async function runCheck() {
     ].filter(Boolean).join(' · ');
     if (!done(env, typeof WebAssembly !== 'undefined' && simd && typeof Worker !== 'undefined', info)) throw new Error('This browser is missing a feature the voice needs (WebAssembly SIMD). Update the browser and try again.');
 
-    const load = step(`Loading ${BUILTIN_VOICE.name}’s voice`);
-    const t0 = performance.now();
-    const off = builtinEngine.onProgress((m) => { if (m && m !== 'ready' && m.total) { load.detail = `${Math.floor((100 * m.loaded) / m.total)}%`; draw(); } });
-    try {
-      await builtinEngine.load();
-    } finally { off(); }
-    done(load, true, `ready in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
-
-    const gen = step('Making a test sentence');
-    const t1 = performance.now();
-    const clip = await builtinEngine.synth('Hello. This is Michael, checking that I can read your manuscripts aloud.');
-    const took = (performance.now() - t1) / 1000;
-    const secs = clip.samples.length / clip.sampleRate;
-    let peak = 0;
-    for (const x of clip.samples) peak = Math.max(peak, Math.abs(x));
-    if (!done(gen, secs > 1 && peak > 0.01, `${secs.toFixed(1)} s of speech made in ${took.toFixed(1)} s${took > secs * 1.5 ? ' (this device is slow for this voice: expect pauses between sentences)' : ''}`)) throw new Error('The sentence came out silent.');
-
-    const play = step('Playing it');
-    const audio = new Audio(URL.createObjectURL(new Blob([wavOf(clip.samples, clip.sampleRate)], { type: 'audio/wav' })));
-    await audio.play();
-    await new Promise((resolve, reject) => {
-      audio.onended = resolve;
-      audio.onerror = () => reject(new Error('the device could not play the sound'));
-      setTimeout(() => (audio.currentTime > 0 ? resolve() : reject(new Error('the sound never started'))), secs * 1000 + 5000);
-    });
-    done(play, true, 'finished — did you hear Michael?');
+    await checkVoice(builtinEngine, BUILTIN_VOICE.name, step, done);
   } catch (err) {
-    const open = steps.find((st) => st.ok === null);
-    if (open) done(open, false, err.message || String(err));
-    else steps.push({ label: 'Stopped', ok: false, detail: err.message || String(err) });
+    failOpen(steps, err);
+  }
+  builtinEngine.reset(); // free its memory before trying the second voice
+  try {
+    await checkVoice(lightEngine, LIGHT_VOICE.name, step, done);
+  } catch (err) {
+    failOpen(steps, err);
   } finally {
     V.check.running = false;
     draw();
   }
 }
 
+function failOpen(steps, err) {
+  const open = steps.find((st) => st.ok === null);
+  if (open) { open.ok = false; open.detail = err.message || String(err); }
+  else steps.push({ label: 'Stopped', ok: false, detail: err.message || String(err) });
+  draw();
+}
+
+/** Load one voice, make a sentence, play it — each as a visible step. */
+async function checkVoice(eng, name, step, done) {
+  const load = step(`${name}: loading`);
+  const t0 = performance.now();
+  const off = eng.onProgress((m) => { if (m && m !== 'ready' && m.total) { load.detail = `${Math.floor((100 * m.loaded) / m.total)}%`; draw(); } });
+  try {
+    await eng.load();
+  } finally { off(); }
+  done(load, true, `ready in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+
+  const gen = step(`${name}: making a test sentence`);
+  const t1 = performance.now();
+  const clip = await eng.synth(`Hello. This is ${name}, checking that I can read your manuscripts aloud.`);
+  const took = (performance.now() - t1) / 1000;
+  const secs = clip.samples.length / clip.sampleRate;
+  let peak = 0;
+  for (const x of clip.samples) peak = Math.max(peak, Math.abs(x));
+  if (!done(gen, secs > 1 && peak > 0.01, `${secs.toFixed(1)} s of speech made in ${took.toFixed(1)} s${took > secs * 1.5 ? ' (this device is slow for this voice: expect pauses between sentences)' : ''}`)) throw new Error('The sentence came out silent.');
+
+  const play = step(`${name}: playing it`);
+  const audio = new Audio(URL.createObjectURL(new Blob([wavOf(clip.samples, clip.sampleRate)], { type: 'audio/wav' })));
+  await audio.play();
+  await new Promise((resolve, reject) => {
+    audio.onended = resolve;
+    audio.onerror = () => reject(new Error('the device could not play the sound'));
+    setTimeout(() => (audio.currentTime > 0 ? resolve() : reject(new Error('the sound never started'))), secs * 1000 + 5000);
+  });
+  done(play, true, `finished — did you hear ${name}?`);
+}
+
 function checkText() {
-  return [`${BUILTIN_VOICE.name} voice check, ${new Date().toISOString()}`, ...V.check.steps.map((st) => `${st.ok === true ? 'OK ' : st.ok === false ? 'FAIL' : '...'} ${st.label}: ${st.detail}`), `Browser: ${navigator.userAgent}`].join('\n');
+  return [`Built-in voice check, ${new Date().toISOString()}`, ...V.check.steps.map((st) => `${st.ok === true ? 'OK ' : st.ok === false ? 'FAIL' : '...'} ${st.label}: ${st.detail}`), `Browser: ${navigator.userAgent}`].join('\n');
 }
 
 function voiceCard() {

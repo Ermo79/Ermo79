@@ -10,12 +10,17 @@ import { highlightWord, clearWords } from './follow.js';
 import { keepAwake, allowSleep } from './awake.js';
 import { displayVersion } from '../core/ids.js';
 import { encodeWav } from '../core/audio.js';
-import { engine, hasVoiceSync, getVoiceInfo, builtinEngine, builtinSupported, BUILTIN_VOICE } from '../voice/engine.js';
+import { engine, hasVoiceSync, getVoiceInfo, builtinEngine, builtinSupported, BUILTIN_VOICE, lightEngine, LIGHT_VOICE } from '../voice/engine.js';
 
 export const ttsSupported = typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 const synth = ttsSupported ? window.speechSynthesis : null;
 const MINE = 'mine';
 const BUILTIN = BUILTIN_VOICE.id;
+const LIGHT = LIGHT_VOICE.id;
+
+/** Devices with little memory or few cores start with the lighter voice. */
+const lowEndDevice = typeof navigator !== 'undefined'
+  && ((navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2));
 
 /** True when something can read aloud: the built-in voice, the personal voice or a device voice. */
 export function canRead() { return builtinSupported || ttsSupported || hasVoiceSync(); }
@@ -44,15 +49,27 @@ export function refreshVoice() { return getVoiceInfo().then((v) => { myVoice = v
 function voiceKind() {
   if (R.voiceURI === MINE && myVoice) return 'mine';
   if (R.voiceURI === BUILTIN && builtinSupported) return 'builtin';
-  if (R.voiceURI && R.voiceURI !== MINE && R.voiceURI !== BUILTIN && ttsSupported && voices().some((x) => x.voice.voiceURI === R.voiceURI)) return 'device';
+  if (R.voiceURI === LIGHT && builtinSupported) return 'light';
+  if (R.voiceURI && ![MINE, BUILTIN, LIGHT].includes(R.voiceURI) && ttsSupported && voices().some((x) => x.voice.voiceURI === R.voiceURI)) return 'device';
   if (myVoice) return 'mine';
-  if (builtinSupported) return 'builtin';
+  if (builtinSupported) return lowEndDevice ? 'light' : 'builtin';
   return 'device';
 }
 const usesEngine = () => voiceKind() !== 'device';
-const activeEngine = () => (voiceKind() === 'mine' ? engine : builtinEngine);
+const engineFor = (kind) => (kind === 'mine' ? engine : kind === 'light' ? lightEngine : builtinEngine);
+const activeEngine = () => engineFor(voiceKind());
+const voiceName = (kind) => (kind === 'mine' ? 'Your voice' : kind === 'light' ? `${LIGHT_VOICE.name}’s voice` : `${BUILTIN_VOICE.name}’s voice`);
 
-builtinEngine.onProgress(() => { if (R.open && R.preparing) drawBar(); });
+[builtinEngine, lightEngine, engine].forEach((e) => e.onProgress(() => { if (R.open && R.preparing) drawBar(); }));
+
+/** Switch the reading voice (and remember it), e.g. when Michael is too heavy for this device. */
+function switchVoice(id, message) {
+  R.voiceURI = id;
+  pref.set('voice2', id);
+  R.cache.clear();
+  if (id !== BUILTIN) builtinEngine.reset?.(); // stop any half-made Michael sentences
+  toast(message, 'info');
+}
 
 /** A paragraph's pieces for speaking. Generated voices use shorter pieces so speech starts sooner on slower devices. */
 function chunksOf(i) { return chunkForSpeech(R.paras[i] || '', usesEngine() ? 120 : 200); }
@@ -134,7 +151,7 @@ function startWaitTicker() {
     const secs = Math.round((Date.now() - R.prepStart) / 1000);
     const el = $('#rbWait');
     if (el) el.textContent = `${secs} s`;
-    if (secs >= 8 && ttsSupported && voiceKind() === 'builtin' && !$('#readerBar [data-rb=device]')) drawBar();
+    if (secs >= 8 && ttsSupported && ['builtin', 'light'].includes(voiceKind()) && !$('#readerBar [data-rb=device]')) drawBar();
   }, 1000);
 }
 
@@ -151,6 +168,8 @@ function fallBackToDevice(reason) {
 
 function play() {
   if (!R.paras.length) return;
+  R.clipsPlayed = 0;
+  R.gaps = 0;
   R.playing = true;
   speakCurrent();
   drawBar();
@@ -213,7 +232,8 @@ function clipFor(idx, chunkIdx) {
   const kind = voiceKind();
   const key = `${kind}:${idx}:${chunkIdx}:${R.rate}`;
   if (!R.cache.has(key)) {
-    const p = activeEngine().synth(text, R.rate);
+    const t0 = performance.now();
+    const p = activeEngine().synth(text, R.rate).then((c) => ({ ...c, genMs: performance.now() - t0 }));
     p.catch(() => R.cache.delete(key));
     R.cache.set(key, p);
     if (R.cache.size > 12) R.cache.delete(R.cache.keys().next().value);
@@ -237,17 +257,27 @@ async function speakEngine() {
   const pending = clipFor(R.idx, R.chunkIdx);
   const after = nextPosition(R.idx, R.chunkIdx);
   let clip;
+  let waited = 0;
   try {
     R.preparing = true;
     R.prepStart = Date.now();
     startWaitTicker();
     const slow = setTimeout(() => { if (token === R.token) drawBar(); }, 250);
+    const waitStart = performance.now();
     clip = await pending;
+    waited = performance.now() - waitStart;
     clearTimeout(slow);
   } catch (err) {
     if (token !== R.token) return;
     R.preparing = false;
-    const who = voiceKind() === 'mine' ? 'Your voice' : `${BUILTIN_VOICE.name}’s voice`;
+    const failedKind = voiceKind();
+    const who = voiceName(failedKind);
+    if (failedKind === 'builtin') {
+      switchVoice(LIGHT, `${who} couldn’t start on this device (${err.message}). Switching to ${LIGHT_VOICE.name}, a lighter voice.`);
+      speakCurrent();
+      drawBar();
+      return;
+    }
     if (fallBackToDevice(`${who} couldn’t start on this device (${err.message}).`)) {
       R.cache.clear();
       speakCurrent();
@@ -270,6 +300,14 @@ async function speakEngine() {
     if (after2) clipFor(after2[0], after2[1]);
   }
   if (!clip.samples.length) { advance(token); return; }
+  // Michael too slow here? Move to Ryan after this sentence if the listener keeps waiting between sentences,
+  // or if even the first sentence takes far longer to make than to say.
+  const clipSecs = clip.samples.length / clip.sampleRate;
+  if (voiceKind() === 'builtin') {
+    if (R.clipsPlayed > 0 && waited > 2500) R.gaps = (R.gaps || 0) + 1;
+    if (R.gaps >= 2 || (R.clipsPlayed === 0 && clipSecs > 1.5 && clip.genMs / 1000 > clipSecs * 3)) R.switchToLight = true;
+  }
+  R.clipsPlayed = (R.clipsPlayed || 0) + 1;
   if (!R.player) unlockAudio();
   const pl = R.player;
   if (R.clipUrl) URL.revokeObjectURL(R.clipUrl);
@@ -306,6 +344,10 @@ async function speakEngine() {
 
 function advance(token) {
   if (token !== R.token) return;
+  if (R.switchToLight) {
+    R.switchToLight = false;
+    switchVoice(LIGHT, `${BUILTIN_VOICE.name}’s voice is too slow on this device, so ${LIGHT_VOICE.name} (a lighter voice) will read instead. You can switch back in the voice menu.`);
+  }
   R.chunkIdx++;
   if (R.chunkIdx < R.chunks.length) { speakCurrent(); return; }
   if (R.idx + 1 < R.paras.length) {
@@ -364,8 +406,8 @@ function drawBar() {
   const kind = voiceKind();
   const mine = kind === 'mine';
   const cur = kind === 'device' ? currentVoice() : null;
-  const prog = builtinEngine.progress;
-  const loadingPct = kind === 'builtin' && prog && prog !== 'ready' && prog.total ? Math.floor((100 * prog.loaded) / prog.total) : null;
+  const prog = kind !== 'device' ? engineFor(kind).progress : null;
+  const loadingPct = (kind === 'builtin' || kind === 'light') && prog && prog !== 'ready' && prog.total ? Math.floor((100 * prog.loaded) / prog.total) : null;
   const rates = [0.75, 0.9, 1, 1.1, 1.25, 1.5];
   bar.innerHTML = String(html`
     <div class="rb-top">
@@ -382,12 +424,13 @@ function drawBar() {
       <label class="sr-only" for="rbVoice">Voice</label>
       <select id="rbVoice" data-rb="voice">
         ${myVoice ? html`<option value="${MINE}" ${mine ? 'selected' : ''}>🎙 My voice (${myVoice.name})</option>` : ''}
-        ${builtinSupported ? html`<option value="${BUILTIN}" ${kind === 'builtin' ? 'selected' : ''}>★ ${BUILTIN_VOICE.name} (built-in, American)</option>` : ''}
+        ${builtinSupported ? html`<option value="${BUILTIN}" ${kind === 'builtin' ? 'selected' : ''}>★ ${BUILTIN_VOICE.name} (built-in, American)</option>
+          <option value="${LIGHT}" ${kind === 'light' ? 'selected' : ''}>★ ${LIGHT_VOICE.name} (built-in, lighter — for slower devices)</option>` : ''}
         ${list.length ? list.map(({ voice, natural }) => html`<option value="${voice.voiceURI}" ${cur && voice.voiceURI === cur.voiceURI ? 'selected' : ''}>${natural ? '★ ' : ''}${voice.name} (${voice.lang})</option>`) : (myVoice || builtinSupported ? '' : html`<option>Default voice</option>`)}
       </select>
     </div>
-    ${R.preparing && R.playing ? html`<p class="rb-hint rb-preparing" role="status">${loadingPct !== null ? `Loading ${BUILTIN_VOICE.name}’s voice… ${loadingPct}% (first time only, about 92 MB)` : mine ? 'Preparing your voice…' : `Preparing ${BUILTIN_VOICE.name}’s voice…`} <span id="rbWait" class="muted">${Math.round((Date.now() - R.prepStart) / 1000)} s</span></p>
-      ${kind === 'builtin' && ttsSupported && Date.now() - R.prepStart >= 8000 ? html`<p class="rb-hint">Taking a while? <button type="button" class="btn small" data-rb="device">Use this device’s voice instead</button></p>` : ''}` : ''}
+    ${R.preparing && R.playing ? html`<p class="rb-hint rb-preparing" role="status">${loadingPct !== null ? `Loading ${voiceName(kind)}… ${loadingPct}% (first time only, about ${kind === 'light' ? 71 : 92} MB)` : `Preparing ${mine ? 'your voice' : voiceName(kind)}…`} <span id="rbWait" class="muted">${Math.round((Date.now() - R.prepStart) / 1000)} s</span></p>
+      ${(kind === 'builtin' || kind === 'light') && ttsSupported && Date.now() - R.prepStart >= 8000 ? html`<p class="rb-hint">Taking a while? <button type="button" class="btn small" data-rb="device">Use this device’s voice instead</button></p>` : ''}` : ''}
     ${kind === 'device' && !myVoice && !builtinSupported && list.length && !list[0].natural ? html`<p class="rb-hint">For more realistic voices: on iPhone or Mac, download a Premium or Enhanced voice in Settings → Accessibility → Spoken Content → Voices. On Windows, open the app in Microsoft Edge to use its Natural voices.</p>` : ''}
     <p class="rb-hint">Tap any paragraph to read from there.</p>`);
   sync();
