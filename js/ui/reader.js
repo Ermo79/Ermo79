@@ -54,6 +54,9 @@ const activeEngine = () => (voiceKind() === 'mine' ? engine : builtinEngine);
 
 builtinEngine.onProgress(() => { if (R.open && R.preparing) drawBar(); });
 
+/** A paragraph's pieces for speaking. Generated voices use shorter pieces so speech starts sooner on slower devices. */
+function chunksOf(i) { return chunkForSpeech(R.paras[i] || '', usesEngine() ? 120 : 200); }
+
 /** Word index (within the current paragraph) where the current chunk starts. */
 function chunkStartWord() { return chunkWordOffsets(R.chunks)[R.chunkIdx] || 0; }
 
@@ -86,7 +89,7 @@ export function start(version, title, fromPara = 0) {
   R.idx = Math.max(0, Math.min(fromPara, R.paras.length - 1));
   R.word = -1;
   clearWords();
-  R.chunks = chunkForSpeech(R.paras[R.idx] || '');
+  R.chunks = chunksOf(R.idx);
   R.chunkIdx = 0;
   R.cache.clear();
   R.open = true;
@@ -140,6 +143,8 @@ function fallBackToDevice(reason) {
   const best = voices()[0];
   if (!best) return false;
   R.voiceURI = best.voice.voiceURI;
+  R.chunks = chunksOf(R.idx);
+  R.chunkIdx = 0;
   toast(`${reason} Reading with ${best.voice.name} instead.`, 'info');
   return true;
 }
@@ -168,7 +173,7 @@ export function close() {
 function goTo(i) {
   R.idx = Math.max(0, Math.min(i, R.paras.length - 1));
   R.word = -1;
-  R.chunks = chunkForSpeech(R.paras[R.idx]);
+  R.chunks = chunksOf(R.idx);
   R.chunkIdx = 0;
   if (R.playing) { stopSpeaking(); R.playing = true; speakCurrent(); }
   drawBar();
@@ -203,7 +208,7 @@ function speakCurrent() {
 
 // ---- personal voice ----
 function clipFor(idx, chunkIdx) {
-  const text = chunkForSpeech(R.paras[idx] || '')[chunkIdx];
+  const text = chunksOf(idx)[chunkIdx];
   if (text === undefined) return null;
   const kind = voiceKind();
   const key = `${kind}:${idx}:${chunkIdx}:${R.rate}`;
@@ -217,7 +222,7 @@ function clipFor(idx, chunkIdx) {
 }
 
 function nextPosition(idx, chunkIdx) {
-  if (chunkIdx + 1 < chunkForSpeech(R.paras[idx] || '').length) return [idx, chunkIdx + 1];
+  if (chunkIdx + 1 < chunksOf(idx).length) return [idx, chunkIdx + 1];
   if (idx + 1 < R.paras.length) return [idx + 1, 0];
   return null;
 }
@@ -251,7 +256,7 @@ async function speakEngine() {
     }
     R.playing = false;
     drawBar();
-    toast(`${who} could not play: ${err.message}`, 'error');
+    toast(`${who} could not play: ${err.message}. To see why, open More → My voice → Check the voice.`, 'error');
     return;
   }
   if (token !== R.token) return;
@@ -306,7 +311,7 @@ function advance(token) {
   if (R.idx + 1 < R.paras.length) {
     R.idx++;
     R.word = -1;
-    R.chunks = chunkForSpeech(R.paras[R.idx]);
+    R.chunks = chunksOf(R.idx);
     R.chunkIdx = 0;
     speakCurrent();
     drawBar();
@@ -316,7 +321,7 @@ function advance(token) {
   R.idx = 0;
   R.word = -1;
   clearWords();
-  R.chunks = chunkForSpeech(R.paras[0]);
+  R.chunks = chunksOf(0);
   R.chunkIdx = 0;
   drawBar();
   toast('Finished reading');
@@ -396,7 +401,7 @@ function onBarClick(e) {
   else if (a === 'device') {
     stopSpeaking();
     const best = voices()[0];
-    if (best) { R.voiceURI = best.voice.voiceURI; pref.set('voice2', R.voiceURI); }
+    if (best) { R.voiceURI = best.voice.voiceURI; pref.set('voice2', R.voiceURI); R.chunks = chunksOf(R.idx); R.chunkIdx = 0; }
     R.playing = true;
     speakCurrent();
     drawBar();
@@ -408,7 +413,7 @@ function onBarClick(e) {
 function onBarChange(e) {
   const a = e.target.dataset.rb;
   if (a === 'rate') { R.rate = Number(e.target.value); pref.set('rate', R.rate); }
-  if (a === 'voice') { R.voiceURI = e.target.value; pref.set('voice2', R.voiceURI); unlockAudio(); }
+  if (a === 'voice') { R.voiceURI = e.target.value; pref.set('voice2', R.voiceURI); unlockAudio(); R.chunks = chunksOf(R.idx); R.chunkIdx = 0; }
   if (R.playing) { stopSpeaking(); R.playing = true; speakCurrent(); }
   else drawBar();
 }

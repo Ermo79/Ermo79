@@ -9,7 +9,8 @@ import { versionsOf, designations } from '../core/model.js';
 import { buildScript, clipFilename, metadataCsv, checkVoiceConfig, totalMinutes } from '../core/voice.js';
 import { encodeWav, decodeWav, levels, trimSilence, resample, clipQuality, TRAINING_SAMPLE_RATE } from '../core/audio.js';
 import { zipParts } from '../core/zip.js';
-import { clips as clipStore, getVoiceInfo, installVoice, removeVoice, engine } from '../voice/engine.js';
+import { clips as clipStore, getVoiceInfo, installVoice, removeVoice, engine, builtinEngine, BUILTIN_VOICE } from '../voice/engine.js';
+import { encodeWav as wavOf } from '../core/audio.js';
 import { refreshVoice } from './reader.js';
 
 const GOAL_MIN = 30;
@@ -24,6 +25,7 @@ const V = {
   consent: pref.get('consent') === 'yes',
   stream: null, ctx: null, node: null, analyser: null, chunks: [], recording: false, startedAt: 0,
   lastNotes: [], meterRaf: 0, info: undefined, playing: null, busy: '',
+  check: null, // built-in voice check: { running, steps: [{ label, ok, detail }] }
 };
 
 export function voiceView() {
@@ -77,7 +79,79 @@ function scriptClips() {
 
 function draw() {
   if (!V.el) return;
-  V.el.innerHTML = String(html`${voiceCard()}${V.consent ? studioCard() : consentCard()}${trainCard()}`);
+  V.el.innerHTML = String(html`${checkCard()}${voiceCard()}${V.consent ? studioCard() : consentCard()}${trainCard()}`);
+}
+
+// ───────────── built-in voice check ─────────────
+
+function checkCard() {
+  const c = V.check;
+  return html`<section class="card" id="vsCheck"><div class="card-head"><h2>Built-in voice: ${BUILTIN_VOICE.name}</h2></div>
+    <p>If Listen doesn't read with ${BUILTIN_VOICE.name} on this device, run this check. It tries each step and shows where it stops.</p>
+    <div class="actions wrap"><button type="button" class="btn ${c ? '' : 'primary'}" data-vs="check" ${c && c.running ? 'disabled' : ''}>${c && c.running ? 'Checking…' : '▶ Check the voice on this device'}</button>
+      ${c && !c.running ? html`<button type="button" class="btn ghost" data-vs="copyCheck">Copy results</button>` : ''}</div>
+    ${c ? html`<ol class="check-steps">${c.steps.map((st) => html`<li class="${st.ok === true ? 'ok' : st.ok === false ? 'bad' : 'wait'}"><span aria-hidden="true">${st.ok === true ? '✓' : st.ok === false ? '✗' : '…'}</span> <strong>${st.label}</strong>${st.detail ? html` — ${st.detail}` : ''}</li>`)}</ol>` : ''}
+  </section>`;
+}
+
+const SIMD_TEST = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]);
+
+async function runCheck() {
+  const steps = [];
+  V.check = { running: true, steps };
+  const step = (label) => { const st = { label, ok: null, detail: '' }; steps.push(st); draw(); return st; };
+  const done = (st, ok, detail) => { st.ok = ok; st.detail = detail; draw(); return ok; };
+  try {
+    const env = step('This browser');
+    const simd = typeof WebAssembly !== 'undefined' && WebAssembly.validate(SIMD_TEST);
+    const info = [
+      navigator.userAgent.match(/(CrOS|iPhone|iPad|Android|Windows|Mac OS X|Linux)[^;)]*/)?.[0] || 'unknown system',
+      `${navigator.hardwareConcurrency || '?'} cores`,
+      navigator.deviceMemory ? `${navigator.deviceMemory} GB memory` : '',
+      isEmbedded ? 'inside a preview' : 'own address',
+      typeof WebAssembly === 'undefined' ? 'no WebAssembly' : simd ? 'WebAssembly SIMD ✓' : 'no WebAssembly SIMD',
+      'caches' in self ? 'storage ✓' : 'no Cache Storage',
+    ].filter(Boolean).join(' · ');
+    if (!done(env, typeof WebAssembly !== 'undefined' && simd && typeof Worker !== 'undefined', info)) throw new Error('This browser is missing a feature the voice needs (WebAssembly SIMD). Update the browser and try again.');
+
+    const load = step(`Loading ${BUILTIN_VOICE.name}’s voice`);
+    const t0 = performance.now();
+    const off = builtinEngine.onProgress((m) => { if (m && m !== 'ready' && m.total) { load.detail = `${Math.floor((100 * m.loaded) / m.total)}%`; draw(); } });
+    try {
+      await builtinEngine.load();
+    } finally { off(); }
+    done(load, true, `ready in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+
+    const gen = step('Making a test sentence');
+    const t1 = performance.now();
+    const clip = await builtinEngine.synth('Hello. This is Michael, checking that I can read your manuscripts aloud.');
+    const took = (performance.now() - t1) / 1000;
+    const secs = clip.samples.length / clip.sampleRate;
+    let peak = 0;
+    for (const x of clip.samples) peak = Math.max(peak, Math.abs(x));
+    if (!done(gen, secs > 1 && peak > 0.01, `${secs.toFixed(1)} s of speech made in ${took.toFixed(1)} s${took > secs * 1.5 ? ' (this device is slow for this voice: expect pauses between sentences)' : ''}`)) throw new Error('The sentence came out silent.');
+
+    const play = step('Playing it');
+    const audio = new Audio(URL.createObjectURL(new Blob([wavOf(clip.samples, clip.sampleRate)], { type: 'audio/wav' })));
+    await audio.play();
+    await new Promise((resolve, reject) => {
+      audio.onended = resolve;
+      audio.onerror = () => reject(new Error('the device could not play the sound'));
+      setTimeout(() => (audio.currentTime > 0 ? resolve() : reject(new Error('the sound never started'))), secs * 1000 + 5000);
+    });
+    done(play, true, 'finished — did you hear Michael?');
+  } catch (err) {
+    const open = steps.find((st) => st.ok === null);
+    if (open) done(open, false, err.message || String(err));
+    else steps.push({ label: 'Stopped', ok: false, detail: err.message || String(err) });
+  } finally {
+    V.check.running = false;
+    draw();
+  }
+}
+
+function checkText() {
+  return [`${BUILTIN_VOICE.name} voice check, ${new Date().toISOString()}`, ...V.check.steps.map((st) => `${st.ok === true ? 'OK ' : st.ok === false ? 'FAIL' : '...'} ${st.label}: ${st.detail}`), `Browser: ${navigator.userAgent}`].join('\n');
 }
 
 function voiceCard() {
@@ -213,6 +287,11 @@ async function onClick(e) {
     draw();
     toast('Voice removed');
   } else if (a === 'test') testVoice();
+  else if (a === 'check') runCheck();
+  else if (a === 'copyCheck') {
+    try { await navigator.clipboard.writeText(checkText()); toast('Results copied — paste them into a message.'); }
+    catch { toast('Copy isn’t available here. Take a screenshot of the results instead.', 'info'); }
+  }
 }
 
 /** Space toggles recording; arrow keys move — only while the studio is showing and no field has focus. */

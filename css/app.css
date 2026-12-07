@@ -327,3 +327,8 @@ body.reading .toast.show { transform: translate(-50%, 0); }
   text-shadow: 0 0 .5px currentColor, 0 0 .5px currentColor; /* bolder without shifting the line */
 }
 @media (forced-colors: active) { .manuscript .w.now { background: Highlight; color: HighlightText; } }
+.check-steps { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 6px; }
+.check-steps li { padding: 8px 10px; border-radius: 8px; background: var(--surface-2); overflow-wrap: anywhere; }
+.check-steps li.ok span { color: var(--ok); font-weight: 700; }
+.check-steps li.bad { background: var(--err-soft); }
+.check-steps li.bad span { color: var(--err); font-weight: 700; }
