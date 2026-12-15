@@ -28,7 +28,7 @@
     vpTarget: 10, maxRounds: 400, eduI: 1, eduII: 2, eduIII: 3, startMat: 2, startGov: 1, starterChoices: 2,
     foundationCost: 1, charterTypes: 4, citadelRate: 3, bridgeMat: 4, bridgeTech: 2, situationMode: 'neutral', allowCitadelCombat: true,
   });
-  let settings = Object.assign(defaults(), JSON.parse(localStorage.getItem('cc-settings') || '{}'));
+  let settings = defaults(); try { Object.assign(settings, JSON.parse(localStorage.getItem('cc-settings') || '{}')); } catch (e) {}
   function rulesFromSettings() {
     const s = settings;
     return {
@@ -38,7 +38,7 @@
       bridgeCost: { Materials: +s.bridgeMat, Technology: +s.bridgeTech }, situationMode: s.situationMode, allowCitadelCombat: !!s.allowCitadelCombat,
     };
   }
-  function saveSettings() { localStorage.setItem('cc-settings', JSON.stringify(settings)); }
+  function saveSettings() { try { localStorage.setItem('cc-settings', JSON.stringify(settings)); } catch (e) {} }
 
   // ------------------------------------------------------------ tabs
   document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
