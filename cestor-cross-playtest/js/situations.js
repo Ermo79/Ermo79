@@ -24,10 +24,10 @@
     const id = CC.AI.pickLordForSituation(st, p, living(st, p).filter(filter), good);
     if (id != null) { s[who === 'high' ? 'lordHigh' : 'lordLow'] = id; CC.log(st, `  ${p.name} selects ${CC.lordName(st, st.lords.find(l => l.id === id))}.`, 'situation', p.idx); }
   }
-  const gainRes = (st, p, res, n) => { if (!p) return; p.treasury[res] += n; CC.pstat(p, 'sitGain', n); CC.log(st, `  ${p.name} receives ${n} ${res}.`, 'situation', p.idx); };
-  const loseRes = (st, p, res, n) => { if (!p) return; const lost = CC.forfeit(st, p, res, n); CC.pstat(p, 'sitLoss', lost); CC.log(st, `  ${p.name} returns ${lost} ${res}${lost < n ? ' (all available after protections)' : ''}.`, 'situation', p.idx); };
-  const gainChoice = (st, p, n) => { if (!p) return; const list = CC.AI.chooseGains(st, p, n); list.forEach(r => p.treasury[r]++); CC.pstat(p, 'sitGain', list.length); CC.log(st, `  ${p.name} receives ${CC.fmtList(list)}.`, 'situation', p.idx); };
-  const loseChoice = (st, p, n) => { if (!p) return; const list = CC.AI.chooseLosses(st, p, n); list.forEach(r => p.treasury[r]--); CC.pstat(p, 'sitLoss', list.length); CC.log(st, `  ${p.name} returns ${list.length ? CC.fmtList(list) : 'nothing (treasury empty)'}.`, 'situation', p.idx); };
+  const gainRes = (st, p, res, n) => { if (!p) return; p.treasury[res] += n; CC.pstat(p, 'sitGain', n); CC.pstat(p, 'sitGain_' + res, n); CC.log(st, `  ${p.name} receives ${n} ${res}.`, 'situation', p.idx); };
+  const loseRes = (st, p, res, n) => { if (!p) return; const lost = CC.forfeit(st, p, res, n); CC.pstat(p, 'sitLoss', lost); CC.pstat(p, 'sitLoss_' + res, lost); CC.log(st, `  ${p.name} returns ${lost} ${res}${lost < n ? ' (all available after protections)' : ''}.`, 'situation', p.idx); };
+  const gainChoice = (st, p, n) => { if (!p) return; const list = CC.AI.chooseGains(st, p, n); list.forEach(r => { p.treasury[r]++; CC.pstat(p, 'sitGain_' + r); }); CC.pstat(p, 'sitGain', list.length); CC.log(st, `  ${p.name} receives ${CC.fmtList(list)}.`, 'situation', p.idx); };
+  const loseChoice = (st, p, n) => { if (!p) return; const list = CC.AI.chooseLosses(st, p, n); list.forEach(r => { p.treasury[r]--; CC.pstat(p, 'sitLoss_' + r); }); CC.pstat(p, 'sitLoss', list.length); CC.log(st, `  ${p.name} returns ${list.length ? CC.fmtList(list) : 'nothing (treasury empty)'}.`, 'situation', p.idx); };
   const P = (st, s, who) => st.players[s[who]];
 
   // production helpers: ctx = { p, s (settlement), lord (village sponsor or null), chartered, amt }

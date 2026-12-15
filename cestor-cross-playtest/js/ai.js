@@ -111,7 +111,7 @@
     for (const l of CC.livingLords(st, p)) {
       const t = p.treasury;
       // Memory Returned to the Void: 1 Knowledge -> v Potential
-      if (CC.canUse(l, 1, 'Monastery') && sur().Knowledge >= 1) { t.Knowledge--; const v = CC.abilityVal(l, 'Monastery'); t.Potential += v; CC.markUse(st, l, 'Monastery', `1 Knowledge → ${v} Potential`); }
+      if (CC.canUse(l, 1, 'Monastery') && sur().Knowledge >= 1) { t.Knowledge--; const v = CC.abilityVal(l, 'Monastery'); t.Potential += v; CC.pstat(p, 'abilityGain_Potential', v); CC.markUse(st, l, 'Monastery', `1 Knowledge → ${v} Potential`); }
       // Supplies of Tomorrow: up to v other -> Materials
       if (CC.canUse(l, 2, 'Weavery') && w.Materials > t.Materials) {
         let n = Math.min(CC.abilityVal(l, 'Weavery'), w.Materials - t.Materials), done = 0;
@@ -119,16 +119,16 @@
         if (done) CC.markUse(st, l, 'Weavery', `${done} tokens → Materials`);
       }
       // Else Made Form: spend 1 Potential + 1 Essence -> v Essence
-      if (CC.canUse(l, 4, 'Observatory') && CC.canPayAbility(st, p, l, 'Observatory', SPELL) && sur().Potential >= 1) { CC.payAbility(st, p, l, 'Observatory', SPELL); const v = CC.abilityVal(l, 'Observatory'); t.Essence += v; CC.markUse(st, l, 'Observatory', `→ ${v} Essence`); }
+      if (CC.canUse(l, 4, 'Observatory') && CC.canPayAbility(st, p, l, 'Observatory', SPELL) && sur().Potential >= 1) { CC.payAbility(st, p, l, 'Observatory', SPELL); const v = CC.abilityVal(l, 'Observatory'); t.Essence += v; CC.pstat(p, 'abilityGain_Essence', v); CC.markUse(st, l, 'Observatory', `→ ${v} Essence`); }
       // Manifestation of the Unmade: free Materials foundation where present
       if (CC.canUse(l, 14, 'Weavery')) {
         const s = ownSettlements(st, p).find(s => s.L === l.L && CC.overlaps(s.x, s.y, l.x, l.y) && !CC.settlementTypes(s).has('Materials') && CC.canInstall(st, p, s));
         if (s && CC.installFoundation(st, p, s, 'Materials', true)) CC.markUse(st, l, 'Weavery', 'installs a free Materials foundation');
       }
       // Stories That Might Have Been: 1 Culture -> v Potential
-      if (CC.canUse(l, 16, 'Monastery') && sur().Culture >= 1) { t.Culture--; const v = CC.abilityVal(l, 'Monastery'); t.Potential += v; CC.markUse(st, l, 'Monastery', `1 Culture → ${v} Potential`); }
+      if (CC.canUse(l, 16, 'Monastery') && sur().Culture >= 1) { t.Culture--; const v = CC.abilityVal(l, 'Monastery'); t.Potential += v; CC.pstat(p, 'abilityGain_Potential', v); CC.markUse(st, l, 'Monastery', `1 Culture → ${v} Potential`); }
       // Return to Potential: 1 Essence -> v Potential
-      if (CC.canUse(l, 26, 'Monastery') && sur().Essence >= 1) { t.Essence--; const v = CC.abilityVal(l, 'Monastery'); t.Potential += v; CC.markUse(st, l, 'Monastery', `1 Essence → ${v} Potential`); }
+      if (CC.canUse(l, 26, 'Monastery') && sur().Essence >= 1) { t.Essence--; const v = CC.abilityVal(l, 'Monastery'); t.Potential += v; CC.pstat(p, 'abilityGain_Potential', v); CC.markUse(st, l, 'Monastery', `1 Essence → ${v} Potential`); }
       // Possible Made Practical: up to v Materials -> needed others
       if (CC.canUse(l, 18, 'Weavery') && sur().Materials >= 1) {
         let n = Math.min(CC.abilityVal(l, 'Weavery'), sur().Materials), done = 0;
@@ -331,7 +331,7 @@
         const vessel = CC.canUse(l, 6, 'Monastery') ? CC.abilityVal(l, 'Monastery') : 0;
         const vow = base > 0 ? CC.sitHooks(st, 'forfeit').map(s => [s, s.card.fx.forfeit]).find(([, f]) => (l.stamps[f.inst] || 0) > 0) : null;
         if (vow && vow[1].n >= vessel) { p.treasury[vow[1].res] += vow[1].n; CC.pstat(p, 'situationForfeits'); CC.pstat(p, 'sitGain', vow[1].n); CC.log(st, `${CC.lordName(st, l)} forfeits its movement for ${vow[1].n} ${vow[1].res} (${CC.sitName(vow[0])}).`, 'situation', p.idx); }
-        else if (vessel) { p.treasury.Potential += vessel; CC.markUse(st, l, 'Monastery', `forgoes movement for ${vessel} Potential`); }
+        else if (vessel) { p.treasury.Potential += vessel; CC.pstat(p, 'abilityGain_Potential', vessel); CC.markUse(st, l, 'Monastery', `forgoes movement for ${vessel} Potential`); }
         continue;
       }
       if (task.type === 'citadel' && !targets.length && !targets.includes(here)) CC.pstat(p, 'marketFull');

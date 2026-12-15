@@ -48,6 +48,10 @@
     // EXPERIMENTAL (AI Playtest 003 only; Rulebook: 0 = off). 1 = Early Remote Citadel Access: from round 2 until its first
     // Municipal Charter a Cestor may make ordinary Citadel exchanges in Development without a Lord at the marketplace
     remoteCitadel: 0,
+    // EXPERIMENTAL (AI Playtest 004 only; Rulebook: 0 = off). Magical Initiate Production Adjustment: 1 = the Initiate (level 1)
+    // Potential/Essence production of a Lord at its village (Monastery, Observatory) is reduced by this amount, never below 0.
+    // Practitioner/Exemplar, municipal production, abilities, Situations, costs, Guardians and the Citadel are unchanged.
+    magicInitiateReduce: 0,
     situationMode: 'deck',          // 'deck' (120 Version Three cards) | 'neutral' (no situations)
     allowCitadelCombat: true,
   };
@@ -68,7 +72,7 @@
   function shuffle(arr, rand) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
   // separate dice streams once play starts (movement, combat, situations); setup and AI choices use st.rand
   const d6 = (st, k) => 1 + Math.floor(((k && st.rng && st.rng[k]) || st.rand)() * 6);
-  const SIM_VERSION = 'playtest-lab 2026-12-15 / experiment-003';
+  const SIM_VERSION = 'playtest-lab 2026-12-15 / experiment-004';
   const cellIdx = (x, y) => y * N + x;
   const anchorIdx = (x, y) => y * NA + x;
   const nodeId = (L, x, y) => L * NA * NA + y * NA + x;
@@ -459,13 +463,21 @@
     const st = CC.__st; return !(st && sitAny(st, 'ban', lord, inst));
   }
   // pay an ability's resource cost, honouring a Situation that waives it once (cards 029, 053)
-  function canPayAbility(st, p, lord, inst, bundle) { return freeFor(st, lord, inst) || Object.entries(bundle).every(([r, q]) => p.treasury[r] >= q); }
+  function canPayAbility(st, p, lord, inst, bundle) {
+    const ok = freeFor(st, lord, inst) || Object.entries(bundle).every(([r, q]) => p.treasury[r] >= q);
+    // Playtest 004 measurement: an ability whose conditions were met but whose cost could not be paid (once per Lord, ability, round)
+    if (!ok) { st._unaff = st._unaff || new Set(); const k = st.round + ':' + lord.id + ':' + inst + ':' + st.phase;
+      if (!st._unaff.has(k)) { st._unaff.add(k); pstat(p, 'abilityUnaffordable'); stat(st, 'abilityUnaffordable');
+        const a = archById(lord.arch); const key = a.name + ' — ' + a.wedges[inst].ability; st.unaffordable = st.unaffordable || {}; st.unaffordable[key] = (st.unaffordable[key] || 0) + 1; } }
+    return ok;
+  }
   function freeFor(st, lord, inst) { return sitHooks(st, 'free').find(s => !s.data.freeUsed && s.card.fx.free(st, s, lord, inst)); }
   function payAbility(st, p, lord, inst, bundle) {
     const f = freeFor(st, lord, inst);
-    if (f) { f.data.freeUsed = true; log(st, `  ↳ ${sitName(f)} waives the activation cost.`, 'situation', p.idx); return true; }
+    if (f) { f.data.freeUsed = true; pstat(p, 'spellFree'); log(st, `  ↳ ${sitName(f)} waives the activation cost.`, 'situation', p.idx); return true; }
     if (!Object.entries(bundle).every(([r, q]) => p.treasury[r] >= q)) return false;
-    for (const [r, q] of Object.entries(bundle)) p.treasury[r] -= q; return true;
+    for (const [r, q] of Object.entries(bundle)) { p.treasury[r] -= q; pstat(p, 'abilityPay_' + r, q); }
+    pstat(p, 'spellCasts'); return true;
   }
   const SPELL = { Potential: 1, Essence: 1 };
   function markUse(st, lord, inst, note) {
@@ -725,6 +737,7 @@
     log(st, `— Round ${st.round} · ${PHASE_LABEL[st.phase]} —`, 'phase');
     ({ circumstance, resolution, development, movement, negotiation, declaration })[st.phase](st);
     if (st.phase === 'declaration') afterDeclaration(st);
+    if (!st.over && (st.phase === 'circumstance' || st.phase === 'negotiation' || st.phase === 'resolution')) for (const p of st.players) observeFourth(st, p);
     return !st.over;
   }
   function stepRound(st) { do { if (!stepPhase(st)) return false; } while (st.phaseIdx !== PHASES.length - 1); return !st.over; }
@@ -865,6 +878,8 @@
       if (!canPay(P, l.decl.give) || !canPay(Q, o.decl.give)) { log(st, `Trade between ${P.name} and ${Q.name} fails — a treasury cannot supply its side.`, 'trade'); continue; }
       pay(P, l.decl.give); gain(Q, l.decl.give); pay(Q, o.decl.give); gain(P, o.decl.give);
       stat(st, 'trades'); pstat(P, 'trades'); pstat(Q, 'trades');
+      for (const [r, q] of Object.entries(l.decl.give)) { pstat(P, 'tradeGive_' + r, q); pstat(Q, 'tradeGet_' + r, q); }
+      for (const [r, q] of Object.entries(o.decl.give)) { pstat(Q, 'tradeGive_' + r, q); pstat(P, 'tradeGet_' + r, q); }
       log(st, `🤝 Trade: ${P.name} gives ${fmtRes(l.decl.give)}; ${Q.name} gives ${fmtRes(o.decl.give)}.`, 'trade', l.owner);
       for (const x of [l, o]) {
         const xp = st.players[x.owner];
@@ -917,12 +932,26 @@
     for (const p of ords) CC.AI.devSituations(st, p);
     // 3d Citadel
     for (const p of ords) CC.AI.devCitadel(st, p);
+    for (const p of ords) observeFourth(st, p);
     // 3e construction & chartering
     for (const p of ords) { CC.AI.devBuild(st, p); if (st.over) return; }
     for (const p of ords) observeDevelopment(st, p);
   }
+  // Playtest 004 measurement: first round a non-chartered village of the Cestor has access to the Charter's number of distinct
+  // types (installed foundations plus treasury types), Governance included, at the moment it occurs (no ring-room condition)
+  function observeFourth(st, p) {
+    if (p.fourthType != null || p.firstCharter != null && p.firstCharter < st.round) return;
+    if (st.settlements.some(s => s.owner === p.idx && s.kind === 'village' && !s.chartered && (() => {
+      const t = new Set([...settlementTypes(s), ...RES.filter(r => p.treasury[r] >= st.rules.foundationCost)]);
+      return t.size >= st.rules.charterTypes && t.has('Governance'); })())) p.fourthType = st.round;
+  }
   // measurements only (no random draws, no state changes that affect play)
   function observeDevelopment(st, p) {
+    // Playtest 004: magical shortage: a buildable settlement lacks Potential or Essence and the treasury holds none of the missing kind
+    const magicBlocked = st.settlements.some(s => s.owner === p.idx && s.kind !== 'city' && canInstall(st, p, s) && ringRoom(st, s) > 0 &&
+      ['Potential', 'Essence'].some(r => !settlementTypes(s).has(r) && p.treasury[r] < st.rules.foundationCost));
+    if (magicBlocked) { pstat(p, 'magicShortRounds'); if (st.round <= 10) pstat(p, 'magicShortR10'); }
+    pstat(p, 'heldP', p.treasury.Potential); pstat(p, 'heldE', p.treasury.Essence); pstat(p, 'devRounds');
     // a resource shortage: a buildable settlement is missing types and the treasury holds none of them
     const blocked = st.settlements.some(s => s.owner === p.idx && s.kind !== 'city' && canInstall(st, p, s) && ringRoom(st, s) > 0 &&
       RES.some(r => !settlementTypes(s).has(r)) && RES.filter(r => !settlementTypes(s).has(r)).every(r => p.treasury[r] < st.rules.foundationCost));
@@ -945,9 +974,9 @@
       if (!l || l.L !== s.L || !overlaps(l.x, l.y, s.x, s.y)) continue;
       const a = archById(l.arch); const types = settlementTypes(s);
       for (const r of types) { const inst = INST_OF_RES[r], lv = l.stamps[inst]; if (lv) amt[r] += lordProd(st, a, inst, lv); }
-      if (canUse(l, 4, 'Monastery') && types.has('Essence')) { const v = abilityVal(l, 'Monastery'); amt.Potential += v; uses.push([l, 'Monastery', `+${v} Potential`]); }
-      if (canUse(l, 13, 'Monastery') && types.has('Potential')) { const v = abilityVal(l, 'Monastery'); amt.Potential += v; uses.push([l, 'Monastery', `+${v} Potential`]); }
-      if (canUse(l, 22, 'Weavery') && types.has('Materials')) { const v = abilityVal(l, 'Weavery'); amt.Materials += v; uses.push([l, 'Weavery', `+${v} Materials`]); }
+      if (canUse(l, 4, 'Monastery') && types.has('Essence')) { const v = abilityVal(l, 'Monastery'); amt.Potential += v; uses.push([l, 'Monastery', `+${v} Potential`, v]); }
+      if (canUse(l, 13, 'Monastery') && types.has('Potential')) { const v = abilityVal(l, 'Monastery'); amt.Potential += v; uses.push([l, 'Monastery', `+${v} Potential`, v]); }
+      if (canUse(l, 22, 'Weavery') && types.has('Materials')) { const v = abilityVal(l, 'Weavery'); amt.Materials += v; uses.push([l, 'Weavery', `+${v} Materials`, v]); }
       out.push({ p, s, lord: l, chartered: false, amt, base: Object.assign({}, amt), uses });
     }
     return out;
@@ -958,6 +987,8 @@
     let v = (a.wedges[inst] && a.wedges[inst].prod[lv - 1]) || 0;
     const min = st.rules.initiateOrdinaryMin || 0;
     if (lv === 1 && min > 0 && inst !== 'Monastery' && inst !== 'Observatory') v = Math.max(v, min);
+    const red = st.rules.magicInitiateReduce || 0;
+    if (lv === 1 && red > 0 && (inst === 'Monastery' || inst === 'Observatory')) v = Math.max(0, v - red);
     return v;
   }
   function ordinarilyProduces(st, p, res) { return rawProduction(st, p).some(c => c.amt[res] > 0); }
@@ -972,13 +1003,20 @@
       for (const r of RES) { if (banned.has(r)) c.amt[r] = 0; c.amt[r] = Math.max(0, c.amt[r]); got[r] += c.amt[r]; }
       const d = RES.reduce((t, r) => t + c.amt[r] - c.base[r], 0);
       if (d > 0) pstat(p, 'sitProdGain', d); else if (d < 0) pstat(p, 'sitProdLoss', -d);
-      for (const [l, inst, note] of c.uses) if (!banned.has(inst === 'Weavery' ? 'Materials' : 'Potential')) markUse(st, l, inst, note);
+      for (const [l, inst, note, v] of c.uses) if (!banned.has(inst === 'Weavery' ? 'Materials' : 'Potential')) { markUse(st, l, inst, note); pstat(p, 'abilityProd_' + (inst === 'Weavery' ? 'Materials' : 'Potential'), v || 0); }
+      for (const r of RES) { const dr = c.amt[r] - c.base[r]; if (dr > 0) pstat(p, 'sitProdGain_' + r, dr); else if (dr < 0) pstat(p, 'sitProdLoss_' + r, -dr); }
+      // Playtest 004: matrix (base) production by source type and Lord level; municipal production by resource
+      if (c.chartered) for (const r of RES) { if (c.amt[r]) pstat(p, 'muni_' + r, c.amt[r]); }
+      else if (c.lord) { const a = archById(c.lord.arch); for (const r of settlementTypes(c.s)) { const inst = INST_OF_RES[r], lv = c.lord.stamps[inst];
+        if (lv) { const v = lordProd(st, a, inst, lv); pstat(p, 'base_L' + lv + '_' + r, v); pstat(p, 'baseRounds_L' + lv + '_' + r); if (st.round <= 10) pstat(p, 'baseR10_L' + lv + '_' + r, v); } } }
     }
     let total = 0;
     for (const r of RES) { p.treasury[r] += got[r]; total += got[r]; pstat(p, 'produced_' + r, got[r]); }
     pstat(p, 'produced', total);
     if (st.round <= 5) pstat(p, 'prodR5', total);
     if (st.round <= 10) pstat(p, 'prodR10', total);
+    for (const r of RES) { if (st.round <= 5 && got[r]) pstat(p, 'prodR5_' + r, got[r]); if (st.round <= 10 && got[r]) pstat(p, 'prodR10_' + r, got[r]); }
+    if (!total) { pstat(p, 'zeroProdRounds'); if (st.round <= 10) pstat(p, 'zeroProdR10'); }
     const starter = st.settlements.find(s => s.starter && s.owner === p.idx && !s.chartered);
     if (starter) {
       const c = srcs.find(x => x.s === starter); const v = c ? RES.reduce((t, r) => t + c.amt[r], 0) : 0;
@@ -998,6 +1036,8 @@
           const a = archById(l.arch); let lost = 0;
           for (const r of settlementTypes(starter)) { const inst = INST_OF_RES[r], lv = l.stamps[inst]; if (lv) lost += lordProd(st, a, inst, lv); }
           pstat(p, 'dormantRounds'); if (st.round <= 10) pstat(p, 'dormantR10'); pstat(p, 'dormantLost', lost); if (st.round <= 10) pstat(p, 'dormantLostR10', lost);
+          const why = l.study || (l.task && l.task.type === 'study') ? 'Study' : (l.task && l.task.type === 'citadel') ? 'Citadel' : 'Other';
+          pstat(p, 'dormant' + why); pstat(p, 'dormantLost' + why, lost); if (st.round <= 10) pstat(p, 'dormantR10' + why);
           if (!p._away) pstat(p, 'starterDepartures');
           p._away = true;
         } else pstat(p, 'unsponsoredRounds');
@@ -1035,6 +1075,9 @@
         log(st, `🎓 ${lordName(st, l)} earns ${lvName} at the ${l.study.inst}.`, 'edu', l.owner);
         pstat(p, 'stamps'); stat(st, 'stamps'); pstat(p, 'stampL' + l.study.target); stat(st, 'stampL' + l.study.target);
         if (l.study.target > 1 && p.firstCharter == null) pstat(p, 'eduPreCharter');
+        pstat(p, 'stampL' + l.study.target + '_' + l.study.inst);
+        if (l.study.target === 2 && p.firstL2 == null) p.firstL2 = st.round;
+        if (l.study.target === 3 && p.firstL3 == null) p.firstL3 = st.round;
         l.study = null;
       }
     }
@@ -1336,12 +1379,13 @@
         treasury: Object.assign({}, p.treasury), guardian: p.guardian, ancestral: p.ancestral.slice(),
         citDist0: p.citDist0, firstExchange: p.firstExchange == null ? null : p.firstExchange, firstRemote: p.firstRemote == null ? null : p.firstRemote,
         native: archById(p.startArch).custodians[2],
+        fourthType: p.fourthType == null ? null : p.fourthType, firstL2: p.firstL2 == null ? null : p.firstL2, firstL3: p.firstL3 == null ? null : p.firstL3,
         starterFate: (() => { const v = st.settlements.find(x => x.starter && (x.owner === p.idx || x.formerOwner === p.idx)); return !v ? 'removed' : v.kind === 'ghost' ? 'ghost' : v.chartered ? 'chartered' : 'village'; })(),
       })),
       simVersion: SIM_VERSION, rules: st.rules, setupSignature: st.setupSignature,
       held: (() => { const h = new Set(); for (const l of st.lords) { const a = archById(l.arch); for (const [inst, lv] of Object.entries(l.stamps)) if (lv && a.wedges[inst]) h.add(a.name + ' — ' + a.wedges[inst].ability); }
         for (const p of st.players) for (const g of [p.guardian, ...p.ancestral]) if (g != null) h.add('Guardian · ' + archById(g).guardianName); return [...h]; })(),
-      stats: Object.assign({}, st.stats), abilityUse: Object.assign({}, st.abilityUse), sitStats: JSON.parse(JSON.stringify(st.sitStats || {})),
+      stats: Object.assign({}, st.stats), abilityUse: Object.assign({}, st.abilityUse), unaffordable: Object.assign({}, st.unaffordable || {}), sitStats: JSON.parse(JSON.stringify(st.sitStats || {})),
     };
   }
 

@@ -1,0 +1,1147 @@
+CESTOR CROSS — AI PLAYTEST 004: THE MAGICAL RESOURCE PRODUCTION EXPERIMENT
+
+Principal investigator: Jeremy M. Smith
+Date: December 15, 2026
+Simulator: playtest-lab 2026-12-15 / experiment-004
+Design: 400 control games and 400 experimental games, four Cestors each, seeds 5000–5399, paired by seed
+
+All recommendations remain subject to review and approval by the principal investigator.
+
+
+======================================================================
+1. EXECUTIVE SUMMARY
+======================================================================
+
+The experiment removed one point of Initiate production from Potential and Essence. The change affects only a Lord at Initiate level in the Monastery or Observatory, producing at its own village. The new values are Corner 2→1, Edge 1→0 and Face 1→0. Nothing else changed.
+
+At the Initiate level, magical and ordinary Stamps now produce the same amount within each class (Corner 1, Edge 0, Face 0).
+
+The result was the largest balance shift of the four experiments so far.
+
+- Class balance. The Face–Corner win gap closed completely, from 27.7 points to −2.2 points (95% interval −8.2 to +3.6). The three classes now win at almost the same rate: Face 24.7%, Edge 23.8%, Corner 26.9%. In the control they won 43.9%, 21.6% and 16.2%.
+- Magical advantage. Potential/Essence starts still win more than ordinary starts, but the gap fell from 27.3 to 11.3 points (−16.0; interval −20.1 to −12.0). Ordinary Stamps rose from 11.2% to 19.3%. Magical Stamps fell from 38.5% to 30.6%.
+- Institutions. The spread of win rates across the eight starting Stamps halved (weighted SD 13.8 → 6.6 points). Every ordinary Stamp gained.
+- Archetypes. Inequality across the 26 Archetypes fell (weighted SD 16.1 → 12.0), but less than inequality across classes and Stamps. Five Face magical Archetypes lost 13–40 points. Hollow Saint fell from 50.0% to 9.7%, now among the weakest Archetypes. One Corner magical Archetype, Dreaming Zealot, rose to 52.1% and is now the strongest.
+- Costs. Games got longer: mean 20.2 → 22.5 rounds, median 20 → 23. The first Charter came later (median round 13 → 15) and so did the first City (round 14 → 17).
+- Education. Face and Edge magical Lords now produce nothing at home. The AI therefore sends 89–95% of them to study, so education beyond Initiate rose from 39.5% to 70.4% of Cestors. This education is mostly compulsory catch-up, not a reward.
+- Dormancy. Starting villages spent more rounds with their Lord away studying (1.9 → 3.9 rounds per Cestor).
+- Economy and play. Whole-game Potential and Essence production did not change, because Towns and Cities supply about 90% of it. The change acts almost entirely on tempo in rounds 1–10.
+- Abilities, commerce and Situations. Ability use fell modestly. Commerce, diplomacy, combat and the Situation deck were essentially unaffected.
+
+Answer to the core question. In this simulator, the extra Initiate point on Potential and Essence explains most of the class imbalance and about 60% of the magical-Stamp advantage. It is not the whole story. A residual magical advantage remains, concentrated in Corner magical Archetypes. Their advantage did not shrink at all: 26.0 → 28.3 points over Corner ordinary.
+
+The setting is the most promising single balance candidate tested so far. Its side effects need attention before any canon change.
+
+
+======================================================================
+2. IMPLEMENTATION AUDIT
+======================================================================
+
+2.1 Matrix values read back from the engine
+
+The engine function that computes a Lord's village production (CC.lordProd) was called for every wedge in the Archetype Master Matrix, with the setting off and on.
+
+Matrix position and resource       | Wedges | Control | Experimental | Expected experimental
+-----------------------------------|--------|---------|--------------|----------------------
+Corner · ordinary (Matrix 1/3/5)   |     12 |  1/3/5  |    1/3/5     | 1/3/5 (unchanged)
+Edge · ordinary (Matrix 0/2/3)     |     36 |  0/2/3  |    0/2/3     | 0/2/3 (unchanged)
+Face · ordinary (Matrix 0/1/2)     |     36 |  0/1/2  |    0/1/2     | 0/1/2 (unchanged)
+Corner · Potential/Essence (2/4/6) |      4 |  2/4/6  |    1/4/6     | 1/4/6
+Edge · Potential/Essence (1/3/4)   |     12 |  1/3/4  |    0/3/4     | 0/3/4
+Face · Potential/Essence (1/2/3)   |     12 |  1/2/3  |    0/2/3     | 0/2/3
+
+Result: correct. Only the Initiate value of Monastery and Observatory wedges changes. Practitioner and Exemplar values and all ordinary values are unchanged. The Crux Archetype has no wedges and is not a starting Archetype.
+
+2.2 Setting and controls
+
+Check                                                                      | Control      | Experimental
+---------------------------------------------------------------------------|--------------|-------------
+magicInitiateReduce (Playtest 004 variable; default 0 = off)               | 0            | 1
+initiateOrdinaryMin (Playtest 002 modification)                            | 0 (disabled) | 0 (disabled)
+remoteCitadel (Playtest 003 modification)                                  | 0 (disabled) | 0 (disabled)
+Games run / engine errors                                                  | 400 / 0      | 400 / 0
+Paired games with identical setup signature                                | 400 of 400   | —
+Control identical to Playtest 003 control (winner, length, VP, Charter,    | 400 of 400   | —
+  City and production of every Cestor)                                     |              |
+Control identical to Playtest 002 control (same test)                      | 400 of 400   | —
+Situation Cards in the deck                                                | 120          | 120
+
+Because the control is game-for-game identical to the 002 and 003 controls, the new measurement code is play-neutral. It adds no random draws and does not change play.
+
+2.3 What else was confirmed
+
+- The reduction applies only to Lord-based ordinary production at a village. It lives in CC.lordProd, the single function used for village production.
+- Chartered Towns and Cities still produce 1 per foundation, independently of any Lord. Municipal Potential and Essence were unchanged (14.5 vs 14.5 Potential, 16.9 vs 17.1 Essence per Cestor).
+- Dormancy is enforced as before. A village without its sponsoring Lord present produces nothing.
+- Starting-Stamp selection still reads the raw Matrix value (w.prod[0]), which the setting does not touch. Starting Stamps were identical in every paired game.
+- Unchanged by design:
+  - Situation gains;
+  - ability bonuses and conversions;
+  - activation costs (1 Potential + 1 Essence);
+  - Guardians;
+  - the starting treasury (2 Materials, 1 Governance, plus a free foundation of the Stamp's resource);
+  - foundation cost (1);
+  - the Citadel rate (3 for 1) and Citadel access rules.
+- Potential and Essence keep distinct identities. Potential comes from the Monastery and Essence from the Observatory. All conversion abilities, production abilities and activation costs are untouched.
+- Situation modifiers apply to the new base values. Doubling cards double the new, smaller amount.
+- The AI sees the new values only through its existing production estimate (CC.lordProd), as allowed. No AI strategy was added or changed. This lets the AI notice that studying now pays relatively more, and that is the source of the education increase (Section 8).
+
+2.4 Files changed (simulator; design documents untouched)
+
+- js/engine.js:
+  - the new rule magicInitiateReduce (default 0) inside lordProd;
+  - SIM_VERSION;
+  - play-neutral measurements: production by source and level, municipal production, ability production, Potential/Essence paid for abilities, unaffordable abilities, private-trade contents, magical shortages, the fourth-type milestone, dormancy by reason, Practitioner and Exemplar milestones.
+- js/ai.js: counters only (Potential/Essence gained from conversion abilities).
+- js/situations.js: counters only (per-resource Situation gains and losses).
+- js/ui.js: an EXPERIMENTAL settings field "Magical Initiate Production Adjustment", default 0.
+- cli/simulate.js: the --magic option, default 0.
+
+The Rulebook, World Bible, Master Matrix and Situation manuscript were not modified. The 002 and 003 settings remain available and default to off.
+
+
+======================================================================
+3. METHODOLOGY
+======================================================================
+
+- Games: 400 control + 400 experimental. Four Cestors per game, 10 VP target, round cap 400.
+- Pairing: game g in both conditions uses seed 5000+g. Board, starting Archetypes, starting Stamps, seats and personalities (Builder, Balanced, Warlord, Merchant, shuffled per seed) are identical. Setup signatures matched in all 400 pairs.
+  - Each condition has its own random stream after setup, so play diverges naturally after the first different decision.
+  - 385 of the 400 games contained at least one magical starting Stamp. 15 paired games ended completely unchanged.
+- Fresh control: the control batch was rerun with the current simulator and is identical to the 002 and 003 controls, so all three experiments share one baseline.
+- Win rates use starting Cestors as the denominator. The fair share is 25%.
+- Uncertainty: paired bootstrap over whole games (seeds), so the four Cestors of a game stay together. Number of resamples:
+  - 2,000 for win rates, gaps, spreads and per-game rows;
+  - 400 for the many per-Cestor descriptive rows (to keep run time reasonable);
+  - 500 for regressions.
+  A difference is "beyond sampling noise" when its 95% interval excludes zero. That is statistical, not practical, significance. This report calls a difference practically meaningful when it would change a design decision: roughly 3+ points of win rate or 1+ round of timing.
+- Regression: logistic regression of victory on class, magical Stamp, native level and initial shortest legal route distance to a Citadel marketplace (per 5 MP; no route coded as 30). It was fitted with and without distance, and with Stamp type alone, to show the magical advantage before and after adjusting for geography.
+- Milestones are medians among Cestors who reached them. Reached counts are always shown.
+- The fourth distinct resource type is recorded when it happens. It is the first round in which an unchartered village's installed types plus treasury types reach 4 including Governance. It is checked after Circumstance, Resolution and Negotiation, and in Development just before construction. Unlike the 003 proxy it has no ring-room condition, and it is never measured after the Charter.
+- Lab contents (experiments/playtest-004/):
+  - run.js (configuration and seeds);
+  - raw-control.json and raw-experimental.json (every game summary);
+  - run-*.log;
+  - analyze.js;
+  - analysis.txt (2,172 lines; all tables, including every Situation Card);
+  - this REPORT.txt.
+- Reproduce with: node run.js control; node run.js experimental; node analyze.js
+
+
+======================================================================
+4. CONTROL VERSUS EXPERIMENTAL — HEADLINE TABLE
+======================================================================
+
+Measurement                                | Control | Experimental | Difference | 95% CI of difference
+-------------------------------------------|---------|--------------|------------|---------------------
+Face win %                                 |  43.9   |    24.7      |   −19.2    | −24.0 to −14.7
+Edge win %                                 |  21.6   |    23.8      |    +2.2    |  −0.1 to  +4.6
+Corner win %                               |  16.2   |    26.9      |   +10.7    |  +7.5 to +13.8
+Face − Corner gap (pp)                     |  27.7   |    −2.2      |   −30.0    | −36.7 to −23.6
+Ordinary-Stamp win %                       |  11.2   |    19.3      |    +8.1    |  +6.0 to +10.2
+Potential/Essence-Stamp win %              |  38.5   |    30.6      |    −7.9    | −10.0 to  −5.9
+Magical − ordinary gap (pp)                |  27.3   |    11.3      |   −16.0    | −20.1 to −12.0
+Archetype inequality (weighted SD, pp)     |  16.1   |    12.0      |    −4.1    |  −6.0 to  −1.7
+Stamp inequality (weighted SD, pp)         |  13.8   |     6.6      |    −7.2    |  −8.8 to  −4.9
+Class inequality (weighted SD, pp)         |  10.6   |     1.3      |    −9.3    | −11.6 to  −5.7
+Median first Charter (round)               |  13     |    15        |    +2      | —
+Median first City in game (round)          |  14     |    17        |    +3      | —
+Mean game length (rounds)                  |  20.20  |    22.54     |   +2.34    |  +2.0 to  +2.7
+Education beyond Initiate (% of Cestors)   |  39.5   |    70.4      |   +30.9    | +28.6 to +33.3
+Ability activations per game-round         |   0.19  |     0.15     |   −0.04    | beyond noise
+Attacks per game                           |   4.14  |     4.27     |   +0.13    |  −0.3 to  +0.5
+Private trades per game                    |   0.34  |     0.39     |   +0.05    |   0.0 to  +0.1
+Situation reveals with no eligible Cestor  |  22.6%  |    23.0%     |   +0.4     | —
+
+Uncertainty of the experimental values themselves:
+- Face–Corner gap: −2.2 (−8.2 to +3.6), compatible with zero.
+- Magical − ordinary gap: 11.3 (6.8 to 15.6), still clearly above zero.
+
+
+======================================================================
+5. CLASS, ARCHETYPE, STAMP AND NATIVE LEVEL
+======================================================================
+
+5.1 Class
+
+Class  | Cestors | Control win % | Experimental win % | Difference | 95% CI
+-------|---------|---------------|--------------------|------------|---------------
+Face   |   369   |     43.9      |       24.7         |   −19.2    | −24.0 to −14.7
+Edge   |   718   |     21.6      |       23.8         |    +2.2    |  −0.1 to  +4.6
+Corner |   513   |     16.2      |       26.9         |   +10.7    |  +7.5 to +13.8
+
+Gap           | Control | Experimental | Difference | 95% CI
+--------------|---------|--------------|------------|---------------
+Face − Corner |  27.7   |    −2.2      |   −30.0    | −36.7 to −23.6
+Face − Edge   |  22.3   |     0.8      |   −21.5    | −28.0 to −15.2
+Edge − Corner |   5.4   |    −3.1      |    −8.5    | −13.0 to  −3.9
+
+5.2 Ordinary versus magical Stamps, overall and separately
+
+Group                       | Cestors | Control | Experimental | Difference | 95% CI
+----------------------------|---------|---------|--------------|------------|---------------
+All ordinary Stamps         |   792   |  11.2   |    19.3      |    +8.1    |  +6.0 to +10.2
+All Potential/Essence       |   808   |  38.5   |    30.6      |    −7.9    | −10.0 to  −5.9
+Monastery (Potential)       |   384   |  38.8   |    29.4      |    −9.4    | −13.9 to  −5.2
+Observatory (Essence)       |   424   |  38.2   |    31.6      |    −6.6    | −10.7 to  −2.3
+Face · ordinary             |    51   |  13.7   |    15.7      |    +2.0    |  −6.7 to +10.9
+Face · Potential/Essence    |   318   |  48.7   |    26.1      |   −22.6    | −27.9 to −17.4
+Face · Monastery            |   153   |  52.3   |    24.8      |   −27.5    | −36.1 to −19.0
+Face · Observatory          |   165   |  45.5   |    27.3      |   −18.2    | −26.6 to −10.1
+Edge · ordinary             |   357   |  12.6   |    19.3      |    +6.7    |  +3.4 to +10.1
+Edge · Potential/Essence    |   361   |  30.5   |    28.3      |    −2.2    |  −6.4 to  +2.1
+Edge · Monastery            |   173   |  28.3   |    28.9      |    +0.6    |  −6.2 to  +7.1
+Edge · Observatory          |   188   |  32.4   |    27.7      |    −4.8    | −11.4 to  +2.2
+Corner · ordinary           |   384   |   9.6   |    19.8      |   +10.2    |  +7.0 to +13.2
+Corner · Potential/Essence  |   129   |  35.7   |    48.1      |   +12.4    |  +4.5 to +20.7
+Corner · Monastery          |    58   |  34.5   |    43.1      |    +8.6    |  −1.9 to +19.7
+Corner · Observatory        |    71   |  36.6   |    52.1      |   +15.5    |  +3.9 to +28.1
+
+Magical − ordinary gap         | Control | Experimental | Difference | 95% CI
+-------------------------------|---------|--------------|------------|---------------
+All classes                    |  27.3   |    11.3      |   −16.0    | −20.1 to −12.0
+Within Face                    |  35.0   |    10.4      |   −24.6    | −35.1 to −14.0
+Within Edge                    |  17.9   |     8.9      |    −8.9    | −14.9 to  −3.0
+Within Corner                  |  26.0   |    28.3      |    +2.2    |  −6.0 to +11.3
+Monastery − Observatory        |   0.6   |    −2.2      |    −2.8    | −10.7 to  +4.6
+
+Potential and Essence behave alike. Monastery and Observatory starts fell by similar amounts, and the difference between them is not beyond noise in either condition.
+
+The magical advantage collapsed within Face, halved within Edge and did not move within Corner.
+
+5.3 Starting Stamp (Institution)
+
+Stamp        | Cestors | Control | Experimental | Difference | 95% CI
+-------------|---------|---------|--------------|------------|---------------
+Monastery    |   384   |  38.8   |    29.4      |    −9.4    | −13.9 to  −5.2
+Observatory  |   424   |  38.2   |    31.6      |    −6.6    | −10.7 to  −2.3
+Weavery      |    89   |  15.7   |    27.0      |   +11.2    |  +3.6 to +18.9
+Conservatory |    85   |  15.3   |    25.9      |   +10.6    |  +3.7 to +17.9
+Laboratory   |   123   |  14.6   |    23.6      |    +8.9    |  +2.4 to +15.8
+Bench        |   238   |   9.7   |    13.9      |    +4.2    |  +0.8 to  +7.8
+Stadium      |   138   |   8.7   |    18.1      |    +9.4    |  +4.3 to +14.6
+Library      |   119   |   7.6   |    16.8      |    +9.2    |  +3.2 to +15.6
+
+Range between the best and worst Stamp: 31.2 points in the control, 17.7 in the experiment.
+
+5.4 Class × Stamp
+
+Class · Stamp         | Cestors | Control | Experimental | Difference | Beyond noise?
+----------------------|---------|---------|--------------|------------|--------------
+Face · Monastery      |   153   |  52.3   |    24.8      |   −27.5    | yes
+Face · Observatory    |   165   |  45.5   |    27.3      |   −18.2    | yes
+Face · Bench          |    51   |  13.7   |    15.7      |    +2.0    | no
+Edge · Observatory    |   188   |  32.4   |    27.7      |    −4.8    | no
+Edge · Monastery      |   173   |  28.3   |    28.9      |    +0.6    | no
+Edge · Weavery        |    27   |  18.5   |    14.8      |    −3.7    | no
+Edge · Laboratory     |    56   |  16.1   |    17.9      |    +1.8    | no
+Edge · Conservatory   |    29   |  13.8   |    17.2      |    +3.4    | no
+Edge · Stadium        |    67   |  13.4   |    26.9      |   +13.4    | yes
+Edge · Bench          |   125   |  11.2   |    16.0      |    +4.8    | no
+Edge · Library        |    53   |   7.5   |    22.6      |   +15.1    | yes
+Corner · Observatory  |    71   |  36.6   |    52.1      |   +15.5    | yes
+Corner · Monastery    |    58   |  34.5   |    43.1      |    +8.6    | no
+Corner · Conservatory |    56   |  16.1   |    30.4      |   +14.3    | yes
+Corner · Weavery      |    62   |  14.5   |    32.3      |   +17.7    | yes
+Corner · Laboratory   |    67   |  13.4   |    28.4      |   +14.9    | yes
+Corner · Library      |    66   |   7.6   |    12.1      |    +4.5    | no
+Corner · Stadium      |    71   |   4.2   |     9.9      |    +5.6    | yes
+Corner · Bench        |    62   |   3.2   |     8.1      |    +4.8    | no
+
+5.5 All 26 Archetypes (sorted by change)
+
+Archetype                    | Class  | Native | Magical wedge(s)      | Start Stamp           | n  | Control | Exper. | Diff  | 95% CI
+-----------------------------|--------|--------|-----------------------|-----------------------|----|---------|--------|-------|-------------
+Mirror Sleeper               | Edge   | Miasak | —                     | Library/Stadium       | 65 |  10.8   |  32.3  | +21.5 | +9.4/+33.3
+Abyss Eater                  | Corner | Solu   | —                     | Weavery               | 62 |  14.5   |  32.3  | +17.7 | +7.3/+28.1
+Dreaming Zealot              | Corner | Egi    | Observatory           | Observatory           | 71 |  36.6   |  52.1  | +15.5 | +3.9/+28.1
+Horizon Vessel               | Corner | Solu   | —                     | Laboratory            | 67 |  13.4   |  28.4  | +14.9 | +5.6/+24.6
+Ghost Who Refuses to Fade    | Corner | Egi    | —                     | Conservatory          | 56 |  16.1   |  30.4  | +14.3 | +4.1/+25.0
+Chronicler of Dreams         | Edge   | Miasak | Monastery             | Monastery             | 60 |  30.0   |  43.3  | +13.3 | −1.7/+28.1
+Living Fracture              | Corner | Solu   | Monastery             | Monastery             | 58 |  34.5   |  43.1  |  +8.6 | −1.9/+19.7
+Horizon Sleeper              | Edge   | Miasak | —                     | Bench                 | 69 |  14.5   |  21.7  |  +7.2 | −1.4/+15.8
+Eternal Dynast               | Corner | Egi    | —                     | Stadium               | 71 |   4.2   |   9.9  |  +5.6 | +1.3/+11.5
+Architect of Mirages         | Edge   | Miasak | Observatory           | Observatory           | 55 |  21.8   |  27.3  |  +5.5 | −8.1/+19.2
+Architect of Destiny         | Corner | Egi    | —                     | Bench                 | 62 |   3.2   |   8.1  |  +4.8 |  0.0/+10.6
+Ascended Scholar             | Corner | Solu   | —                     | Library               | 66 |   7.6   |  12.1  |  +4.5 | −1.6/+11.4
+Ancestral Vanguard           | Edge   | Egi    | —                     | Stadium/Conservatory  | 61 |  13.1   |  16.4  |  +3.3 |  0.0/+8.2
+Absolute Realist             | Face   | Miasak | —                     | Bench                 | 51 |  13.7   |  15.7  |  +2.0 | −6.7/+10.9
+Clean Slate                  | Edge   | Solu   | —                     | Library/Laboratory    | 50 |  14.0   |  16.0  |  +2.0 | −6.4/+11.1
+Blind Oracle                 | Edge   | Solu   | —                     | Laboratory/Weavery    | 56 |  16.1   |  17.9  |  +1.8 | −7.1/+11.3
+Living Anchor of the Present | Edge   | Egi    | —                     | Bench                 | 56 |   7.1   |   8.9  |  +1.8 |  0.0/+5.9
+Present-Locked Phantom       | Edge   | Egi    | Observatory           | Observatory           | 65 |  30.8   |  29.2  |  −1.5 | −12.1/+9.1
+Echo of the Archive          | Edge   | Solu   | Monastery             | Monastery             | 58 |  17.2   |  15.5  |  −1.7 | −7.7/+3.8
+Sovereign of the Sump        | Edge   | Solu   | Monastery             | Monastery             | 55 |  38.2   |  27.3  | −10.9 | −23.5/0.0
+Sovereign Falsehood          | Face   | Miasak | Observatory/Monastery | Monastery/Observatory | 53 |  50.9   |  37.7  | −13.2 | −26.7/0.0
+Harbinger of Unfolding       | Edge   | Egi    | Observatory           | Observatory           | 68 |  42.6   |  26.5  | −16.2 | −27.3/−4.5
+Living Archive               | Face   | Miasak | Monastery             | Monastery             | 66 |  51.5   |  33.3  | −18.2 | −31.0/−6.7
+Prophet of Unfolding         | Face   | Miasak | Observatory           | Observatory           | 66 |  57.6   |  37.9  | −19.7 | −32.8/−6.5
+Tyrant Flame                 | Face   | Egi    | Observatory           | Observatory           | 71 |  35.2   |  14.1  | −21.1 | −33.3/−8.6
+Hollow Saint                 | Face   | Solu   | Monastery             | Monastery             | 62 |  50.0   |   9.7  | −40.3 | −54.2/−27.1
+
+Lowest experimental win rates (below 13%):
+- Architect of Destiny 8.1;
+- Living Anchor of the Present 8.9;
+- Hollow Saint 9.7;
+- Eternal Dynast 9.9;
+- Ascended Scholar 12.1.
+
+Highest: Dreaming Zealot 52.1, Chronicler of Dreams 43.3, Living Fracture 43.1.
+
+Per-Archetype detail behind the largest losses: median first Charter (control → experimental), share advancing beyond Initiate, and production in rounds 1–10.
+
+Archetype              | First Charter | Advanced beyond Initiate | Production rounds 1–10
+-----------------------|---------------|--------------------------|-----------------------
+Hollow Saint           | r9 → r18      |  3% →  94%               | 11.2 →  4.0
+Tyrant Flame           | r10 → r20     | 18% →  90%               | 10.2 →  4.8
+Living Archive         | r9 → r15      | 20% →  89%               | 13.3 →  4.2
+Prophet of Unfolding   | r8 → r15      | 26% →  92%               | 18.0 →  9.8
+Harbinger of Unfolding | r11 → r14     | 13% →  93%               | 10.7 →  6.3
+
+The Corner magical Archetypes kept their Initiate production of 1 and do not study, so their tempo was almost unchanged:
+- Dreaming Zealot r11 → r12;
+- Living Fracture r13 → r12.
+
+5.6 Native level and distance
+
+Native level | Cestors | Control | Experimental | Difference
+-------------|---------|---------|--------------|-----------
+Miasak       |   485   |  31.5   |    31.3      |   −0.2
+Egi          |   581   |  21.7   |    22.0      |   +0.3
+Solu         |   534   |  22.7   |    22.5      |   −0.2
+
+Native level as a whole did not move. Inside it, Face·Egi (Tyrant Flame) and Face·Solu (Hollow Saint) collapsed:
+- Face·Egi 35.2 → 14.1;
+- Face·Solu 50.0 → 9.7.
+
+Edge·Miasak and both Corner groups rose:
+- Edge·Miasak 18.9 → 30.9;
+- Corner·Egi 15.4 → 25.4;
+- Corner·Solu 17.0 → 28.5.
+
+Distance band (MP) | Cestors | Control | Experimental | Difference
+-------------------|---------|---------|--------------|-----------
+0–10               |   259   |  50.2   |    30.1      |   −20.1
+11–15              |   476   |  32.8   |    32.8      |    0.0
+16–20              |   403   |  18.4   |    26.6      |    +8.2
+21–25              |   335   |  10.4   |    15.5      |    +5.1
+26+                |   125   |   4.0   |     5.6      |    +1.6
+
+5.7 Spread of win rates (weighted SD, percentage points)
+
+Grouping              | Control | Experimental | Difference | 95% CI
+----------------------|---------|--------------|------------|-------------
+By Archetype (26)     |  16.1   |    12.0      |   −4.1     | −6.0 to −1.7
+By starting Stamp (8) |  13.8   |     6.6      |   −7.2     | −8.8 to −4.9
+By class (3)          |  10.6   |     1.3      |   −9.3     | −11.6 to −5.7
+By native level (3)   |   4.3   |     4.2      |   −0.2     | −2.6 to +2.2
+By Stamp type (2)     |  13.6   |     5.6      |   −8.0     | −10.0 to −6.0
+
+5.8 Regression (log-odds; reference: Face, ordinary Stamp, native Miasak)
+
+Term                         | Control (95% CI)     | Experimental (95% CI) | Difference (95% CI)
+-----------------------------|----------------------|-----------------------|---------------------
+Full model with distance:    |                      |                       |
+  Edge vs Face               |  0.01 (−0.32, 0.31)  |  1.07 (0.71, 1.42)    |  +1.06 (0.76, 1.45)
+  Corner vs Face             |  0.45 (−0.04, 0.89)  |  2.23 (1.79, 2.76)    |  +1.78 (1.34, 2.35)
+  Potential/Essence Stamp    |  1.23 (0.95, 1.56)   |  0.70 (0.42, 0.99)    |  −0.52 (−0.82, −0.25)
+  Native Egi vs Miasak       |  0.05 (−0.31, 0.46)  | −0.72 (−1.08, −0.32)  |  −0.77 (−1.16, −0.43)
+  Native Solu vs Miasak      |  0.31 (−0.06, 0.67)  | −0.63 (−1.00, −0.31)  |  −0.94 (−1.35, −0.60)
+  Distance (per 5 MP)        | −0.71 (−0.86, −0.57) | −0.60 (−0.75, −0.48)  |  +0.11 (−0.04, 0.25)
+Without distance:            |                      |                       |
+  Potential/Essence Stamp    |  1.39 (1.12, 1.72)   |  0.89 (0.62, 1.17)    |  −0.50 (−0.80, −0.24)
+Stamp type only:             |                      |                       |
+  Potential/Essence Stamp    |  1.60 (1.34, 1.88)   |  0.61 (0.36, 0.84)    |  −0.99 (−1.25, −0.75)
+
+Reading:
+- Before adjusting for anything, the magical advantage fell by about 60% in log-odds (1.60 → 0.61).
+- After adjusting for class, native level and geography, it fell by about 40% (1.23 → 0.70) and remains clearly above zero.
+- The adjusted distance effect did not change: about −0.6 to −0.7 per 5 MP in both conditions.
+- Class, native level and distance overlap heavily on this board. Read the terms as adjusted associations, not as separate causes.
+
+
+======================================================================
+6. MAGICAL ECONOMY (PRIMARY MEASURE)
+======================================================================
+
+6.1 Potential and Essence production (per starting Cestor)
+
+Measurement                         | Control | Experimental | Difference | Relative
+------------------------------------|---------|--------------|------------|---------
+Potential, rounds 1–5               |  0.84   |    0.31      |   −0.52    | −63%
+Potential, rounds 1–10              |  1.70   |    1.13      |   −0.57    | −34%
+Potential, whole game               | 15.82   |   15.79      |   −0.02    |   0% (n.s.)
+Essence, rounds 1–5                 |  0.94   |    0.31      |   −0.63    | −67%
+Essence, rounds 1–10                |  1.92   |    1.26      |   −0.65    | −34%
+Essence, whole game                 | 18.15   |   18.40      |   +0.26    |  +1% (n.s.)
+Ordinary resources, rounds 1–10     |  6.95   |    6.01      |   −0.94    | −14%
+Ordinary resources, whole game      | 98.75   |  101.67      |   +2.92    |  +3% (n.s.)
+All resources, rounds 1–10          | 10.56   |    8.40      |   −2.17    | −21%
+All resources per Cestor per round  |  6.49   |    6.03      |   −0.46    |  −7%
+
+Magical starters only (808 Cestors):
+
+Measurement                         | Control | Experimental | Difference
+------------------------------------|---------|--------------|-----------
+Monastery: Potential rounds 1–5     |  3.47   |    1.29      |   −2.18
+Monastery: Potential rounds 1–10    |  5.85   |    3.61      |   −2.23
+Monastery: Potential whole game     | 32.15   |   27.43      |   −4.72
+Observatory: Essence rounds 1–5     |  3.39   |    1.02      |   −2.37
+Observatory: Essence rounds 1–10    |  5.58   |    3.24      |   −2.34
+Observatory: Essence whole game     | 29.43   |   26.29      |   −3.14
+P/E starters: all resources r1–10   | 13.03   |    8.66      |   −4.37
+P/E starters: all resources, game   | 176.10  |  148.00      |  −28.11
+Ordinary starters: all resources    |  88.45  |  123.48      |  +35.03
+  whole game                        |         |              |
+
+Ordinary starters produced no more in rounds 1–10 (8.04 → 8.13). They produced more over the whole game because they chartered more often (65.9% → 75.1%) and games lasted longer.
+
+6.2 Production by source and education level (whole game, per Cestor; Matrix value before Situations)
+
+Source                                         | Control | Experimental | Difference
+-----------------------------------------------|---------|--------------|-----------
+Potential from village Initiates               |  0.89   |    0.09      |   −0.80
+Potential from village Practitioners           |  0.12   |    0.70      |   +0.58
+Potential from village Exemplars               |  0.01   |    0.27      |   +0.25
+Essence from village Initiates                 |  1.03   |    0.15      |   −0.88
+Essence from village Practitioners             |  0.18   |    0.72      |   +0.55
+Essence from village Exemplars                 |  0.06   |    0.43      |   +0.37
+Potential from municipal production            | 14.54   |   14.48      |   −0.06
+Essence from municipal production              | 16.86   |   17.08      |   +0.22
+Ordinary from village Lords (all levels)       |  2.49   |    2.66      |   +0.17
+Ordinary from municipal production             | 96.09   |   98.81      |   +2.73
+Potential from production abilities            |  0.24   |    0.26      |   +0.01
+  (Monastery: Through the Cracks; Unformed     |         |              |
+  Possibility)                                 |         |              |
+Potential from conversion/movement abilities   |  0.93   |    1.49      |   +0.55
+Essence from conversion abilities              |  0.18   |    0.12      |   −0.06
+Potential gained directly from Situations      |  0.29   |    0.34      |   +0.05
+Essence gained directly from Situations        |  0.17   |    0.21      |   +0.04
+Potential production added by Situations       |  0.33   |    0.28      |   −0.05
+Essence production added by Situations         |  0.41   |    0.28      |   −0.13
+Potential/Essence production removed by cards  |  0.43   |    0.43      |    0.00
+
+Key fact: in the control, village Initiates supplied only about 1.9 Potential + Essence per Cestor over a whole game. That is under 6% of all magical production. Towns and Cities supply about 90%.
+
+The extra Initiate point is therefore small as a quantity of tokens. It matters as tempo: it was the only early income of a Face or Edge magical start. Section 7 shows how.
+
+6.3 Where Potential and Essence go (per Cestor, whole game; all Cestors)
+
+Use                                          | Control | Experimental | Difference
+---------------------------------------------|---------|--------------|-----------
+Potential surrendered at the Citadel         |  2.13   |    1.93      |   −0.20
+Potential acquired at the Citadel            |  0.72   |    0.76      |   +0.04
+Essence surrendered at the Citadel           |  2.45   |    2.30      |   −0.16
+Essence acquired at the Citadel              |  0.69   |    0.70      |   +0.01
+Potential given in private trades            |  0.05   |    0.07      |   +0.02
+Essence given in private trades              |  0.06   |    0.07      |   +0.01
+Potential paid for ability activation        |  0.19   |    0.15      |   −0.04
+Essence paid for ability activation          |  0.19   |    0.15      |   −0.04
+Potential installed as foundations           |  4.21   |    4.23      |   +0.03
+Essence installed as foundations             |  4.52   |    4.57      |   +0.05
+Potential unspent at game end                | 11.24   |   12.06      |   +0.82
+Essence unspent at game end                  | 11.92   |   12.34      |   +0.43
+Potential held after Development (average)   |  1.90   |    1.75      |   −0.15
+Essence held after Development (average)     |  1.99   |    1.81      |   −0.18
+
+Magical starters surrendered less at the Citadel:
+- Potential 4.19 → 3.78;
+- Essence 3.90 → 3.31.
+
+They also installed fewer magical foundations:
+- Potential 5.87 → 4.80;
+- Essence 6.05 → 4.95.
+
+Ordinary starters installed more:
+- Potential 2.51 → 3.66;
+- Essence 2.97 → 4.19.
+
+6.4 Shortages and unaffordable abilities
+
+Measurement                                         | Control | Experimental | Difference
+----------------------------------------------------|---------|--------------|-----------
+Rounds with a magical shortage, per Cestor          |  6.93   |    6.90      |   −0.03
+  (a buildable settlement lacks Potential or        |         |              |
+  Essence and none of it is held)                   |         |              |
+Magical shortage rounds in rounds 1–10              |  3.58   |    2.91      |   −0.67
+Share of rounds with a magical shortage             |  34.7%  |    31.1%     |   −3.6
+Share of rounds with any resource shortage          |  37.0%  |    33.1%     |   −4.0
+Paid (Potential + Essence) activations per Cestor   |  0.19   |    0.15      |   −0.04
+Activations prevented by unaffordable cost,         |  2.03   |    2.31      |   +0.28
+  per Cestor                                        |         |              |
+Activations prevented by unaffordable cost,         |  8.12   |    9.23      |   +1.12 (+14%)
+  per game                                          |         |              |
+
+The shortage measure counts only settlements that can take a foundation, so it fell. The reason is that magical starters spent more early rounds with a dormant village that needed nothing it could build. It does not mean magical resources became easier to obtain.
+
+6.5 Are Potential and Essence valuable for their uses?
+
+Partly. Most magical tokens are used the same way as ordinary ones:
+- as foundations (about 4.2–4.6 of each per Cestor);
+- as Citadel trade-ins.
+
+About 12 of each are left unspent at the end, similar to ordinary resources (9–14). Spending on abilities is small: 0.15–0.19 of each per Cestor per game.
+
+The distinct magical uses exist but rarely bind. Most activation attempts that fail do so because the cost cannot be paid (8–9 prevented per game against 0.6–0.8 paid).
+
+Association only: among magical starters, those producing at least the median amount of Potential + Essence won 60–71%. Those below the median won 0–5% (both conditions). Magical production tracks overall success rather than a specific magical use.
+
+
+======================================================================
+7. EARLY DEVELOPMENT AND DORMANCY
+======================================================================
+
+7.1 Starting village before the first Charter (per Cestor)
+
+Measurement                                         | Control | Experimental | Difference
+----------------------------------------------------|---------|--------------|-----------
+Rounds before first Charter (village unchartered)   |  13.5   |    15.7      |   +2.2
+Rounds with zero total production, rounds 1–10      |  6.55   |    7.84      |   +1.29
+  Magical starters                                  |  5.87   |    8.44      |   +2.57
+  Face starters                                     |  5.64   |    8.86      |   +3.22
+Zero rounds with Lord present (Initiate value 0)    |  0.36   |    0.91      |   +0.55
+  Magical starters                                  |  0.04   |    1.13      |   +1.09
+Dormant rounds (Lord alive but away)                |  9.74   |   12.12      |   +2.39
+  ...travelling to or studying at an Institution    |  1.93   |    3.85      |   +1.91
+  ...travelling to or at the Citadel marketplace    |  4.49   |    4.30      |   −0.20
+  ...other reasons (claims, hunting, return home)   |  3.31   |    3.98      |   +0.67
+Dormant rounds within rounds 1–10                   |  6.14   |    6.89      |   +0.76
+Production lost to absence (tokens)                 | 14.77   |   19.96      |   +5.19
+  ...while studying                                 |  1.38   |    1.94      |   +0.56
+  ...while at or travelling to the Citadel          |  7.68   |    9.25      |   +1.57
+Resources produced, rounds 1–5                      |   3.3   |     2.1      |   −1.2
+Resources produced, rounds 1–10                     |  10.6   |     8.4      |   −2.2
+
+Lost production is valued at the absent Lord's current level. Lords who returned as Practitioners raise this figure.
+
+For magical starters, dormancy from Institution travel rose from 0.90 to 4.66 rounds. Dormancy from marketplace travel fell from 3.99 to 3.54 rounds.
+
+7.2 Milestones (median round among Cestors reaching it; reached counts shown)
+
+Milestone / group                 | Control reached | Exper. reached | Control median | Exper. median | Diff
+----------------------------------|-----------------|----------------|----------------|---------------|-----
+Fourth distinct type, all         | 1422 (88.9%)    | 1388 (86.8%)   |       9        |      12       |  +3
+Fourth type, Face · P/E           |  303 (95.3%)    |  257 (80.8%)   |       6        |      14       |  +8
+Fourth type, Edge · P/E           |  328 (90.9%)    |  311 (86.1%)   |       8        |      12       |  +4
+Fourth type, Corner · P/E         |  126 (97.7%)    |  125 (96.9%)   |       7        |       8       |  +1
+Fourth type, ordinary Stamps      |  665 (84.0%)    |  695 (87.8%)   |      11        |      12       |  +1
+First Charter, all                | 1259 (78.7%)    | 1248 (78.0%)   |      13        |      15       |  +2
+First Charter, Face               |  321 (87.0%)    |  274 (74.3%)   |      10        |      16       |  +6
+First Charter, Edge               |  535 (74.5%)    |  535 (74.5%)   |      13        |      15       |  +2
+First Charter, Corner             |  403 (78.6%)    |  439 (85.6%)   |      15        |      15       |   0
+First Charter, magical Stamps     |  737 (91.2%)    |  653 (80.8%)   |      11        |      15       |  +4
+First Charter, ordinary Stamps    |  522 (65.9%)    |  595 (75.1%)   |      16        |      16       |   0
+First City, all                   |  867 (54.2%)    |  844 (52.8%)   |      16        |      19       |  +3
+First City, magical Stamps        |  590 (73.0%)    |  474 (58.7%)   |      15        |      19       |  +4
+First City, ordinary Stamps       |  277 (35.0%)    |  370 (46.7%)   |      19        |      20       |  +1
+First marketplace exchange, all   | 1399 (87.4%)    | 1365 (85.3%)   |      10        |      12       |  +2
+
+The time from fourth type to Charter did not change: median 4 rounds in both conditions, 3 for magical starters. The whole delay comes before the fourth type is reached, which is exactly where the lost Initiate income bites.
+
+Mechanism, as observed. A Face or Edge magical Initiate used to earn 1 Potential or Essence per round at home. Three of those could be exchanged at the Citadel for the fourth type needed for a Charter. With 0 at Initiate, the village earns nothing. The AI then sends the Lord away to study, which makes the village dormant. Only after reaching Practitioner (2 or 3 per round) does the Cestor resume the path to a Charter.
+
+7.3 Fate of the starting village, abandonment and destruction
+
+Fate at game end   | Control | Experimental | Difference
+-------------------|---------|--------------|-----------
+Chartered          |  1234   |    1225      |    −9
+Still a village    |   309   |     307      |    −2
+Ghost Village      |     1   |       5      |    +4
+Removed by cards   |    56   |      63      |    +7
+
+Magical starters still holding an unchartered starting village rose from 61 to 129. Ordinary starters with one fell from 248 to 178.
+
+7.4 Stagnation or balance?
+
+Both. The game became more balanced between classes and Stamps. It also became slower in the opening: about 2 more rounds to the first Charter and 3 more to the first City. Within rounds 1–10, the share of rounds with zero production rose for magical starters.
+
+The ordinary starters did not speed up. Balance was reached mainly by slowing the leaders to the ordinary pace, not by lifting the laggards.
+
+
+======================================================================
+8. EDUCATION
+======================================================================
+
+8.1 Participation and levels (per Cestor)
+
+Measurement                                   | Control | Experimental | Difference
+----------------------------------------------|---------|--------------|-----------
+Cestors advancing beyond Initiate (%)         |  39.5   |    70.4      |  +30.9
+  ...before their first Charter (%)           |  38.9   |    69.5      |  +30.6
+  Ordinary starters (%)                       |  61.9   |    61.7      |   −0.1
+  Magical starters (%)                        |  17.6   |    79.0      |  +61.4
+  Monastery starters (%)                      |  15.1   |    77.9      |  +62.8
+  Observatory starters (%)                    |  19.8   |    80.0      |  +60.1
+  Face · P/E (%)                              |  17.6   |    90.9      |  +73.3
+  Edge · P/E (%)                              |  21.1   |    92.5      |  +71.4
+  Corner · P/E (%)                            |   7.8   |    11.6      |   +3.8
+Practitioner levels per Cestor                |  0.40   |    0.70      |  +0.31
+Exemplar levels per Cestor                    |  0.11   |    0.22      |  +0.11
+Levels completed per game                     |  2.02   |    3.69      |  +1.67
+Levels completed per game-round               |  0.10   |    0.17      |  +0.07
+Levels per 10 rounds, per Cestor              |  0.25   |    0.42      |  +0.16
+
+8.2 By Institution (levels completed per game, all Cestors)
+
+Institution  | Practitioner C | Practitioner E | Exemplar C | Exemplar E
+-------------|----------------|----------------|------------|-----------
+Monastery    |      0.14      |      0.75      |    0.02    |    0.18
+Observatory  |      0.21      |      0.85      |    0.04    |    0.30
+Bench        |      0.49      |      0.48      |    0.17    |    0.16
+Stadium      |      0.21      |      0.21      |    0.06    |    0.07
+Laboratory   |      0.17      |      0.16      |    0.04    |    0.04
+Library      |      0.16      |      0.16      |    0.05    |    0.05
+Weavery      |      0.12      |      0.12      |    0.03    |    0.04
+Conservatory |      0.09      |      0.10      |    0.03    |    0.03
+
+Study at the Monastery and the Observatory increased about four- to eightfold. Every other Institution was unchanged. New Initiate Stamps (studying a second Institution) remained almost nonexistent in both conditions.
+
+8.3 Time to Practitioner and Exemplar (any Lord of the Cestor)
+
+Milestone                   | Control reached | Exper. reached | Control median | Exper. median
+----------------------------|-----------------|----------------|----------------|--------------
+First Practitioner, all     |  632 (39.5%)    | 1127 (70.4%)   |      r5        |      r5
+  Magical starters          |  142 (17.6%)    |  638 (79.0%)   |      r6        |      r6
+First Exemplar, all         |  171 (10.7%)    |  344 (21.5%)   |      r9        |      r10
+  Magical starters          |   23 (2.8%)     |  191 (23.6%)   |      r10       |      r10
+
+8.4 Production lost while studying versus production gained after advancing (per Cestor)
+
+Measurement                                        | Control | Experimental | Difference
+---------------------------------------------------|---------|--------------|-----------
+Production lost while the starting Lord studied    |  1.38   |    1.94      |  +0.56
+Production from Practitioner/Exemplar Lords        |  1.99   |    3.89      |  +1.90
+  at villages                                      |         |              |
+  Magical starters: lost while studying            |  1.14   |    2.17      |  +1.03
+  Magical starters: gained from advanced Lords     |  0.74   |    4.20      |  +3.46
+
+8.5 Rewarding or compulsory?
+
+Mostly compulsory. With 0 production at Initiate, a Face or Edge magical Lord has no income at home. Studying becomes the only route, just as it already was for ordinary Face and Edge Lords (90–98% of them study in both conditions).
+
+Education does pay back more tokens than it costs (+3.46 gained against +1.03 lost for magical starters). But it arrives too late to recover the tempo: their first Charter is still 4 rounds later.
+
+Association only. Cestors who advanced won less than those who did not:
+- All Cestors: 21.4% vs 33.6% in the experiment (11.6% vs 33.8% in the control).
+- Magical starters: 25.7% vs 48.8% in the experiment.
+
+Those who do not advance are mostly Corner magical starters, who have an income and a strong Initiate ability. Education is therefore a sign of having started poorly, not a winning strategy.
+
+
+======================================================================
+9. GEOGRAPHY
+======================================================================
+
+9.1 Distances (shortest legal route at setup; identical in both conditions)
+
+Group             | Cestors | Mean MP | Median MP
+------------------|---------|---------|----------
+Face              |   369   |  10.5   |    10
+Edge              |   718   |  16.6   |    16
+Corner            |   513   |  21.3   |    22
+Ordinary Stamps   |   792   |  19.2   |    19
+Magical Stamps    |   808   |  14.3   |    13
+Monastery         |   384   |  14.8   |    14
+Observatory       |   424   |  13.7   |    13
+
+9.2 Travel and dormancy split (per Cestor, before the first Charter)
+
+Measurement                                  | Control | Experimental | Difference
+---------------------------------------------|---------|--------------|-----------
+MP spent on Citadel-bound moves              |  15.2   |    14.7      |   −0.5
+Rounds with a Citadel-bound move             |   4.6   |     4.4      |   −0.2
+Physical Citadel arrivals                    |  0.80   |    0.74      |  −0.05
+Exchanges before first Charter               |  0.89   |    0.85      |  −0.04
+Exchanges after first Charter                |  4.35   |    4.36      |  +0.01
+Starting-village departures                  |  1.32   |    1.58      |  +0.26
+Dormant rounds from education travel         |  1.93   |    3.85      |  +1.91
+Dormant rounds from marketplace travel       |  4.49   |    4.30      |  −0.20
+Magical starters: education-travel dormancy  |  0.90   |    4.66      |  +3.75
+Magical starters: marketplace dormancy       |  3.99   |    3.54      |  −0.44
+
+9.3 Stamp type compared at similar distances (win %)
+
+Distance band · Stamp type | Cestors | Control | Experimental | Difference
+---------------------------|---------|---------|--------------|-----------
+0–10 MP · ordinary         |    60   |  16.7   |    21.7      |   +5.0
+0–10 MP · magical          |   199   |  60.3   |    32.7      |  −27.6
+11–15 MP · ordinary        |   157   |  16.6   |    28.0      |  +11.5
+11–15 MP · magical         |   319   |  40.8   |    35.1      |   −5.6
+16–20 MP · ordinary        |   229   |  14.4   |    23.6      |   +9.2
+16–20 MP · magical         |   174   |  23.6   |    30.5      |   +6.9
+21–25 MP · ordinary        |   240   |   6.7   |    15.0      |   +8.3
+21–25 MP · magical         |    95   |  20.0   |    16.8      |   −3.2
+26+ MP · ordinary          |   105   |   3.8   |     5.7      |   +1.9
+26+ MP · magical           |    20   |   5.0   |     5.0      |    0.0
+
+At equal distance, the magical advantage shrank most near the Citadel. In the 0–10 MP band it fell from 43.6 to 11.0 points.
+
+Class within distance band:
+- Face·0–10 MP: 53.3 → 29.6.
+- Corner·11–15 MP: 32.9 → 50.7.
+- Corner·16–20 MP: 22.7 → 40.9.
+
+9.4 Is geography more or less important?
+
+In raw win rates, less. The spread from the nearest to the farthest band fell from 46 points (50.2 vs 4.0) to 25 points (30.1 vs 5.6). Much of the control's "near the Citadel wins" pattern was really "Face magical starts win", and those sit near the Citadel.
+
+After adjusting for class, Stamp and level, geography is unchanged. The distance term was −0.71 per 5 MP in the control and −0.60 in the experiment; the difference is not beyond noise. Distance remains the strongest continuous predictor of victory.
+
+
+======================================================================
+10. ABILITIES AND GUARDIANS
+======================================================================
+
+10.1 Activations
+
+Measurement (per game)                          | Control | Experimental | Difference | 95% CI
+------------------------------------------------|---------|--------------|------------|-------------
+Institutional ability activations               |  3.69   |    3.31      |   −0.38    | −0.7 to −0.1
+  ...Monastery/Observatory (magical) abilities  |  3.35   |    2.89      |   −0.47    | −0.8 to −0.2
+  ...ordinary-Institution abilities             |  0.34   |    0.42      |   +0.08    |  0.0 to +0.1
+Guardian ability activations                    |  0.03   |    0.04      |   +0.01    | n.s.
+Activations per game-round                      |  0.19   |    0.15      |   −0.04    | beyond noise
+Paid (1 Potential + 1 Essence) activations      |  0.77   |    0.62      |   −0.15    | −0.3 to 0.0
+Activations prevented by an unaffordable cost   |  8.12   |    9.23      |   +1.12    | +0.8 to +1.4
+Prevented activations per game-round            |  0.40   |    0.41      |   +0.00    | n.s.
+Distinct abilities activated in one game        |  1.14   |    1.08      |   −0.05    | n.s.
+
+10.2 Coverage over all 400 games (82 abilities: 56 institutional, 26 Guardian)
+
+Measurement                                      | Control | Experimental | Difference
+-------------------------------------------------|---------|--------------|-----------
+Distinct abilities activated at least once       |   27    |     28       |    +1
+  ...institutional (of 56)                       |   24    |     23       |    −1
+  ...Monastery/Observatory (of 14)               |   12    |     12       |     0
+  ...Guardian (of 26)                            |    3    |      5       |    +2
+Never held by any Lord or Guardian               |   36    |     35       |    −1
+  (unavailable through education)                |         |              |
+Held but never activated                         |   19    |     19       |     0
+
+Magical abilities held but never activated (experiment): Sovereign Falsehood — The Unformed Possibility; Echo of the Archive — What the Void Cannot Take.
+
+Every magical ability was held at least once in both conditions.
+
+Unavailable because of education versus shortage:
+- 35–36 abilities are never acquired, because the AI almost never earns a second Initiate Stamp. That is an education limit.
+- Among abilities that are held, the main block on use is cost. Prevented-by-cost events (8–9 per game) outnumber paid casts (0.6–0.8) by more than ten to one.
+
+10.3 Archetypes with the biggest changes in activations (totals over 400 games)
+
+Ability                                                 | Control | Experimental | Difference
+--------------------------------------------------------|---------|--------------|-----------
+Living Archive — Memory Returned to the Void            |   312   |    222       |   −90
+Sovereign Falsehood — Else Made Form                    |   131   |     68       |   −63
+Sovereign of the Sump — Return to Potential             |   158   |    125       |   −33
+Hollow Saint — The Empty Vessel                         |   163   |    137       |   −26
+Architect of Mirages — Restoration of the Possible      |    33   |     20       |   −13
+Tyrant Flame — The Flame of the Self                    |    14   |      5       |    −9
+Abyss Eater — Manifestation of the Unmade               |    37   |     59       |   +22
+Dreaming Zealot — The Roads Yet Unmade                  |    91   |    110       |   +19
+Chronicler of Dreams — The Stories That Might Have Been |   267   |    282       |   +15
+Living Fracture — Through the Cracks                    |   130   |    137       |    +7
+
+Hollow Saint's Empty Vessel needs the Lord to stay still and give up movement. In the experiment the AI moves that Lord away to study, so the ability fires less. The Archetype also lost its income.
+
+The full per-ability table, including prevented-by-cost counts, is in analysis.txt section F.
+
+
+======================================================================
+11. PROGRESSION
+======================================================================
+
+Measurement                                    | Control | Experimental | Difference | 95% CI
+-----------------------------------------------|---------|--------------|------------|-------------
+Games reaching 10 VP                           |   400   |     400      |     0      |
+Unfinished games (round cap 400)               |     0   |       0      |     0      | (none to report separately)
+Game length, median rounds                     |    20   |      23      |    +3      |
+Game length, mean rounds                       | 20.20   |   22.54      |  +2.34     | +2.0 to +2.7
+Game length, minimum / maximum                 |  9 / 40 |   9 / 40     |    0       |
+First City in game, median round               |    14   |      17      |    +3      |
+First City in game, mean round                 | 13.92   |   16.30      |  +2.38     | +2.0 to +2.7
+Winner: own first City → victory, mean rounds  |  5.82   |    5.76      |  −0.06     | −0.3 to +0.2
+Charters per game                              | 19.79   |   19.96      |  +0.18     | n.s.
+Cities per game                                | 15.61   |   15.45      |  −0.16     | n.s.
+Charters per game-round                        |  0.99   |    0.91      |  −0.09     | beyond noise
+Cities per game-round                          |  0.79   |    0.71      |  −0.08     | beyond noise
+Villages founded per game                      | 19.27   |   19.34      |  +0.07     | n.s.
+Foundations per game                           | 145.5   |   146.1      |   +0.6     | n.s.
+Lords conjured per game                        | 16.24   |   16.52      |  +0.29     | n.s.
+Mean final VP                                  |   3.9   |     3.9      |    0.0     | n.s.
+Non-winners finishing with 0 VP                |  61.1%  |   63.0%      |   +1.9     | n.s.
+
+Game length distribution (games)
+
+Rounds | Control | Experimental | Difference
+-------|---------|--------------|-----------
+≤12    |    13   |      14      |    +1
+13–15  |    47   |      36      |   −11
+16–18  |    85   |      30      |   −55
+19–22  |   140   |      99      |   −41
+23–28  |   100   |     182      |   +82
+29+    |    15   |      39      |   +24
+
+The game is longer, and the extra length sits in the opening. Late acceleration is not reduced: once a winner has a City, victory follows in about 5.8 rounds either way. The outcome distribution (share finishing at each VP) is unchanged within ±1.5 points at every level.
+
+
+======================================================================
+12. INTERACTION
+======================================================================
+
+Measurement (per game)                        | Control | Experimental | Difference | Beyond noise?
+----------------------------------------------|---------|--------------|------------|--------------
+Attacks                                       |  4.14   |    4.27      |  +0.13     | no
+Mutual attacks                                |  0.14   |    0.11      |  −0.03     | no
+Lord deaths                                   |  0.05   |    0.08      |  +0.03     | no
+Negotiations (Diplomacy responses)            |  0.38   |    0.47      |  +0.08     | no
+Completed private trades                      |  0.34   |    0.39      |  +0.05     | no
+Betrayals                                     |  0.02   |    0.06      |  +0.04     | yes (tiny)
+Ghost Villages created                        |  0.02   |    0.03      |  +0.02     | no
+Citadel exchanges                             | 20.94   |   20.81      |  −0.13     | no
+Potential + Essence moved in private trades   |  0.43   |    0.56      |  +0.13     | yes (tiny)
+Potential + Essence surrendered at Citadel    | 18.32   |   16.89      |  −1.43     | yes
+
+Measurement (per 10 game-rounds)              | Control | Experimental | Difference | Beyond noise?
+----------------------------------------------|---------|--------------|------------|--------------
+Attacks                                       |  1.98   |    1.83      |  −0.15     | no
+Negotiations                                  |  0.20   |    0.21      |  +0.01     | no
+Private trades                                |  0.18   |    0.18      |  +0.00     | no
+Betrayals                                     |  0.01   |    0.03      |  +0.02     | yes (tiny)
+Citadel exchanges                             | 10.40   |    9.38      |  −1.02     | yes
+
+Commerce and diplomacy did not increase in any practically meaningful way. Making magical resources scarcer early did not create a market for them. Private trading of Potential and Essence is still about half a token per game.
+
+
+======================================================================
+13. SITUATIONS
+======================================================================
+
+All 120 cards were in the deck in both conditions. The per-card table for all 120 is in analysis.txt section I.
+
+Measurement                                       | Control | Experimental | Difference
+--------------------------------------------------|---------|--------------|-----------
+Cards revealed (400 games)                        |  8,081  |    9,016     |   +935
+  (longer games)                                  |         |              |
+Revealed per game                                 |  20.20  |    22.54     |  +2.34
+Share of reveals with no eligible Cestor          |  22.6%  |    23.0%     |  +0.4
+Tokens gained directly from cards, per game       |  6.71   |    7.36      |  +0.65
+  ...of which Potential + Essence                 |  1.83   |    2.19      |  +0.35
+Extra production caused by cards, per game        |  9.21   |    8.69      |  −0.51 (n.s.)
+  ...of which Potential + Essence                 |  2.95   |    2.23      |  −0.72 (beyond noise)
+Production removed by cards, per game             |  6.70   |    6.61      |  −0.09 (n.s.)
+  ...of which Potential + Essence                 |  1.74   |    1.72      |  −0.02 (n.s.)
+Foundations destroyed by cards, per game          |  0.86   |    0.79      |  −0.07 (n.s.)
+
+Monastery cards 025–032 and Observatory cards 049–056
+
+Card                            | Reveals C/E | No-effect % C → E  | High-roll winner % C → E
+--------------------------------|-------------|--------------------|-------------------------
+#025 The Abundant Void (double) |   61 / 66   | (no roll)          |
+#026 The Day of Stillness (edu) |   68 / 80   | (no roll)          |
+#027 An Answered Prayer         |   70 / 82   | 21.4 → 24.4        | 40.0 → 29.0
+#028 The Vow of Silence         |   68 / 74   | (no roll)          |
+#029 An Unexpected Revelation   |   76 / 82   | 26.3 → 28.0        | 37.5 → 22.0
+#030 Distracted Meditation      |   65 / 71   | 98.5 → 95.8        |
+#031 The Silence of the Void    |   64 / 70   | (no roll)          |
+#032 An Unequal Revelation      |   76 / 86   | 28.9 → 27.9        | 48.1 → 40.3
+#049 The Celestial Alignment    |   77 / 77   | (no roll)          |
+  (double)                      |             |                    |
+#050 Favorable Stars            |   77 / 80   | (no roll)          |
+#051 A Night of Revelation      |   78 / 85   | (no roll)          |
+  (edu)                         |             |                    |
+#052 The Wandering Star         |   47 / 59   | 19.1 → 16.9        | 44.7 → 32.7
+#053 The Gift of the Heavens    |   59 / 66   | 23.7 → 22.7        | 44.4 → 43.1
+#054 Clouded Heavens            |   76 / 89   | 100.0 → 97.8       |
+#055 The Darkened Sky           |   63 / 73   | (no roll)          |
+#056 The Uneven Alignment       |   58 / 66   | 29.3 → 25.8        | 41.5 → 32.7
+#080 Cosmological Turbulence    |   72 / 80   | (no roll)          |
+
+Observations:
+- Monastery and Observatory dice cards decide eligibility by Stamp held, not by production. Their no-effect shares did not change.
+- The high-roll winners of those cards now win the game less often, because magical holders win less overall.
+- Doubling cards #025 and #049 double a smaller base. That is why Potential/Essence production added by cards fell by a quarter.
+- Card #080 blocks Potential and Essence production for a round. It now has less to remove in the opening, but whole-game P/E removed by cards was unchanged (1.74 → 1.72 per game).
+- Education cards (#026, #051) were revealed slightly more often, with no measurable change in effect.
+- Cards #030 and #054 (block a student at the Monastery or Observatory) found eligible students slightly more often, as expected with more magical study:
+  - #030: 98.5 → 95.8% no effect;
+  - #054: 100 → 97.8%.
+
+Activation-cost cards (#029 and #053 waive one cost) and production-bonus cards changed little:
+- #114 The Unequal Rains: no-effect share rose 24.6 → 36.5%, because fewer Cestors were producing Materials when it was revealed.
+- #113: 34.9 → 40.3%.
+- #060: 47.4 → 41.5%.
+
+Marketplace cards (#097–#104) and #071:
+- #098 no-effect share 76.6 → 81.0%;
+- #102 57.4 → 64.5%;
+- #071 18.8 → 13.5%.
+These are small shifts on about 60–80 reveals each.
+
+Overall deck effectiveness, measured by the no-effect share, is unchanged (22.6% → 23.0%).
+
+
+======================================================================
+14. STATISTICS AND LIMITATIONS
+======================================================================
+
+Statistically and practically significant:
+- class win rates;
+- the Face–Corner gap;
+- the magical − ordinary gap;
+- Stamp, class and Archetype spread;
+- game length (+2.3 rounds);
+- first Charter and first City timing;
+- education participation;
+- education-travel dormancy;
+- early magical production.
+
+Statistically significant but practically small:
+- ability activations per round;
+- betrayals;
+- Potential/Essence in private trades;
+- Citadel exchanges per 10 rounds.
+
+Not significant:
+- attacks;
+- trades;
+- negotiations;
+- personality and seat effects;
+- native level overall;
+- Monastery versus Observatory difference;
+- the adjusted distance effect.
+
+Secondary balance:
+- Personality: Builder 26.3 → 26.0, Balanced 26.3 → 29.8, Warlord 19.8 → 20.0, Merchant 27.8 → 24.3. None beyond noise.
+- Seat and turn position: all within ±3.2 points; none beyond noise. First Cestor 23.8 → 26.3.
+- Paired games won by the same Cestor in both conditions: 244 of 400 (61.0%).
+- Paired outcomes: won in both 244, control only 156, experiment only 156, neither 1,044.
+
+Net paired change by start group (lost→won minus won→lost):
+
+Start group   | Face · P/E | Edge · P/E | Corner · P/E | Corner · ordinary | Edge · ordinary | Face · ordinary
+--------------|------------|------------|--------------|-------------------|-----------------|----------------
+Net change    |    −72     |     −8     |     +16      |       +39         |      +24        |       +1
+
+Limitations:
+1. AI behaviour mediates every result. The AI reads the new values through its production estimate and responds by studying. Human players might respond differently, for example by trading or travelling to the Citadel earlier. The education increase is partly an AI-policy effect.
+2. "No causal claims": within the simulator the setting is the only difference between paired games, so the differences are attributable to the setting under this AI. They do not show what would happen at a human table.
+3. The "prevented by cost" counter records each Lord–ability–phase–round in which the AI's other conditions were met but the cost could not be paid. Reactive abilities checked repeatedly, such as Bound to the Moment and Restoration of the Possible, contribute most of it. It measures missed opportunities, not intentions.
+4. The fourth-type milestone is new and differs from the 003 proxy (no ring-room condition), so it is not compared with 003 figures.
+5. Mean rows in the per-group tables use 400 bootstrap resamples. Headline win-rate rows use 2,000.
+6. Per-Archetype samples are 50–71 starting Cestors. Single-Archetype intervals are wide, about ±10–14 points.
+7. Archetype, class, native level and distance are confounded on this board. Every Face magical Archetype sits near the Citadel.
+
+Unavailable measures (reported as unavailable):
+- Production lost to dormancy, valued at the level the Lord held when it left. Only the current level is valued.
+- Potential/Essence gains from Guardian abilities, separately. Guardians produce no resources in the engine.
+- Human-perceived value of magical resources.
+
+
+======================================================================
+15. ANSWERS TO THE 18 RESEARCH QUESTIONS
+======================================================================
+
+1. Does it reduce the Potential/Essence start advantage?
+   Yes, substantially. The magical − ordinary gap fell from 27.3 to 11.3 points (−16.0; interval −20.1 to −12.0). The unadjusted log-odds advantage fell by about 60%, the adjusted one by about 40%.
+
+2. Does it reduce inequality among the eight Institutions?
+   Yes. The weighted SD across starting Stamps fell from 13.8 to 6.6. The best–worst range fell from 31.2 to 17.7 points. All six ordinary Stamps gained 4–11 points.
+
+3. Is the Face–Corner gap reduced or increased?
+   Eliminated. It went from 27.7 to −2.2 points (experimental interval −8.2 to +3.6). Class spread fell from 10.6 to 1.3, the most even class result of any experiment.
+
+4. Are disadvantaged ordinary Archetypes helped?
+   Yes in win rate. The help comes from weaker magical rivals, not faster ordinary development: ordinary starters' production in rounds 1–10 was unchanged. The biggest gainers were Mirror Sleeper +21.5, Abyss Eater +17.7, Horizon Vessel +14.9 and Ghost Who Refuses to Fade +14.3. The weakest Archetypes are still weak: Architect of Destiny 8.1, Living Anchor 8.9, Eternal Dynast 9.9 and Ascended Scholar 12.1.
+
+5. Are particular magical Archetypes disproportionately weakened?
+   Yes. The Face magical Archetypes and Harbinger of Unfolding fell hardest:
+   - Hollow Saint −40.3 (50.0 → 9.7), now near the bottom of the 26;
+   - Tyrant Flame −21.1 (35.2 → 14.1);
+   - Prophet of Unfolding −19.7;
+   - Living Archive −18.2;
+   - Harbinger of Unfolding −16.2.
+   The two non-Miasak Faces (Hollow Saint, Tyrant Flame) suffered most. Their first Charter slipped by about 9–10 rounds. Corner magical Archetypes were not weakened: Dreaming Zealot 36.6 → 52.1, now the strongest.
+
+6. Do Potential/Essence remain advantageous with identical Initiate production?
+   Yes, but less so. With Initiate values now equal within each class, magical starts still win 11.3 points more overall: +10.4 within Face, +8.9 within Edge and +28.3 within Corner (unchanged from 26.0). The adjusted log-odds term is still 0.70.
+
+   Plausible contributors, not separated by this design:
+   - higher Practitioner and Exemplar values (still +1 over ordinary);
+   - shorter routes to the Citadel (13–14 MP against 19);
+   - powerful Initiate-level magical abilities, such as Through the Cracks (+3 Potential per round at Initiate) and The Roads Yet Unmade (+3 movement).
+
+7. Does Monastery and Observatory education increase?
+   Yes, sharply:
+   - Monastery Practitioner levels per game 0.14 → 0.75, Exemplar 0.02 → 0.18;
+   - Observatory Practitioner 0.21 → 0.85, Exemplar 0.04 → 0.30;
+   - magical starters advancing beyond Initiate 17.6% → 79.0%.
+
+8. Does education become rewarding or merely compulsory?
+   Mostly compulsory. Face and Edge magical Lords now have no Initiate income, so about 90% study at once, mirroring ordinary Face and Edge Lords. Advancing repays its cost in tokens (+3.5 gained against +1.0 lost for magical starters) but not in tempo: their first Charter is still 4 rounds later. Cestors who advanced won less than those who did not (association).
+
+9. Does dormancy increase because of Institution travel?
+   Yes. Dormant rounds from education travel doubled (1.93 → 3.85 per Cestor; 0.90 → 4.66 for magical starters). Total dormancy rose 24.5%, while marketplace dormancy fell slightly.
+
+10. Does geography become more or less important?
+    Less important in raw win rates: the near–far spread fell from 46 to 25 points. Unchanged once class and Stamp are accounted for: the adjusted distance effect is about −0.6 to −0.7 per 5 MP in both conditions. Geography remains the strongest continuous predictor.
+
+11. Are Charters and Cities delayed?
+    Yes:
+    - median first Charter 13 → 15 (magical starters 11 → 15, Face 10 → 16);
+    - first City in the game 14 → 17;
+    - fourth distinct type 9 → 12.
+    Reached counts barely moved overall (Charters 78.7% → 78.0%). More ordinary starters chartered (65.9% → 75.1%) and fewer magical starters did (91.2% → 80.8%).
+
+12. Is the game longer, and is late acceleration reduced?
+    The game is longer: mean +2.34 rounds (20.2 → 22.5), median 20 → 23. Late acceleration is not reduced: winners still go from their first City to victory in about 5.8 rounds. The extra length is all in the opening.
+
+13. Does ability use fall?
+    Modestly:
+    - institutional activations per game −10%, per round −19%;
+    - magical-ability activations −14%;
+    - paid casts −20% (not beyond noise);
+    - activations blocked by cost +14% per game.
+    Distinct abilities used across the batch did not change (27 → 28).
+
+14. Does commerce or diplomacy increase?
+    No meaningful change:
+    - trades 0.34 → 0.39 per game (not beyond noise);
+    - negotiations 0.38 → 0.47 (not beyond noise);
+    - betrayals 0.02 → 0.06 (tiny);
+    - Potential/Essence in private trades +0.13 per game.
+    Citadel exchanges per 10 rounds fell by 10%.
+
+15. Does Situation deck effectiveness change?
+    No. The no-effect share is 22.6% → 23.0%, and Monastery/Observatory dice cards kept their eligibility. Doubling cards (#025, #049) deliver about a quarter less magical production. High-roll winners on #027, #029, #052 and #056 now win the game less often.
+
+16. Does the evidence support the extra magical point as a significant cause of inequality?
+    Yes, as a major contributor in this simulator. Removing that single point eliminated the class gap, halved Stamp inequality and removed about 60% of the raw magical advantage. It is not the sole source. A residual magical advantage (11 points, concentrated in Corner magical Archetypes) and substantial Archetype inequality (weighted SD 12.0) remain. The point works through early tempo, not total output. It was the only early income of Face and Edge magical starts, worth under 6% of their lifetime magical production.
+
+17. Is this a promising candidate?
+    Yes — the most promising single change tested so far for class and Stamp balance, with costs that need review:
+    - longer games (+2.3 rounds);
+    - a slower opening;
+    - compulsory education for most Face and Edge magical starts;
+    - collapse of Hollow Saint (9.7%) and Tyrant Flame (14.1%);
+    - a new top Archetype (Dreaming Zealot, 52.1%).
+    It is suitable for further study, not yet for canon.
+
+18. Which variable is next, based on 001–004?
+    Recommended next (subject to PI approval): the residual magical advantage at Corner, through Initiate-level magical ability strength. Under 004 the Corner magical advantage over Corner ordinary starts did not shrink (26.0 → 28.3 points), and Corner magical Archetypes are now the strongest group. Their signature Initiate abilities are Living Fracture's Through the Cracks (+3 Potential per round at Initiate, 137 activations) and Dreaming Zealot's The Roads Yet Unmade (110 activations).
+
+    Second candidate: starting geography. Distance has carried a steady −0.6 to −0.7 per 5 MP in every experiment, and no rule change so far has moved it.
+
+    Third: an Archetype-level review of non-Miasak Faces (Hollow Saint, Tyrant Flame) under the 004 setting.
+
+    Combining 003 and 004 might shorten the slower opening, but that is a combined-rule study. It should be run only if the PI approves; this report does not combine them.
+
+
+======================================================================
+16. COMPARATIVE SUMMARY 001–004
+======================================================================
+
+Each experiment is compared with the same original control: seeds 5000–5399, game-for-game identical in all three batches. The experiments are not cumulative. All values were recomputed by one script from the preserved raw files of 002, 003 and 004.
+
+Playtest 001 was the exploratory baseline with an earlier simulator and different seeds. Its findings motivated 002–004 but are not numerically comparable, so it is represented here by the original control.
+
+Measurement                              | Control | 002 Initiate  | 003 Early      | 004 Magical
+                                         |         | ordinary 0→1  | remote Citadel | Initiate −1
+-----------------------------------------|---------|---------------|----------------|------------
+Face win %                               |  43.9   | 43.1 (−0.8)   | 32.0 (−11.9)   | 24.7 (−19.2)
+Edge win %                               |  21.6   | 24.1 (+2.5)   | 21.7 (+0.1)    | 23.8 (+2.2)
+Corner win %                             |  16.2   | 13.3 (−2.9)   | 24.6 (+8.4)    | 26.9 (+10.7)
+Face − Corner gap (pp)                   |  27.7   | 29.8 (+2.1)   |  7.4 (−20.3)   | −2.2 (−30.0)
+Ordinary-Stamp win %                     |  11.2   | 15.0 (+3.8)   | 11.6 (+0.4)    | 19.3 (+8.1)
+Magical-Stamp win %                      |  38.5   | 34.8 (−3.7)   | 38.1 (−0.4)    | 30.6 (−7.9)
+Magical − ordinary advantage (pp)        |  27.3   | 19.8 (−7.5)   | 26.5 (−0.8)    | 11.3 (−16.0)
+Monastery / Observatory win %            | 38.8 /  | 35.4 / 34.2   | 38.3 / 38.0    | 29.4 / 31.6
+                                         | 38.2    |               |                |
+Archetype inequality (wSD)               |  16.1   | 14.6 (−1.5)   | 16.6 (+0.5)    | 12.0 (−4.1)
+Stamp inequality (wSD)                   |  13.8   | 10.2 (−3.6)   | 13.8 (0.0)     |  6.6 (−7.2)
+Class inequality (wSD)                   |  10.6   | 11.0 (+0.3)   |  4.0 (−6.6)    |  1.3 (−9.3)
+Median first Charter (round)             |  13     | 12 (−1)       |  3 (−10)       | 15 (+2)
+Median first City in game (round)        |  14     | 14 (0)        |  8 (−6)        | 17 (+3)
+Median game length (rounds)              |  20     | 20 (0)        | 14 (−6)        | 23 (+3)
+Mean game length (rounds)                |  20.2   | 19.7 (−0.5)   | 14.0 (−6.2)    | 22.5 (+2.3)
+Education beyond Initiate (% Cestors)    |  39.5   | 20.5 (−19.0)  | 33.3 (−6.2)    | 70.4 (+30.9)
+Distinct abilities activated (of 82)     |  27     | 26 (−1)       | 25 (−2)        | 28 (+1)
+Attacks per game                         |  4.1    | 4.5 (+0.4)    | 4.8 (+0.6)     | 4.3 (+0.1)
+Trades per game                          |  0.3    | 0.3 (0.0)     | 0.5 (+0.2)     | 0.4 (+0.1)
+Situation no-eligible share (%)          |  22.6   | 22.3 (−0.2)   | 20.2 (−2.4)    | 23.0 (+0.4)
+
+Non-comparable or caution:
+- 003's median first Charter (round 3) reflects remote exchanges unavailable in the other conditions.
+- 003's Citadel-exchange counts are not comparable and are omitted.
+- The 004 fourth-type milestone has no counterpart in 002 or 003.
+- Per-game counts (attacks, trades) depend on game length: 003 games are 30% shorter and 004 games 12% longer.
+
+In short:
+- 002 helped ordinary Stamps a little but widened the class gap.
+- 003 closed most of the class gap through speed and shortened the game, leaving Stamp inequality untouched.
+- 004 closed the class gap and halved Stamp inequality, at the cost of a slower, longer game.
+
+
+======================================================================
+17. UNINTENDED CONSEQUENCES
+======================================================================
+
+1. Two new Archetype outliers.
+   - Hollow Saint dropped from one of the strongest (50.0%) to one of the weakest (9.7%), and Tyrant Flame fell to 14.1%.
+   - Dreaming Zealot (Corner Observatory) became the strongest Archetype (52.1%).
+   - Archetype inequality fell less than class or Stamp inequality, because the change moved winners rather than flattening Archetypes.
+
+2. Compulsory education. Studying became the default opening for Face and Edge magical starts, as it already was for ordinary Face and Edge starts. The opening becomes more uniform ("go study first") and dormancy rises.
+
+3. A slower opening and longer games. The fourth type comes 3 rounds later, the first Charter 2 later, the first City 3 later and the game 2.3 rounds longer. Rounds with zero production in rounds 1–10 rose for magical starters (5.9 → 8.4 of 10).
+
+4. Balance by levelling down. Ordinary starters did not develop faster; magical starters slowed to their pace. Total production per round fell by 7%.
+
+5. Hollow Saint's ability conflicts with the new incentive. The Empty Vessel rewards staying put, while the 004 economy pushes its Lord to travel and study. The AI now does the latter.
+
+6. Smaller doubling cards. Cards that double magical production (#025, #049) are worth less early.
+
+7. More unaffordable activations. Activations blocked by an unaffordable Potential + Essence cost rose 14% per game.
+
+8. More unchartered magical starts. Magical starters left with an unchartered starting village at game end doubled (61 → 129).
+
+9. Interaction did not change. No meaningful rise in trading, diplomacy or combat was observed.
+
+Ambiguities and errors (reported separately, not resolved by this experiment):
+
+a. "Eligible to produce Potential." Through the Cracks (Living Fracture) and The Unformed Possibility (Sovereign Falsehood) require a village "eligible to produce Potential". The engine treats eligibility as the Lord being present at a village with the needed foundation, not as producing more than 0. Under 004, a Face Monastery Initiate produces 0. Whether its village is still "eligible to produce Potential" is a rules question for the PI. This run kept the engine's existing reading. Living Fracture is a Corner and still produces 1, so the question did not affect it here.
+
+b. Doubling cards applied to 0. Doubling 0 gives 0. This follows the instruction that Situations apply to the new base values; it is noted for completeness.
+
+c. Scope of the reduction. It is implemented for any Lord at Initiate level in the Monastery or Observatory producing at a village, not only the starting Lord. New Initiate Stamps were almost never earned, so the difference is negligible here. The PI may wish to confirm the intended scope.
+
+d. The magical shortage measure counts only settlements that can take a foundation. Rounds in which a village is dormant and builds nothing do not count, so the measure fell even though early magical income fell. Interpret it with Section 7, not alone.
+
+e. Known simulator issue (from 003, unchanged): a "waiting at the Citadel marketplace" AI branch is unreachable. It has no effect on play.
+
+f. No engine errors in 800 games. The new instrumentation did not alter any control game.
+
+
+======================================================================
+18. CONCLUSIONS AND NEXT EXPERIMENTS
+======================================================================
+
+Conclusions:
+- In this simulator, the extra Initiate point on Potential and Essence is a major source of the game's class and Institution imbalance.
+- Removing it equalised Initiate production between ordinary and magical Stamps within each class. That eliminated the Face–Corner gap (27.7 → −2.2), halved Stamp inequality (13.8 → 6.6) and cut the magical advantage from 27.3 to 11.3 points.
+- The point matters as early tempo, not as quantity. It was under 6% of lifetime magical production, but it was the only early income for Face and Edge magical starts.
+- The costs:
+  - a slower opening and a game 2.3 rounds longer;
+  - education that is compulsory rather than rewarding;
+  - more dormancy;
+  - new Archetype outliers at both ends (Hollow Saint and Tyrant Flame low, Dreaming Zealot high).
+- Potential and Essence keep their identities and uses. Their distinct magical uses (abilities) remain small compared with their use as foundations and Citadel trade goods.
+
+Recommended next experiments (subject to PI approval; each against the same original control):
+1. Playtest 005 candidate: Initiate-level magical ability strength at Corner (for example Through the Cracks, The Roads Yet Unmade). It targets the residual 28-point Corner magical advantage, which 004 left unchanged.
+2. Starting geography: equalise or cap the initial route distance to the Citadel. Distance is the one structural effect unchanged by every experiment so far.
+3. An Archetype-level review of Hollow Saint and Tyrant Flame under the 004 setting, to see whether their collapse comes from the setting, from distance to Institutions, or from AI play (for example Empty Vessel versus study travel).
+4. Optional, only if the PI approves combining rules: 004 together with a measure that speeds the opening (such as 003). It would test whether the class balance of 004 can be kept without the longer game.
+
+The Rulebook, World Bible, Master Matrix and Situation manuscript were not modified. The control and all prior experimental settings are preserved, each off by default. Raw data, configuration, seeds, simulator version and analysis code are in experiments/playtest-004/.
+
+All recommendations remain subject to review and approval by the principal investigator.
