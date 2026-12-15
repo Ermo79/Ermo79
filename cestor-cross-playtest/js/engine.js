@@ -41,6 +41,10 @@
     citadelRate: 3,
     foundationCost: 1,
     charterTypes: 4,
+    // EXPERIMENTAL (AI Playtest 002), off by default: minimum ordinary production of an Initiate Stamp.
+    // 0 = Playtest Edition 0.1 values. 1 = Edge/Face Initiate ordinary production raised from 0 to 1.
+    // Potential and Essence (Monastery, Observatory) are never affected; municipal production is unchanged.
+    initiateOrdinaryMin: 0,
     situationMode: 'deck',          // 'deck' (120 Version Three cards) | 'neutral' (no situations)
     allowCitadelCombat: true,
   };
@@ -59,7 +63,9 @@
     };
   }
   function shuffle(arr, rand) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
-  const d6 = st => 1 + Math.floor(st.rand() * 6);
+  // separate dice streams once play starts (movement, combat, situations); setup and AI choices use st.rand
+  const d6 = (st, k) => 1 + Math.floor(((k && st.rng && st.rng[k]) || st.rand)() * 6);
+  const SIM_VERSION = 'playtest-lab 2026-12-15 / experiment-002';
   const cellIdx = (x, y) => y * N + x;
   const anchorIdx = (x, y) => y * NA + x;
   const nodeId = (L, x, y) => L * NA * NA + y * NA + x;
@@ -261,10 +267,19 @@
     setupFirstCestor(st);
     setupSituations(st);
     setupStarters(st);
+    // setup is complete: from here each game system draws from its own stream, so that a change in one
+    // (e.g. more production) does not reshuffle unrelated random events in paired games
+    st.rng = { move: makeRng(seed ^ 0x9E3779B1), combat: makeRng(seed ^ 0x85EBCA77), sit: makeRng(seed ^ 0xC2B2AE3D), ai: makeRng(seed ^ 0x27D4EB2F) };
+    st.rand = st.rng.ai;
+    st.setupSignature = setupSignature(st);
     st.phase = 'ready';
     return st;
   }
 
+  function setupSignature(st) {
+    const terr = st.board.terrain.map(t => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t[i]) | 0; return h; }).join('.');
+    return [terr, st.firstCestor, st.players.map(p => `${p.personality}:${p.startArch}:${p.startInst}`).join(','), st.sitDeck.slice(-10).map(c => c.n).join(',')].join('|');
+  }
   function setupFirstCestor(st) {
     const deck = shuffle(CC.ARCHETYPES.map(a => a.id), st.rand);
     const n = st.players.length;
@@ -496,7 +511,7 @@
 
   // compute one side of an interaction: kind in attack|defense|diplomacy
   function interactionSide(st, me, opp, kind, ctx) {
-    const parts = []; const p = st.players[me.owner]; const roll = d6(st);
+    const parts = []; const p = st.players[me.owner]; const roll = d6(st, 'combat');
     parts.push(['d6', roll]);
     const ord = ordinaryMod(me, kind); if (ord) parts.push(['ordinary', ord]);
     const add = (label, v) => { if (v) parts.push([label, v]); };
@@ -723,7 +738,7 @@
   function circumstance(st) {
     if (st.rules.situationMode !== 'deck' || !(CC.SITUATION_DECK || []).length) { log(st, `Situation: ${NEUTRAL.title} (no effect).`, 'situation'); st.lastSituation = NEUTRAL; return; }
     if (!st.sitDeck.length) {
-      st.sitDeck = shuffle(st.sitDiscard, st.rand); st.sitDiscard = [];
+      st.sitDeck = shuffle(st.sitDiscard, (st.rng && st.rng.sit) || st.rand); st.sitDiscard = [];
       log(st, 'Situation deck exhausted: discards reshuffled (cards still in effect stay out).', 'situation');
       if (!st.sitDeck.length) return;
     }
@@ -756,12 +771,15 @@
     if (active && fx.reveal) fx.reveal(st, s);
     if (fx.note) log(st, `  [Simulator] ${fx.note}`, 'situation');
     if (active && card.duration > 0) st.activeSits.push(s); else st.sitDiscard.push(card);
+    if (active) stat(st, 'sitTookEffect');
+    if (st.activeSits.length >= 2) stat(st, 'sitMultiActiveRounds');
+    if (st.activeSits.filter(x => x.card.duration >= 2).length >= 2) stat(st, 'sitExtendedCompoundRounds');
   }
 
   function rollOff(st, eligible, low) {
     let pool = eligible.slice();
     while (pool.length > 1) {
-      const rolls = pool.map(p => [p, d6(st)]);
+      const rolls = pool.map(p => [p, d6(st, 'sit')]);
       const best = low ? Math.min(...rolls.map(r => r[1])) : Math.max(...rolls.map(r => r[1]));
       pool = rolls.filter(r => r[1] === best).map(r => r[0]);
     }
@@ -897,6 +915,19 @@
     for (const p of ords) CC.AI.devCitadel(st, p);
     // 3e construction & chartering
     for (const p of ords) { CC.AI.devBuild(st, p); if (st.over) return; }
+    for (const p of ords) observeDevelopment(st, p);
+  }
+  // measurements only (no random draws, no state changes that affect play)
+  function observeDevelopment(st, p) {
+    // a resource shortage: a buildable settlement is missing types and the treasury holds none of them
+    const blocked = st.settlements.some(s => s.owner === p.idx && s.kind !== 'city' && canInstall(st, p, s) && ringRoom(st, s) > 0 &&
+      RES.some(r => !settlementTypes(s).has(r)) && RES.filter(r => !settlementTypes(s).has(r)).every(r => p.treasury[r] < st.rules.foundationCost));
+    if (blocked) pstat(p, 'shortageRounds');
+    // charter readiness: a village whose installed types plus treasury types reach the Charter requirement, Governance included
+    if (p.charterReady == null && st.settlements.some(s => s.owner === p.idx && s.kind === 'village' && !s.chartered && (() => {
+      const t = new Set([...settlementTypes(s), ...RES.filter(r => p.treasury[r] >= st.rules.foundationCost)]);
+      return t.size >= st.rules.charterTypes && t.has('Governance') && ringRoom(st, s) >= Math.max(0, st.rules.charterTypes - settlementTypes(s).size);
+    })())) p.charterReady = st.round;
   }
 
   // ordinary production of one Cestor, one entry per source (chartered settlement or village with its Lord present)
@@ -909,7 +940,7 @@
       const l = st.lords.find(x => x.id === s.sponsor && x.alive);
       if (!l || l.L !== s.L || !overlaps(l.x, l.y, s.x, s.y)) continue;
       const a = archById(l.arch); const types = settlementTypes(s);
-      for (const r of types) { const inst = INST_OF_RES[r], lv = l.stamps[inst]; if (lv) amt[r] += a.wedges[inst].prod[lv - 1] || 0; }
+      for (const r of types) { const inst = INST_OF_RES[r], lv = l.stamps[inst]; if (lv) amt[r] += lordProd(st, a, inst, lv); }
       if (canUse(l, 4, 'Monastery') && types.has('Essence')) { const v = abilityVal(l, 'Monastery'); amt.Potential += v; uses.push([l, 'Monastery', `+${v} Potential`]); }
       if (canUse(l, 13, 'Monastery') && types.has('Potential')) { const v = abilityVal(l, 'Monastery'); amt.Potential += v; uses.push([l, 'Monastery', `+${v} Potential`]); }
       if (canUse(l, 22, 'Weavery') && types.has('Materials')) { const v = abilityVal(l, 'Weavery'); amt.Materials += v; uses.push([l, 'Weavery', `+${v} Materials`]); }
@@ -917,20 +948,38 @@
     }
     return out;
   }
+  // a Lord's ordinary production at one institution and level (Archetype Master Matrix V2), with the optional
+  // experimental Initiate minimum for ordinary (non-Potential/Essence) resources
+  function lordProd(st, a, inst, lv) {
+    let v = (a.wedges[inst] && a.wedges[inst].prod[lv - 1]) || 0;
+    const min = st.rules.initiateOrdinaryMin || 0;
+    if (lv === 1 && min > 0 && inst !== 'Monastery' && inst !== 'Observatory') v = Math.max(v, min);
+    return v;
+  }
   function ordinarilyProduces(st, p, res) { return rawProduction(st, p).some(c => c.amt[res] > 0); }
 
   function produce(st, p) {
     const got = emptyTreasury();
-    for (const c of rawProduction(st, p)) {
+    const srcs = rawProduction(st, p);
+    for (const c of srcs) {
       for (const s of sitHooks(st, 'prod')) s.card.fx.prod(st, s, c);
       for (const s of sitHooks(st, 'prodLate')) s.card.fx.prodLate(st, s, c);
       const banned = new Set(sitHooks(st, 'noProd').flatMap(s => s.card.fx.noProd(st, s, c) || []));
       for (const r of RES) { if (banned.has(r)) c.amt[r] = 0; c.amt[r] = Math.max(0, c.amt[r]); got[r] += c.amt[r]; }
+      const d = RES.reduce((t, r) => t + c.amt[r] - c.base[r], 0);
+      if (d > 0) pstat(p, 'sitProdGain', d); else if (d < 0) pstat(p, 'sitProdLoss', -d);
       for (const [l, inst, note] of c.uses) if (!banned.has(inst === 'Weavery' ? 'Materials' : 'Potential')) markUse(st, l, inst, note);
     }
     let total = 0;
     for (const r of RES) { p.treasury[r] += got[r]; total += got[r]; pstat(p, 'produced_' + r, got[r]); }
     pstat(p, 'produced', total);
+    if (st.round <= 5) pstat(p, 'prodR5', total);
+    if (st.round <= 10) pstat(p, 'prodR10', total);
+    const starter = st.settlements.find(s => s.starter && s.owner === p.idx && !s.chartered);
+    if (starter) {
+      const c = srcs.find(x => x.s === starter); const v = c ? RES.reduce((t, r) => t + c.amt[r], 0) : 0;
+      pstat(p, 'starterRounds'); if (!v) { pstat(p, 'starterZeroRounds'); if (st.round <= 10) pstat(p, 'starterZeroR10'); }
+    }
     if (total) log(st, `${p.name} produces ${fmtRes(got)}.`, 'econ', p.idx);
   }
 
@@ -960,7 +1009,7 @@
         l.stamps[l.study.inst] = l.study.target; l.completedDev = st.round;
         const lvName = ['Initiate', 'Practitioner', 'Exemplar'][l.study.target - 1];
         log(st, `🎓 ${lordName(st, l)} earns ${lvName} at the ${l.study.inst}.`, 'edu', l.owner);
-        pstat(p, 'stamps'); stat(st, 'stamps');
+        pstat(p, 'stamps'); stat(st, 'stamps'); pstat(p, 'stampL' + l.study.target); stat(st, 'stampL' + l.study.target);
         l.study = null;
       }
     }
@@ -1008,7 +1057,7 @@
     const p = st.players[l.owner]; const rate = citadelRate(st, p);
     if (!citadelEligible(st, l) || p.treasury[from] < rate || from === to || !marketAllowed(st, p, from, to)) return false;
     p.treasury[from] -= rate; p.treasury[to] += 1;
-    pstat(p, 'citadelExchanges'); stat(st, 'citadelExchanges');
+    pstat(p, 'citadelExchanges'); stat(st, 'citadelExchanges'); pstat(p, 'citGive_' + from, rate); pstat(p, 'citGet_' + to);
     log(st, `🏛 ${p.name} exchanges ${rate} ${from} → 1 ${to} at the Citadel.`, 'econ', p.idx);
     for (const s of sitHooks(st, 'afterExchange')) s.card.fx.afterExchange(st, s, p);
     return true;
@@ -1038,7 +1087,7 @@
     if (!cell) { pstat(p, 'ringFull'); return false; }
     p.treasury[res] -= cost;
     s.foundations.push({ res, L: s.L, x: cell[0], y: cell[1] });
-    pstat(p, 'foundations'); stat(st, 'foundations');
+    pstat(p, 'foundations'); stat(st, 'foundations'); pstat(p, 'found_' + res); if (free === 'situation') pstat(p, 'sitFoundations');
     log(st, `🧱 ${p.name} installs ${/^[AEIOU]/.test(res) ? 'an' : 'a'} ${res} foundation${s.name ? ' at ' + s.name : ''} (${settlementTypes(s).size} types).`, 'build', p.idx);
     checkCity(st, p, s);
     return true;
@@ -1105,7 +1154,7 @@
   // Phase 4
   function movement(st) {
     for (const p of order(st)) {
-      const roll = d6(st);
+      const roll = d6(st, 'move');
       log(st, `${p.name} rolls ${roll} for movement.`, 'move', p.idx);
       CC.AI.movement(st, p, roll);
     }
@@ -1213,6 +1262,7 @@
     const expired = st.activeSits.filter(s => s.remaining <= 0);
     st.activeSits = st.activeSits.filter(s => s.remaining > 0);
     for (const s of expired) st.sitDiscard.push(s.card);
+    for (const p of st.players) pstat(p, 'lordRounds', livingLords(st, p).length);
     st.stone = (st.stone + 1) % st.players.length;
     log(st, `Circumstance Stone passes to ${st.players[st.stone].name}.`, 'phase');
     if (st.round >= st.rules.maxRounds && !st.over) { st.over = true; st.capped = true; log(st, `Round cap (${st.rules.maxRounds}) reached without a winner.`, 'end'); }
@@ -1228,14 +1278,19 @@
         towns: st.settlements.filter(s => s.owner === p.idx && s.chartered).length,
         lords: livingLords(st, p).length, stats: Object.assign({}, p.stats), seat: p.idx, first: p.idx === st.firstCestor,
         pos: (p.idx - st.firstCestor + st.players.length) % st.players.length,
+        startClass2: archById(p.startArch).cls, charterReady: p.charterReady == null ? null : p.charterReady,
+        treasury: Object.assign({}, p.treasury), guardian: p.guardian, ancestral: p.ancestral.slice(),
       })),
+      simVersion: SIM_VERSION, rules: st.rules, setupSignature: st.setupSignature,
+      held: (() => { const h = new Set(); for (const l of st.lords) { const a = archById(l.arch); for (const [inst, lv] of Object.entries(l.stamps)) if (lv && a.wedges[inst]) h.add(a.name + ' — ' + a.wedges[inst].ability); }
+        for (const p of st.players) for (const g of [p.guardian, ...p.ancestral]) if (g != null) h.add('Guardian · ' + archById(g).guardianName); return [...h]; })(),
       stats: Object.assign({}, st.stats), abilityUse: Object.assign({}, st.abilityUse), sitStats: JSON.parse(JSON.stringify(st.sitStats || {})),
     };
   }
 
   Object.assign(CC, {
     fmtList, ringRoom, forfeit, dormantVillages, removeSettlement, destroyFoundations, matchedTradeLords, touchesWater, onDesert, greatFlood,
-    ordinarilyProduces, rawProduction, citadelRate, marketAllowed, situationOffer, bridgeBlocked, sitHooks, sitAny, sitLast, sitName, payAbility, canPayAbility,
+    ordinarilyProduces, rawProduction, lordProd, SIM_VERSION, citadelRate, marketAllowed, situationOffer, bridgeBlocked, sitHooks, sitAny, sitLast, sitName, payAbility, canPayAbility,
     N, NA, LEVELS, RES, INSTS, INST_BY_NAME, INST_OF_RES, RES_COLOR, PHASES, PHASE_LABEL, PLAYER_COLORS, DEFAULT_RULES,
     T_PLAIN, T_DESERT, T_MOUNTAIN, T_RIVER, T_LAKE, TRANSIT, CITADEL, MARKET, NEUTRAL,
     archById, makeRng, shuffle, macroOf, coordCode, lawZero, footprintCells, overlaps, adjacentFp, ringCells, anchorIdx, cellIdx, nodeId, nodeL, nodeX, nodeY,

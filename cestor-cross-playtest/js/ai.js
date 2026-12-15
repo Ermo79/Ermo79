@@ -81,7 +81,7 @@
 
   function prodAt(st, l, s) {
     const a = CC.archById(l.arch); let t = 0;
-    for (const r of CC.settlementTypes(s)) { const inst = CC.INST_OF_RES[r]; const lv = l.stamps[inst]; if (lv) t += a.wedges[inst].prod[lv - 1] || 0; }
+    for (const r of CC.settlementTypes(s)) { const inst = CC.INST_OF_RES[r]; const lv = l.stamps[inst]; if (lv) t += CC.lordProd(st, a, inst, lv); }
     return t;
   }
 
@@ -215,7 +215,7 @@
     for (const r of CC.settlementTypes(s)) {
       const inst = CC.INST_OF_RES[r]; if (!a.wedges[inst]) continue;
       const lv = l.stamps[inst] || 0; if (lv >= 3) continue;
-      const gain = (a.wedges[inst].prod[lv] || 0) - (lv ? a.wedges[inst].prod[lv - 1] : 0);
+      const gain = CC.lordProd(st, a, inst, lv + 1) - (lv ? CC.lordProd(st, a, inst, lv) : 0);
       const slots = st.board.slots.filter(sl => sl.insts.includes(inst));
       const n = nearest(pr, freeAnchorTargets(st, l, slots)); if (!n) continue;
       const score = gain * 10 - n.d;
@@ -324,7 +324,7 @@
         // Empty Vessel: forgo movement for Potential when staying put
         const vessel = CC.canUse(l, 6, 'Monastery') ? CC.abilityVal(l, 'Monastery') : 0;
         const vow = base > 0 ? CC.sitHooks(st, 'forfeit').map(s => [s, s.card.fx.forfeit]).find(([, f]) => (l.stamps[f.inst] || 0) > 0) : null;
-        if (vow && vow[1].n >= vessel) { p.treasury[vow[1].res] += vow[1].n; CC.pstat(p, 'situationForfeits'); CC.log(st, `${CC.lordName(st, l)} forfeits its movement for ${vow[1].n} ${vow[1].res} (${CC.sitName(vow[0])}).`, 'situation', p.idx); }
+        if (vow && vow[1].n >= vessel) { p.treasury[vow[1].res] += vow[1].n; CC.pstat(p, 'situationForfeits'); CC.pstat(p, 'sitGain', vow[1].n); CC.log(st, `${CC.lordName(st, l)} forfeits its movement for ${vow[1].n} ${vow[1].res} (${CC.sitName(vow[0])}).`, 'situation', p.idx); }
         else if (vessel) { p.treasury.Potential += vessel; CC.markUse(st, l, 'Monastery', `forgoes movement for ${vessel} Potential`); }
         continue;
       }
@@ -448,7 +448,7 @@
       const give = CC.RES.filter(r => r !== 'Governance' && r !== 'Knowledge' && sur[r] >= 1).sort((a, b) => sur[b] - sur[a]);
       const list = give[0] && sur[give[0]] >= 2 ? [give[0], give[0]] : give.slice(0, 2);
       if (gain < 1 || list.length < 2) continue;
-      list.forEach(r => p.treasury[r]--); p.treasury.Governance++; p.treasury.Knowledge++; s.data.used[key] = 1;
+      list.forEach(r => p.treasury[r]--); p.treasury.Governance++; p.treasury.Knowledge++; s.data.used[key] = 1; CC.pstat(p, 'sitExchanged', 2);
       CC.pstat(p, 'situationOffers');
       CC.log(st, `${p.name} offers the Gnomes ${CC.fmtList(list)} for 1 Governance and 1 Knowledge (${CC.sitName(s)}).`, 'situation', p.idx);
     }

@@ -23,10 +23,11 @@
     ['citadelRate', 'Citadel exchange rate (n : 1)', 'Chapter 9: 3 : 1', 1, 8],
     ['bridgeMat', 'Bridge: Materials', 'Chapter 7: 4', 0, 10],
     ['bridgeTech', 'Bridge: Technology', 'Chapter 7: 2', 0, 10],
+    ['initiateOrdinaryMin', 'EXPERIMENTAL · Minimum Initiate ordinary production', 'AI Playtest 002 only. Rulebook: 0 (off). 1 = Edge/Face Initiate 0 → 1; Potential/Essence unchanged', 0, 1],
   ];
   const defaults = () => ({
     vpTarget: 10, maxRounds: 400, eduI: 1, eduII: 2, eduIII: 3, startMat: 2, startGov: 1, starterChoices: 2,
-    foundationCost: 1, charterTypes: 4, citadelRate: 3, bridgeMat: 4, bridgeTech: 2, situationMode: 'deck', allowCitadelCombat: true, v: 2,
+    foundationCost: 1, charterTypes: 4, citadelRate: 3, bridgeMat: 4, bridgeTech: 2, situationMode: 'deck', allowCitadelCombat: true, initiateOrdinaryMin: 0, v: 2,
   });
   let settings = defaults(); try { Object.assign(settings, JSON.parse(localStorage.getItem('cc-settings') || '{}')); } catch (e) {}
   // settings saved before the real deck existed defaulted to neutral slips: move them onto the 120-card deck
@@ -37,7 +38,7 @@
       vpTarget: +s.vpTarget, maxRounds: +s.maxRounds, eduIntervals: [+s.eduI, +s.eduII, +s.eduIII],
       starterTreasury: { Materials: +s.startMat, Governance: +s.startGov }, starterChoices: +s.starterChoices,
       foundationCost: +s.foundationCost, charterTypes: +s.charterTypes, citadelRate: +s.citadelRate,
-      bridgeCost: { Materials: +s.bridgeMat, Technology: +s.bridgeTech }, situationMode: s.situationMode, allowCitadelCombat: !!s.allowCitadelCombat,
+      bridgeCost: { Materials: +s.bridgeMat, Technology: +s.bridgeTech }, situationMode: s.situationMode, allowCitadelCombat: !!s.allowCitadelCombat, initiateOrdinaryMin: +s.initiateOrdinaryMin || 0,
     };
   }
   function saveSettings() { try { localStorage.setItem('cc-settings', JSON.stringify(settings)); } catch (e) {} }

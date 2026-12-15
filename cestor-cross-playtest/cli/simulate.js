@@ -6,7 +6,7 @@ for (const f of ['data.js', 'engine.js', 'situations-data.js', 'situations.js', 
 const CC = globalThis.CC;
 const args = process.argv.slice(2); const opt = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true); };
 const games = +opt('games', 20), players = +opt('players', 4), seed = +opt('seed', 1000);
-const rules = { vpTarget: +opt('vp', 10), maxRounds: +opt('max', 400), situationMode: opt('sit', 'deck') };
+const rules = { vpTarget: +opt('vp', 10), maxRounds: +opt('max', 400), situationMode: opt('sit', 'deck'), initiateOrdinaryMin: +opt('initmin', 0) };
 const pers = opt('pers', 'Balanced,Builder,Warlord,Merchant').split(',');
 if (opt('log', false)) {
   const st = CC.newGame(CC.makeConfig({ players, seed, log: true, rules, personalities: pers, starterPolicy: opt('starter', 'smart') }));
