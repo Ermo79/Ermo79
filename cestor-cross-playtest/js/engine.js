@@ -1,0 +1,1109 @@
+/* Cestor Cross — rules engine (Playtest Edition 0.1 + Appendix A conventions).
+   Pure logic: no DOM. Works in the browser and in Node (see cli/simulate.js).
+   Every PLAYTEST convention the rulebook marks as provisional is exposed in cfg.rules
+   so it can be varied from the UI without editing code. */
+(function () {
+  const CC = globalThis.CC = globalThis.CC || {};
+
+  // ---------------------------------------------------------------- constants
+  const N = 27;          // cells per side on one level (3 macros x 9)
+  const NA = N - 1;      // anchor positions per side for a 2x2 footprint
+  const LEVELS = ['Egi', 'Miasak', 'Solu'];       // L=0 up (z=+1), L=1 seam, L=2 down (z=-1)
+  const RES = ['Governance', 'Technology', 'Essence', 'Materials', 'Culture', 'Potential', 'Athleticism', 'Knowledge'];
+  const INSTS = [
+    { name: 'Bench', res: 'Governance', inter: 'diplomacy', color: '#BC963D', x: 1, y: 1, z: 1, abbr: 'Be' },
+    { name: 'Laboratory', res: 'Technology', inter: 'attack', color: '#4B8C86', x: 1, y: 1, z: -1, abbr: 'La' },
+    { name: 'Observatory', res: 'Essence', inter: 'magic', color: '#559DC0', x: 1, y: -1, z: 1, abbr: 'Ob' },
+    { name: 'Weavery', res: 'Materials', inter: 'diplomacy', color: '#8D7657', x: 1, y: -1, z: -1, abbr: 'We' },
+    { name: 'Conservatory', res: 'Culture', inter: 'defense', color: '#BB6995', x: -1, y: -1, z: 1, abbr: 'Co' },
+    { name: 'Monastery', res: 'Potential', inter: 'magic', color: '#62529D', x: -1, y: -1, z: -1, abbr: 'Mo' },
+    { name: 'Stadium', res: 'Athleticism', inter: 'attack', color: '#A35342', x: -1, y: 1, z: 1, abbr: 'St' },
+    { name: 'Library', res: 'Knowledge', inter: 'defense', color: '#476C9A', x: -1, y: 1, z: -1, abbr: 'Li' },
+  ];
+  const INST_BY_NAME = Object.fromEntries(INSTS.map(i => [i.name, i]));
+  const INST_OF_RES = Object.fromEntries(INSTS.map(i => [i.res, i.name]));
+  const RES_COLOR = Object.fromEntries(INSTS.map(i => [i.res, i.color]));
+  const PHASES = ['circumstance', 'resolution', 'development', 'movement', 'negotiation', 'declaration'];
+  const PHASE_LABEL = { circumstance: 'Circumstance', resolution: 'Resolution', development: 'Development', movement: 'Movement', negotiation: 'Negotiation', declaration: 'Declaration' };
+  const T_PLAIN = 0, T_DESERT = 1, T_MOUNTAIN = 2, T_RIVER = 3, T_LAKE = 4;
+  const TRANSIT = { x: 15, y: 15 };
+  const CITADEL = { L: 1, x: 12, y: 12 };
+  const MARKET = [{ x: 12, y: 10 }, { x: 12, y: 14 }, { x: 10, y: 12 }, { x: 14, y: 12 }];
+  const PLAYER_COLORS = { blue: '#3f7fe0', green: '#3fae5a', red: '#d8473f', yellow: '#e0b62f' };
+
+  const DEFAULT_RULES = {
+    vpTarget: 10,
+    maxRounds: 400,
+    eduIntervals: [1, 2, 3],        // additional Developments for I / II / III
+    starterTreasury: { Materials: 2, Governance: 1 },
+    starterChoices: 2,              // draw 2, keep 1
+    bridgeCost: { Materials: 4, Technology: 2 },
+    citadelRate: 3,
+    foundationCost: 1,
+    charterTypes: 4,
+    situationMode: 'neutral',       // 'neutral' | 'stress'
+    allowCitadelCombat: true,
+  };
+
+  const ARCH = {};
+  function archById(id) { return ARCH[id] || (ARCH[id] = (CC.ARCHETYPES || []).find(a => a.id === id)); }
+
+  // ---------------------------------------------------------------- utilities
+  function makeRng(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function shuffle(arr, rand) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+  const d6 = st => 1 + Math.floor(st.rand() * 6);
+  const cellIdx = (x, y) => y * N + x;
+  const anchorIdx = (x, y) => y * NA + x;
+  const nodeId = (L, x, y) => L * NA * NA + y * NA + x;
+  const nodeL = id => Math.floor(id / (NA * NA));
+  const nodeX = id => id % NA;
+  const nodeY = id => Math.floor((id % (NA * NA)) / NA);
+  function macroOf(x, y, L) { return { X: Math.floor(x / 9) - 1, Y: 1 - Math.floor(y / 9), Z: 1 - L }; }
+  function coordCode(m) { return (m.X < 0 ? 'W' : m.X > 0 ? 'E' : '0') + (m.Y > 0 ? 'N' : m.Y < 0 ? 'S' : '0') + (m.Z > 0 ? 'U' : m.Z < 0 ? 'D' : '0'); }
+  function lawZero(arch, m) { // true if legal
+    return !((arch.X !== 0 && m.X === -arch.X) || (arch.Y !== 0 && m.Y === -arch.Y) || (arch.Z !== 0 && m.Z === -arch.Z));
+  }
+  function footprintCells(x, y) { return [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]]; }
+  function overlaps(ax, ay, bx, by) { return Math.abs(ax - bx) < 2 && Math.abs(ay - by) < 2; }
+  function adjacentFp(a, b) { return a.L === b.L && Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) === 2; }
+  function ringCells(x, y) { return [[x - 1, y], [x - 1, y + 1], [x + 2, y], [x + 2, y + 1], [x, y - 1], [x + 1, y - 1], [x, y + 2], [x + 1, y + 2]]; }
+  function inBoard(x, y) { return x >= 0 && y >= 0 && x < N && y < N; }
+  function emptyTreasury() { return Object.fromEntries(RES.map(r => [r, 0])); }
+
+  // ---------------------------------------------------------------- board
+  function buildBoard(rand) {
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const b = tryBoard(rand);
+      if (validateBoard(b)) { b.attempts = attempt + 1; return b; }
+    }
+    throw new Error('Could not generate a connected board');
+  }
+
+  function tryBoard(rand) {
+    const b = {
+      terrain: [0, 1, 2].map(() => new Uint8Array(N * N)),
+      block: [0, 1, 2].map(() => new Uint8Array(N * N)),     // impassable buildings
+      reserved: [0, 1, 2].map(() => new Uint8Array(N * N)),  // slots / market / transit: passable, not buildable
+      protect: [0, 1, 2].map(() => new Uint8Array(N * N)),
+      bridge: [0, 1, 2].map(() => new Uint8Array(N * N)),
+      institutions: [], slots: [], features: [],
+    };
+    const mark = (arr, L, x, y) => { if (inBoard(x, y)) arr[L][cellIdx(x, y)] = 1; };
+    const markFp = (arr, L, x, y) => footprintCells(x, y).forEach(([cx, cy]) => mark(arr, L, cx, cy));
+    const protectAround = (L, x, y, r) => { for (let dy = -r; dy < 2 + r; dy++) for (let dx = -r; dx < 2 + r; dx++) mark(b.protect, L, x + dx, y + dy); };
+    const middle = {};
+    for (const inst of INSTS) {
+      const L = inst.z > 0 ? 0 : 2, mx = inst.x < 0 ? 0 : 2, my = inst.y > 0 ? 0 : 2;
+      const bx = mx * 9 + 3, by = my * 9 + 3;
+      b.institutions.push({ name: inst.name, L, x: bx, y: by });
+      markFp(b.block, L, bx, by); protectAround(L, bx, by, 1);
+      for (const [sx, sy] of [[bx + 2, by], [bx, by + 2]]) {
+        b.slots.push({ id: b.slots.length, L, x: sx, y: sy, insts: [inst.name], kind: 'native' });
+        markFp(b.reserved, L, sx, sy); protectAround(L, sx, sy, 1);
+      }
+      const key = mx + ',' + my;
+      if (!middle[key]) {
+        middle[key] = { id: b.slots.length, L: 1, x: bx, y: by, insts: [], kind: 'middle' };
+        b.slots.push(middle[key]); markFp(b.reserved, 1, bx, by); protectAround(1, bx, by, 1);
+      }
+      middle[key].insts.push(inst.name);
+    }
+    markFp(b.block, CITADEL.L, CITADEL.x, CITADEL.y); protectAround(CITADEL.L, CITADEL.x, CITADEL.y, 1);
+    for (const m of MARKET) { markFp(b.reserved, 1, m.x, m.y); protectAround(1, m.x, m.y, 1); }
+    for (let L = 0; L < 3; L++) { markFp(b.reserved, L, TRANSIT.x, TRANSIT.y); protectAround(L, TRANSIT.x, TRANSIT.y, 1); }
+
+    // ---- terrain (working map: 2 deserts, 4 mountain ranges, 6 rivers, 4 lakes; ~30/59/72/36 cells)
+    const free = (L, x, y) => inBoard(x, y) && !b.protect[L][cellIdx(x, y)] && b.terrain[L][cellIdx(x, y)] === T_PLAIN;
+    const set = (L, x, y, t) => { b.terrain[L][cellIdx(x, y)] = t; };
+    const pickStart = (L) => { for (let i = 0; i < 200; i++) { const x = 1 + Math.floor(rand() * (N - 2)), y = 1 + Math.floor(rand() * (N - 2)); if (free(L, x, y)) return [x, y]; } return null; };
+    const blob = (L, type, size) => {
+      const s = pickStart(L); if (!s) return 0;
+      const cells = [s]; set(L, s[0], s[1], type); let n = 1, guard = 0;
+      while (n < size && guard++ < 500) {
+        const [cx, cy] = cells[Math.floor(rand() * cells.length)];
+        const [dx, dy] = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(rand() * 4)];
+        if (free(L, cx + dx, cy + dy)) { set(L, cx + dx, cy + dy, type); cells.push([cx + dx, cy + dy]); n++; }
+      }
+      b.features.push({ type, L, cells: cells.length }); return n;
+    };
+    const walk = (L, type, len, start, goalType) => {
+      const s = start || pickStart(L); if (!s) return 0;
+      let [x, y] = s; let dir = Math.floor(rand() * 4); let n = 0; const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+      if (free(L, x, y)) { set(L, x, y, type); n++; }
+      for (let i = 0; i < len * 4 && n < len; i++) {
+        if (rand() < 0.3) dir = (dir + (rand() < 0.5 ? 1 : 3)) % 4;
+        const [dx, dy] = dirs[dir];
+        const nx = x + dx, ny = y + dy;
+        if (goalType != null && inBoard(nx, ny) && b.terrain[L][cellIdx(nx, ny)] === goalType) break; // river reached a lake
+        if (free(L, nx, ny)) { x = nx; y = ny; set(L, x, y, type); n++; }
+        else dir = Math.floor(rand() * 4);
+      }
+      b.features.push({ type, L, cells: n }); return n;
+    };
+    const levelOf = () => Math.floor(rand() * 3);
+    const mountainLevels = [], lakeLevels = [];
+    for (let i = 0; i < 4; i++) { const L = levelOf(); lakeLevels.push(L); blob(L, T_LAKE, 9); }
+    const mSizes = [15, 15, 15, 14];
+    const mStarts = [];
+    for (let i = 0; i < 4; i++) { const L = levelOf(); mountainLevels.push(L); const s = pickStart(L); mStarts.push([L, s]); walk(L, T_MOUNTAIN, mSizes[i], s); }
+    for (let i = 0; i < 6; i++) {
+      const [L, s] = mStarts[i % 4];
+      let start = null;
+      if (s) { for (let k = 0; k < 30 && !start; k++) { const x = s[0] + Math.floor(rand() * 7) - 3, y = s[1] + Math.floor(rand() * 7) - 3; if (free(L, x, y)) start = [x, y]; } }
+      walk(L, T_RIVER, 12, start, T_LAKE);
+    }
+    for (let i = 0; i < 2; i++) blob(levelOf(), T_DESERT, 15);
+    return b;
+  }
+
+  // Static passability for an archetype (terrain, buildings, Law Zero). Lords are ignored.
+  function computePass(b, arch, allowVirtualBridge) {
+    const out = [];
+    for (let L = 0; L < 3; L++) {
+      const p = new Uint8Array(NA * NA);
+      for (let y = 0; y < NA; y++) for (let x = 0; x < NA; x++) {
+        let ok = 1, water = 0;
+        for (const [cx, cy] of footprintCells(x, y)) {
+          const i = cellIdx(cx, cy), t = b.terrain[L][i];
+          if (b.block[L][i]) { ok = 0; break; }
+          if (!lawZero(arch, macroOf(cx, cy, L))) { ok = 0; break; }
+          if ((t === T_RIVER || t === T_LAKE) && !b.bridge[L][i]) { if (allowVirtualBridge) water = 1; else { ok = 0; break; } }
+          if (t === T_MOUNTAIN) { ok = 0; break; }
+        }
+        p[anchorIdx(x, y)] = ok ? (water ? 2 : 1) : 0;
+      }
+      out.push(p);
+    }
+    return out;
+  }
+
+  function desertCost(b) {
+    return [0, 1, 2].map(L => {
+      const c = new Uint8Array(NA * NA);
+      for (let y = 0; y < NA; y++) for (let x = 0; x < NA; x++)
+        c[anchorIdx(x, y)] = footprintCells(x, y).some(([cx, cy]) => b.terrain[L][cellIdx(cx, cy)] === T_DESERT) ? 2 : 1;
+      return c;
+    });
+  }
+
+  function validateBoard(b) {
+    b.desert = desertCost(b);
+    for (const arch of CC.ARCHETYPES) {
+      if (arch.cls === 'Crux') continue;
+      const pass = computePass(b, arch, false);
+      const L0 = arch.Z > 0 ? 0 : arch.Z < 0 ? 2 : 1;
+      const mx = (arch.X + 1) * 9, my = (1 - arch.Y) * 9;
+      let start = -1;
+      for (let y = my; y < my + 8 && start < 0; y++) for (let x = mx; x < mx + 8; x++) if (pass[L0][anchorIdx(x, y)]) { start = nodeId(L0, x, y); break; }
+      if (start < 0) return false;
+      const seen = flood(pass, start);
+      let total = 0, reached = 0;
+      for (let L = 0; L < 3; L++) for (let a = 0; a < NA * NA; a++) if (pass[L][a]) { total++; if (seen[L * NA * NA + a]) reached++; }
+      if (reached < total * 0.9) return false;
+      if (!MARKET.some(m => seen[nodeId(1, m.x, m.y)])) return false;
+      // every enrollment slot and market slot that is legal for this archetype must be reachable
+      for (const s of b.slots) if (pass[s.L][anchorIdx(s.x, s.y)] && !seen[nodeId(s.L, s.x, s.y)]) return false;
+      for (const m of MARKET) if (pass[1][anchorIdx(m.x, m.y)] && !seen[nodeId(1, m.x, m.y)]) return false;
+      if (pass[L0][anchorIdx(TRANSIT.x, TRANSIT.y)] && !seen[nodeId(L0, TRANSIT.x, TRANSIT.y)]) return false;
+    }
+    return true;
+  }
+
+  function flood(pass, start) {
+    const seen = new Uint8Array(3 * NA * NA); const q = [start]; seen[start] = 1;
+    while (q.length) {
+      const id = q.pop(); const L = nodeL(id), x = nodeX(id), y = nodeY(id);
+      const nb = [[L, x + 1, y], [L, x - 1, y], [L, x, y + 1], [L, x, y - 1]];
+      if (x === TRANSIT.x && y === TRANSIT.y) { nb.push([L - 1, x, y], [L + 1, x, y]); }
+      for (const [l, nx, ny] of nb) {
+        if (l < 0 || l > 2 || nx < 0 || ny < 0 || nx >= NA || ny >= NA) continue;
+        const n = nodeId(l, nx, ny); if (seen[n] || !pass[l][anchorIdx(nx, ny)]) continue;
+        seen[n] = 1; q.push(n);
+      }
+    }
+    return seen;
+  }
+
+  // ---------------------------------------------------------------- state
+  function log(st, text, kind, p) {
+    if (!st.cfg.log) return;
+    st.log.push({ r: st.round, ph: st.phase, t: text, k: kind || 'info', p: p == null ? null : p });
+  }
+  function stat(st, key, n) { st.stats[key] = (st.stats[key] || 0) + (n == null ? 1 : n); }
+  function pstat(p, key, n) { p.stats[key] = (p.stats[key] || 0) + (n == null ? 1 : n); }
+
+  function newGame(cfg) {
+    const rules = Object.assign({}, DEFAULT_RULES, cfg.rules || {});
+    const seed = cfg.seed == null ? Math.floor(Math.random() * 1e9) : cfg.seed;
+    const st = {
+      cfg: Object.assign({ log: true }, cfg, { rules, seed }), rules, seed, rand: makeRng(seed),
+      round: 0, phase: 'setup', phaseIdx: -1, log: [], stats: {}, nextId: 1,
+      players: [], lords: [], settlements: [], activeSits: [], sitDeck: [], sitDiscard: [],
+      archDeck: [], winner: null, over: false, passCache: {}, abilityUse: {}, events: [],
+    };
+    st.board = buildBoard(st.rand);
+    st.board.desert = st.board.desert || desertCost(st.board);
+    cfg.players.forEach((pc, i) => st.players.push({
+      idx: i, name: pc.name || pc.color, color: pc.color, hex: PLAYER_COLORS[pc.color] || pc.color,
+      personality: pc.personality || 'Balanced', treasury: emptyTreasury(), templates: [], guardian: null, ancestral: [],
+      vp: 0, conjuring: [], guardianUsedRound: -1, stats: {}, startArch: null, startInst: null, firstCharter: null, firstCity: null,
+    }));
+    setupFirstCestor(st);
+    setupSituations(st);
+    setupStarters(st);
+    st.phase = 'ready';
+    return st;
+  }
+
+  function setupFirstCestor(st) {
+    const deck = shuffle(CC.ARCHETYPES.map(a => a.id), st.rand);
+    const n = st.players.length;
+    let seat = Math.floor(st.rand() * n); // fair random starting seat for the reveal
+    log(st, `Crux reveal begins with ${st.players[seat].name} (random starting seat).`, 'setup');
+    let i = 0;
+    while (true) {
+      const card = deck[i++];
+      const a = archById(card);
+      if (a.cls === 'Crux') { st.firstCestor = seat; st.stone = seat; log(st, `${st.players[seat].name} reveals the Crux Golem and becomes First Cestor (receives the Circumstance Stone).`, 'setup', seat); break; }
+      log(st, `${st.players[seat].name} reveals ${a.name}.`, 'setup', seat);
+      seat = (seat + 1) % n;
+    }
+    st.archDeck = shuffle(CC.ARCHETYPES.filter(a => a.cls !== 'Crux').map(a => a.id), st.rand);
+  }
+
+  // ---------------------------------------------------------------- situations
+  CC.SITUATIONS_STRESS = [
+    { id: 'T-FOG', name: 'TEST · Fog of Gray', text: 'All Lords −2 Defense.', dur: 2, mods: { defense: -2 } },
+    { id: 'T-WEARY', name: 'TEST · Weariness', text: 'All Lords −2 Attack.', dur: 1, mods: { attack: -2 } },
+    { id: 'T-MIRE', name: 'TEST · Mire', text: 'All Lords −2 movement.', dur: 1, mods: { movement: -2 } },
+    { id: 'T-DROUGHT', name: 'TEST · Drought', text: 'Materials production suspended.', dur: 3, noProd: ['Materials'] },
+    { id: 'T-BROKEN', name: 'TEST · Broken distribution', text: 'No production.', dur: 1, noProdAll: true },
+    { id: 'T-CLAN', name: 'TEST · Citadel services closed', text: 'Marketplace closed; neutral transit remains open.', dur: 2, citadelClosed: true },
+    { id: 'T-GNOME', name: 'TEST · Gnome audit', text: 'Municipal Charter petitions suspended.', dur: 2, noCharter: true },
+    { id: 'T-TRUCE', name: 'TEST · Truce', text: 'Attack declarations are prohibited.', dur: 1, noAttack: true },
+    { id: 'T-FLOOD', name: 'TEST · Flood', text: 'Lowest roller loses one foundation (water-adjacent first).', dur: 1, immediate: 'flood' },
+    { id: 'T-LEVY', name: 'TEST · Treasury levy', text: 'Lowest roller forfeits all unspent Culture, Materials and Potential (protections apply).', dur: 1, immediate: 'forfeit' },
+    { id: 'T-WINDFALL', name: 'TEST · Windfall', text: 'Highest roller gains 2 tokens of a random resource.', dur: 1, immediate: 'windfall' },
+  ];
+  const NEUTRAL = { id: 'NEUTRAL', name: 'Neutral test — no effect', text: 'Mechanical-only test slip. Not one of the 120 Situation cards.', dur: 1 };
+
+  function setupSituations(st) {
+    if (st.rules.situationMode === 'stress') {
+      const deck = [];
+      for (let i = 0; i < 20; i++) deck.push(NEUTRAL);
+      for (const c of CC.SITUATIONS_STRESS) { deck.push(c); deck.push(c); }
+      st.sitDeck = shuffle(deck, st.rand);
+    } else st.sitDeck = [];
+  }
+
+  function sitFlag(st, key) { return st.activeSits.some(s => s.card[key]); }
+  function sitMod(st, kind) { return st.activeSits.reduce((t, s) => t + ((s.card.mods && s.card.mods[kind]) || 0), 0); }
+
+  // ---------------------------------------------------------------- lords & settlements
+  function passFor(st, archId, virt) {
+    const key = archId + (virt ? 'v' : '');
+    if (!st.passCache[key]) st.passCache[key] = computePass(st.board, archById(archId), virt);
+    return st.passCache[key];
+  }
+  function lordAt(st, L, x, y, exceptId) { return st.lords.find(l => l.alive && l.id !== exceptId && l.L === L && overlaps(l.x, l.y, x, y)); }
+  function settlementAtCore(st, L, x, y) { return st.settlements.find(s => s.L === L && overlaps(s.x, s.y, x, y)); }
+  function foundationAt(st, L, x, y) {
+    for (const s of st.settlements) for (const f of s.foundations) if (f.L === L && f.x === x && f.y === y) return { s, f };
+    return null;
+  }
+  function settlementTypes(s) { return new Set(s.foundations.map(f => f.res)); }
+  function capacity(st, p) { return 1 + st.settlements.filter(s => s.owner === p.idx && s.chartered).length; }
+  function livingLords(st, p) { return st.lords.filter(l => l.alive && l.owner === p.idx); }
+
+  function makeLord(st, p, archId, L, x, y) {
+    const l = { id: st.nextId++, owner: p.idx, arch: archId, L, x, y, life: 10, alive: true, stamps: {}, study: null, marketSince: null,
+      sponsorOf: null, decl: null, used: new Set(), moveDebuff: 0, tempDefense: 0, extraMove: 0, task: null, born: st.round, completedDev: -1 };
+    st.lords.push(l); return l;
+  }
+
+  function canClaimSite(st, L, x, y, exceptLordId) {
+    if (x < 0 || y < 0 || x >= NA || y >= NA) return false;
+    for (const [cx, cy] of footprintCells(x, y)) {
+      const i = cellIdx(cx, cy), t = st.board.terrain[L][i];
+      if (st.board.block[L][i] || st.board.reserved[L][i] || st.board.bridge[L][i]) return false;
+      if (t !== T_PLAIN && t !== T_DESERT) return false;
+      if (foundationAt(st, L, cx, cy)) return false;
+    }
+    if (settlementAtCore(st, L, x, y)) return false;
+    if (lordAt(st, L, x, y, exceptLordId)) return false;
+    return true;
+  }
+
+  // ring-quality: how many of the 8 orthogonal ring cells could ever hold a foundation
+  function ringQuality(st, L, x, y, ignoreSettlement) {
+    let q = 0;
+    for (const [cx, cy] of ringCells(x, y)) if (foundationCellOk(st, L, cx, cy, ignoreSettlement)) q++;
+    return q;
+  }
+  function foundationCellOk(st, L, cx, cy, ownerSettlement) {
+    if (!inBoard(cx, cy)) return false;
+    const i = cellIdx(cx, cy), t = st.board.terrain[L][i];
+    if (st.board.block[L][i] || st.board.reserved[L][i] || st.board.bridge[L][i]) return false;
+    if (t !== T_PLAIN && t !== T_DESERT) return false;
+    if (foundationAt(st, L, cx, cy)) return false;
+    if (st.settlements.some(s => s.L === L && cx >= s.x && cx <= s.x + 1 && cy >= s.y && cy <= s.y + 1)) return false;
+    // keep other settlements' rings for them
+    if (st.settlements.some(s => s !== ownerSettlement && s.L === L && ringCells(s.x, s.y).some(([rx, ry]) => rx === cx && ry === cy))) return false;
+    return true;
+  }
+
+  function foundSettlement(st, p, lord, L, x, y, starter) {
+    const s = { id: st.nextId++, owner: p.idx, L, x, y, kind: 'village', chartered: false, name: null, sponsor: lord ? lord.id : null,
+      founder: lord ? lord.id : null, foundations: [], cityAwarded: false, founded: st.round, starter: !!starter };
+    st.settlements.push(s);
+    if (lord) { releaseSponsorship(st, lord); lord.sponsorOf = s.id; }
+    return s;
+  }
+  function releaseSponsorship(st, lord) {
+    if (lord.sponsorOf == null) return;
+    const old = st.settlements.find(s => s.id === lord.sponsorOf);
+    if (old && old.sponsor === lord.id && !old.chartered) old.sponsor = null; // dormant
+    lord.sponsorOf = null;
+  }
+
+  function setupStarters(st) {
+    const n = st.players.length;
+    const choice = {};
+    for (let k = 0; k < n; k++) {
+      const p = st.players[(st.firstCestor + k) % n];
+      const drawn = st.archDeck.splice(0, st.rules.starterChoices);
+      const keep = CC.AI.chooseStarter(st, p, drawn);
+      drawn.filter(id => id !== keep).forEach(id => st.archDeck.push(id));
+      choice[p.idx] = keep;
+      log(st, `${p.name} draws ${drawn.map(id => archById(id).name).join(' & ')}, keeps ${archById(keep).name}.`, 'setup', p.idx);
+    }
+    shuffle(st.archDeck, st.rand);
+    for (let k = 0; k < n; k++) {
+      const p = st.players[(st.firstCestor + k) % n];
+      const arch = archById(choice[p.idx]);
+      p.templates.push(arch.id); p.startArch = arch.id;
+      const inst = CC.AI.chooseStarterInst(st, p, arch);
+      p.startInst = inst;
+      const site = findStartSite(st, arch);
+      if (!site) throw new Error('No legal starting site for ' + arch.name);
+      const lord = makeLord(st, p, arch.id, site.L, site.x, site.y);
+      lord.stamps[inst] = 1;
+      const s = foundSettlement(st, p, lord, site.L, site.x, site.y, true);
+      const res = INST_BY_NAME[inst].res;
+      placeFoundation(st, s, res);
+      for (const [r, q] of Object.entries(st.rules.starterTreasury)) p.treasury[r] += q;
+      log(st, `${p.name} manifests ${arch.name} (${arch.coord}, ${arch.cls}) with an Initiate Stamp at the ${inst}; starter village with a free ${res} foundation.`, 'setup', p.idx);
+    }
+  }
+
+  function findStartSite(st, arch) {
+    const L = arch.Z > 0 ? 0 : arch.Z < 0 ? 2 : 1;
+    const mx = (arch.X + 1) * 9, my = (1 - arch.Y) * 9;
+    const pass = passFor(st, arch.id, false)[L];
+    let best = null;
+    for (let y = my; y <= my + 7; y++) for (let x = mx; x <= mx + 7; x++) {
+      if (!pass[anchorIdx(x, y)] || !canClaimSite(st, L, x, y)) continue;
+      const q = ringQuality(st, L, x, y) * 10 + st.rand();
+      if (!best || q > best.q) best = { L, x, y, q };
+    }
+    return best;
+  }
+
+  function placeFoundation(st, s, res, cell) {
+    let target = cell;
+    if (!target) {
+      // prefer the ring cell nearest to the institution-ordering (deterministic but sensible)
+      target = ringCells(s.x, s.y).find(([cx, cy]) => foundationCellOk(st, s.L, cx, cy, s));
+      if (!target) return false;
+    }
+    s.foundations.push({ res, L: s.L, x: target[0], y: target[1] });
+    return true;
+  }
+
+  // ---------------------------------------------------------------- interaction values
+  function ordinaryMod(lord, kind) {
+    const a = archById(lord.arch); let best = 0;
+    for (const [inst, lv] of Object.entries(lord.stamps)) {
+      if (!lv || INST_BY_NAME[inst].inter !== kind) continue;
+      const v = a.wedges[inst].mod[lv - 1] || 0; if (v > best) best = v;
+    }
+    return best;
+  }
+  function abilityLevel(lord, inst) { return lord.stamps[inst] || 0; }
+  function abilityVal(lord, inst) { const lv = abilityLevel(lord, inst); if (!lv) return 0; return archById(lord.arch).wedges[inst].vals[lv - 1] || 0; }
+  function canUse(lord, archId, inst) { return lord.alive && lord.arch === archId && abilityLevel(lord, inst) > 0 && !lord.used.has(inst); }
+  function markUse(st, lord, inst, note) {
+    lord.used.add(inst);
+    const a = archById(lord.arch); const key = a.name + ' — ' + a.wedges[inst].ability;
+    st.abilityUse[key] = (st.abilityUse[key] || 0) + 1;
+    if (note) log(st, `  ↳ ${a.wedges[inst].ability} (${a.name}): ${note}`, 'ability', lord.owner);
+  }
+  function guardianReady(st, p) { return p.guardian != null && p.guardianUsedRound !== st.round; }
+  function useGuardian(st, p, note) {
+    p.guardianUsedRound = st.round;
+    const a = archById(p.guardian); const key = 'Guardian · ' + a.guardianName;
+    st.abilityUse[key] = (st.abilityUse[key] || 0) + 1;
+    log(st, `  ↳ Guardian ${a.guardianName} (${a.name}): ${note}`, 'ability', p.idx);
+  }
+  function friendsAdjacent(st, lord) { return st.lords.filter(o => o.alive && o.id !== lord.id && o.owner === lord.owner && adjacentFp(o, lord)); }
+  function lordMacro(lord) { return macroOf(lord.x, lord.y, lord.L); }
+  function onOwnFoundation(st, lord) { return footprintCells(lord.x, lord.y).some(([cx, cy]) => { const f = foundationAt(st, lord.L, cx, cy); return f && f.s.owner === lord.owner; }); }
+  function onOwnSettlement(st, lord, pred) { return st.settlements.some(s => s.owner === lord.owner && s.L === lord.L && overlaps(s.x, s.y, lord.x, lord.y) && (!pred || pred(s))); }
+  function nearOwnSettlement(st, lord) { return st.settlements.some(s => s.owner === lord.owner && s.L === lord.L && Math.max(Math.abs(s.x - lord.x), Math.abs(s.y - lord.y)) <= 2); }
+  function inNative(lord) { const m = lordMacro(lord), a = archById(lord.arch); return m.X === a.X && m.Y === a.Y && m.Z === a.Z; }
+  function stampCount(lord) { return Object.values(lord.stamps).filter(Boolean).length; }
+  function lordName(st, l) { return `${st.players[l.owner].name}'s ${archById(l.arch).name}#${l.id}`; }
+
+  // Situation negatives with cancellation abilities
+  function situationNegative(st, lord, kind, parts) {
+    let neg = sitMod(st, kind); if (neg >= 0) return 0;
+    const p = st.players[lord.owner];
+    let cancel = 0;
+    if (kind === 'defense' && canUse(lord, 1, 'Library')) { const v = Math.min(-neg, abilityVal(lord, 'Library')); cancel += v; markUse(st, lord, 'Library', `cancels ${v} negative Defense`); }
+    if (kind === 'attack' && canUse(lord, 24, 'Laboratory')) { const v = Math.min(-neg - cancel, abilityVal(lord, 'Laboratory')); if (v > 0) { cancel += v; markUse(st, lord, 'Laboratory', `cancels ${v} negative Attack`); } }
+    if (cancel < -neg && guardianReady(st, p)) {
+      if (kind === 'defense' && p.guardian === 3) { cancel += 1; useGuardian(st, p, 'cancels 1 negative Defense'); }
+      else if ((kind === 'attack' || kind === 'defense' || kind === 'diplomacy') && p.guardian === 13) { const v = Math.min(2, -neg - cancel); cancel += v; useGuardian(st, p, `cancels ${v} negative combat modifier`); }
+    }
+    const net = Math.min(0, neg + cancel);
+    if (net) parts.push(['Situation', net]);
+    return net;
+  }
+
+  // compute one side of an interaction: kind in attack|defense|diplomacy
+  function interactionSide(st, me, opp, kind, ctx) {
+    const parts = []; const p = st.players[me.owner]; const roll = d6(st);
+    parts.push(['d6', roll]);
+    const ord = ordinaryMod(me, kind); if (ord) parts.push(['ordinary', ord]);
+    const add = (label, v) => { if (v) parts.push([label, v]); };
+    const A = me.arch;
+    if (kind === 'attack') {
+      if (canUse(me, 1, 'Stadium') && onOwnFoundation(st, me)) { add('Enduring Record', abilityVal(me, 'Stadium')); markUse(st, me, 'Stadium'); }
+      if (canUse(me, 2, 'Laboratory') && ordinaryMod(opp, 'attack') > ordinaryMod(me, 'attack')) { add('Predictive Analysis', abilityVal(me, 'Laboratory')); markUse(st, me, 'Laboratory'); }
+      if (canUse(me, 3, 'Stadium') && ctx.targetDecl === 'pass') { add('Test of Reality', abilityVal(me, 'Stadium')); markUse(st, me, 'Stadium'); }
+      if (canUse(me, 7, 'Stadium') && onOwnSettlement(st, me, s => s.sponsor === me.id || s.founder === me.id)) { add('Unyielding Lineage', abilityVal(me, 'Stadium')); markUse(st, me, 'Stadium'); }
+      if (canUse(me, 15, 'Stadium') && ctx.mutual) { add('Measured Strike', abilityVal(me, 'Stadium')); markUse(st, me, 'Stadium'); }
+      if (canUse(me, 17, 'Laboratory') && opp.life < me.life) { add('Calculated Outcome', abilityVal(me, 'Laboratory')); markUse(st, me, 'Laboratory'); }
+      if (canUse(me, 19, 'Stadium') && nearOwnSettlement(st, me)) { add('For Those Who Came Before', abilityVal(me, 'Stadium')); markUse(st, me, 'Stadium'); }
+      if (canUse(me, 22, 'Laboratory') && opp.life > me.life) { add('Anticipatory Compound', abilityVal(me, 'Laboratory')); markUse(st, me, 'Laboratory'); }
+      for (const f of friendsAdjacent(st, me)) if (canUse(f, 6, 'Laboratory')) { add('Shared Discovery (ally)', abilityVal(f, 'Laboratory')); markUse(st, f, 'Laboratory'); break; }
+      if (guardianReady(st, p)) {
+        const g = p.guardian;
+        if (g === 2 && opp.life > me.life) { add('Guardian First Light', 1); useGuardian(st, p, '+1 Attack'); }
+        else if (g === 5 && friendsAdjacent(st, me).length === 0) { add('Guardian Undiminished Self', 1); useGuardian(st, p, '+1 Attack'); }
+        else if (g === 7 && onOwnSettlement(st, me)) { add('Guardian Ancestral Strength', 2); useGuardian(st, p, '+2 Attack'); }
+        else if (g === 15 && archById(opp.arch).cls === archById(A).cls) { add('Guardian Familiar Reflection', 1); useGuardian(st, p, '+1 Attack'); }
+      }
+      situationNegative(st, me, 'attack', parts);
+    } else if (kind === 'defense') {
+      if (canUse(me, 3, 'Library') && coordCode(lordMacro(me)) === coordCode(lordMacro(opp))) { add('Evidence Before Us', abilityVal(me, 'Library')); markUse(st, me, 'Library'); }
+      if (canUse(me, 4, 'Conservatory') && lordMacro(me).Y === -1) { add('Convincing Mirage', abilityVal(me, 'Conservatory')); markUse(st, me, 'Conservatory'); }
+      if (canUse(me, 5, 'Conservatory') && me.life === 10) { add('Unyielding Image', abilityVal(me, 'Conservatory')); markUse(st, me, 'Conservatory'); }
+      if (canUse(me, 6, 'Library') && friendsAdjacent(st, me).length) { add('Wisdom of Others', abilityVal(me, 'Library')); markUse(st, me, 'Library'); }
+      if (canUse(me, 15, 'Library') && archById(opp.arch).cls === archById(A).cls) { add('Historical Precedent', abilityVal(me, 'Library')); markUse(st, me, 'Library'); }
+      if (canUse(me, 16, 'Conservatory') && onOwnSettlement(st, me, s => s.sponsor === me.id && !s.chartered)) { add('Unwritten History', abilityVal(me, 'Conservatory')); markUse(st, me, 'Conservatory'); }
+      if (canUse(me, 25, 'Conservatory') && onOwnFoundation(st, me)) { add('Immediate Echo', abilityVal(me, 'Conservatory')); markUse(st, me, 'Conservatory'); }
+      // Foretold Shelter: self or adjacent friendly Prophet (costs 1 Potential + 1 Essence)
+      const shelterers = [me, ...friendsAdjacent(st, me)].filter(f => canUse(f, 2, 'Observatory'));
+      if (shelterers.length && p.treasury.Potential >= 1 && p.treasury.Essence >= 1) {
+        const f = shelterers[0]; p.treasury.Potential--; p.treasury.Essence--; add('Foretold Shelter', abilityVal(f, 'Observatory')); markUse(st, f, 'Observatory', 'paid 1 Potential + 1 Essence');
+      }
+      for (const f of friendsAdjacent(st, me)) if (canUse(f, 21, 'Library')) { add('Shelter of Knowledge (ally)', abilityVal(f, 'Library')); markUse(st, f, 'Library'); break; }
+      if (me.tempDefense) { add('Inherited Tradition', me.tempDefense); me.tempDefense = 0; }
+      if (guardianReady(st, p)) {
+        const g = p.guardian;
+        if (g === 1 && onOwnSettlement(st, me, s => s.chartered)) { add('Guardian Nothing Is Forgotten', 1); useGuardian(st, p, '+1 Defense'); }
+        else if (g === 4 && lordMacro(me).Y === -1) { add('Guardian Persistent Illusion', 1); useGuardian(st, p, '+1 Defense'); }
+        else if (g === 9) { add('Guardian Preserved Wisdom', 2); useGuardian(st, p, '+2 Defense'); }
+        else if (g === 17 && ordinaryMod(opp, 'attack') > ordinaryMod(me, 'defense')) { add('Guardian Glimpse of Tomorrow', 1); useGuardian(st, p, '+1 Defense'); }
+        else if (g === 19 && onOwnSettlement(st, me, s => !s.chartered)) { add('Guardian Ancestral Watch', 2); useGuardian(st, p, '+2 Defense'); }
+        else if (g === 21 && friendsAdjacent(st, me).length) { add('Guardian Weight of Memory', 1); useGuardian(st, p, '+1 Defense'); }
+        else if (g === 24 && stampCount(me) === 0) { add('Guardian A New Beginning', 2); useGuardian(st, p, '+2 Defense'); }
+        else if (g === 25 && inNative(me)) { add('Guardian Lingering Moment', 2); useGuardian(st, p, '+2 Defense'); }
+      }
+      situationNegative(st, me, 'defense', parts);
+    } else if (kind === 'diplomacy') {
+      if (canUse(me, 2, 'Bench') && opp.life > me.life) { add('Foreseen Objection', abilityVal(me, 'Bench')); markUse(st, me, 'Bench'); }
+      if (canUse(me, 5, 'Bench') && opp.life < me.life) { add('Commanding Presence', abilityVal(me, 'Bench')); markUse(st, me, 'Bench'); }
+      if (canUse(me, 8, 'Bench')) { add('Authority of Tomorrow', abilityVal(me, 'Bench')); markUse(st, me, 'Bench'); }
+      if (canUse(me, 17, 'Bench') && ordinaryMod(opp, 'attack') > ordinaryMod(me, 'diplomacy')) { add('Anticipated Objection', abilityVal(me, 'Bench')); markUse(st, me, 'Bench'); }
+      if (canUse(me, 26, 'Weavery') && p.treasury.Materials >= 1) { p.treasury.Materials--; add('Necessary Offering', abilityVal(me, 'Weavery')); markUse(st, me, 'Weavery', 'paid 1 Materials'); }
+      for (const f of friendsAdjacent(st, me)) if (canUse(f, 6, 'Weavery')) { add('Shared Burden (ally)', abilityVal(f, 'Weavery')); markUse(st, f, 'Weavery'); break; }
+      if (guardianReady(st, p)) {
+        const g = p.guardian;
+        if (g === 6 && me.life <= 3) { add('Guardian Service Beyond Death', 2); useGuardian(st, p, '+2 Diplomacy'); }
+        else if (g === 8) { add('Guardian Legacy of Leadership', 2); useGuardian(st, p, '+2 Diplomacy'); }
+        else if (g === 14) { add('Guardian Emptiness Before Creation', 1); useGuardian(st, p, '+1 Diplomacy'); ctx.emptiness = true; }
+      }
+      situationNegative(st, me, 'diplomacy', parts);
+    }
+    const total = parts.reduce((t, [, v]) => t + v, 0);
+    return { total, parts, roll };
+  }
+
+  function fmtParts(parts) { return parts.map(([k, v]) => `${k} ${v >= 0 && k !== 'd6' ? '+' : ''}${v}`).join(', '); }
+
+  // apply damage with prevention chain
+  function applyDamage(st, target, dmg, ctx) {
+    if (dmg <= 0 || !target.alive) return 0;
+    const p = st.players[target.owner];
+    let prevented = 0;
+    const prevent = (n, label) => { const v = Math.min(n, dmg - prevented); if (v > 0) { prevented += v; } return v; };
+    if (canUse(target, 11, 'Conservatory')) { const v = prevent(abilityVal(target, 'Conservatory')); if (v) markUse(st, target, 'Conservatory', `prevents ${v} damage`); }
+    if (ctx.defenseFailed && canUse(target, 24, 'Library') && prevented < dmg) { const v = prevent(abilityVal(target, 'Library')); if (v) markUse(st, target, 'Library', `prevents ${v} damage`); }
+    if (ctx.diplomacyFailed && canUse(target, 23, 'Bench') && prevented < dmg) { const v = prevent(abilityVal(target, 'Bench')); if (v) markUse(st, target, 'Bench', `prevents ${v} damage`); }
+    if (prevented < dmg && guardianReady(st, p)) {
+      const g = p.guardian;
+      if (g === 11) { const v = prevent(2); useGuardian(st, p, `prevents ${v} combat damage`); }
+      else if (g === 18 && ctx.diplomacyFailed) { const v = prevent(1); useGuardian(st, p, `prevents ${v} damage`); }
+      else if (g === 22 && ctx.attacker && ctx.attacker.life > target.life) { const v = prevent(2); useGuardian(st, p, `prevents ${v} damage`); }
+      else if (g === 26) {
+        const r = CC.AI.cheapestResource(st, p);
+        if (r) { p.treasury[r]--; const v = prevent(2); useGuardian(st, p, `spends 1 ${r} to prevent ${v} damage`); }
+      }
+    }
+    const taken = dmg - prevented;
+    if (taken > 0) {
+      target.life -= taken;
+      pstat(p, 'damageTaken', taken);
+      if (ctx.attacker) pstat(st.players[ctx.attacker.owner], 'damageDealt', taken);
+      log(st, `  ${lordName(st, target)} loses ${taken} Life Essence${prevented ? ` (${prevented} prevented)` : ''} → ${Math.max(0, target.life)}.`, 'combat', target.owner);
+      if (target.life <= 0) killLord(st, target, ctx.attacker);
+    } else if (prevented) log(st, `  All ${dmg} damage to ${lordName(st, target)} prevented.`, 'combat', target.owner);
+    return taken;
+  }
+
+  function killLord(st, lord, killer) {
+    lord.alive = false; lord.life = 0; lord.decl = null;
+    const p = st.players[lord.owner];
+    pstat(p, 'deaths'); stat(st, 'deaths');
+    if (killer) pstat(st.players[killer.owner], 'kills');
+    log(st, `☠ ${lordName(st, lord)} dies.`, 'death', lord.owner);
+    if (lord.sponsorOf != null) {
+      const s = st.settlements.find(x => x.id === lord.sponsorOf);
+      if (s && !s.chartered && s.sponsor === lord.id) {
+        s.kind = 'ghost'; s.owner = null; s.sponsor = null; stat(st, 'ghostVillages');
+        log(st, `  Its village becomes a Ghost Village (neutral, dormant; foundations retained).`, 'death');
+      }
+    }
+    if (p.guardian != null) p.ancestral.push(p.guardian);
+    p.guardian = lord.arch;
+    log(st, `  ${archById(lord.arch).name} becomes ${p.name}'s Guardian (${archById(lord.arch).guardianName}).`, 'death', lord.owner);
+  }
+
+  // ---------------------------------------------------------------- round driver
+  function order(st) { const n = st.players.length; return Array.from({ length: n }, (_, k) => st.players[(st.stone + k) % n]); }
+
+  function stepPhase(st) {
+    if (st.over) return false;
+    if (st.phase === 'ready' || st.phaseIdx === PHASES.length - 1) { endRoundIfNeeded(st); if (st.over) return false; st.round++; st.phaseIdx = 0; for (const l of st.lords) l.used.clear(); }
+    else st.phaseIdx++;
+    st.phase = PHASES[st.phaseIdx];
+    log(st, `— Round ${st.round} · ${PHASE_LABEL[st.phase]} —`, 'phase');
+    ({ circumstance, resolution, development, movement, negotiation, declaration })[st.phase](st);
+    if (st.phase === 'declaration') afterDeclaration(st);
+    return !st.over;
+  }
+  function stepRound(st) { do { if (!stepPhase(st)) return false; } while (st.phaseIdx !== PHASES.length - 1); return !st.over; }
+  function runToEnd(st, maxRounds) {
+    const cap = maxRounds || st.rules.maxRounds;
+    while (!st.over && st.round < cap) stepRound(st);
+    if (!st.over) { st.over = true; st.capped = true; log(st, `Round cap (${cap}) reached without a winner.`, 'end'); }
+    return st;
+  }
+  function endRoundIfNeeded(st) {
+    if (st.round >= st.rules.maxRounds && !st.over) { st.over = true; st.capped = true; log(st, `Round cap (${st.rules.maxRounds}) reached without a winner.`, 'end'); }
+  }
+
+  // Phase 1
+  function circumstance(st) {
+    if (st.rules.situationMode !== 'stress') { log(st, `Situation: ${NEUTRAL.name}.`, 'situation'); st.lastSituation = NEUTRAL; return; }
+    if (!st.sitDeck.length) { st.sitDeck = shuffle(st.sitDiscard, st.rand); st.sitDiscard = []; log(st, 'Situation deck exhausted — discards reshuffled.', 'situation'); }
+    const card = st.sitDeck.pop(); st.lastSituation = card;
+    log(st, `Situation: ${card.name} — ${card.text}${card.dur > 1 ? ` (${card.dur} rounds)` : ''}`, 'situation');
+    if (card.id === 'NEUTRAL') { st.sitDiscard.push(card); return; }
+    st.activeSits.push({ card, remaining: card.dur });
+    stat(st, 'situations');
+    if (card.immediate) immediateSituation(st, card);
+  }
+
+  function rollOff(st, eligible, low) {
+    let pool = eligible.slice();
+    while (pool.length > 1) {
+      const rolls = pool.map(p => [p, d6(st)]);
+      const best = low ? Math.min(...rolls.map(r => r[1])) : Math.max(...rolls.map(r => r[1]));
+      pool = rolls.filter(r => r[1] === best).map(r => r[0]);
+    }
+    return pool[0];
+  }
+
+  function immediateSituation(st, card) {
+    if (card.immediate === 'flood') {
+      const eligible = st.players.filter(p => st.settlements.some(s => s.owner === p.idx && s.foundations.length));
+      if (!eligible.length) return;
+      const p = rollOff(st, eligible, true);
+      const cands = [];
+      for (const s of st.settlements.filter(s => s.owner === p.idx)) for (const f of s.foundations) {
+        const wet = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => inBoard(f.x + dx, f.y + dy) && [T_RIVER, T_LAKE].includes(st.board.terrain[f.L][cellIdx(f.x + dx, f.y + dy)]));
+        cands.push({ s, f, wet });
+      }
+      const pick = cands.filter(c => c.wet)[0] || cands[Math.floor(st.rand() * cands.length)];
+      pick.s.foundations.splice(pick.s.foundations.indexOf(pick.f), 1);
+      log(st, `  Flood: ${p.name} loses a ${pick.f.res} foundation${pick.s.name ? ' at ' + pick.s.name : ''}.`, 'situation', p.idx);
+      pstat(p, 'foundationsLost');
+    } else if (card.immediate === 'forfeit') {
+      const p = rollOff(st, st.players, true);
+      for (const r of ['Culture', 'Materials', 'Potential']) {
+        let protect = 0;
+        const prot = { Culture: [1, 'Conservatory'], Materials: [4, 'Weavery'], Potential: [21, 'Monastery'] }[r];
+        const guard = livingLords(st, p).find(l => canUse(l, prot[0], prot[1]));
+        if (guard) { protect = Math.min(p.treasury[r], abilityVal(guard, prot[1])); if (protect) markUse(st, guard, prot[1], `protects ${protect} ${r}`); }
+        const lost = p.treasury[r] - protect; p.treasury[r] = protect;
+        if (lost) log(st, `  Levy: ${p.name} forfeits ${lost} ${r}.`, 'situation', p.idx);
+      }
+    } else if (card.immediate === 'windfall') {
+      const p = rollOff(st, st.players, false);
+      const r = RES[Math.floor(st.rand() * 8)]; p.treasury[r] += 2;
+      log(st, `  Windfall: ${p.name} gains 2 ${r}.`, 'situation', p.idx);
+    }
+  }
+
+  // Phase 2
+  function resolution(st) {
+    const ords = order(st);
+    const all = [];
+    for (const p of ords) for (const l of st.lords.filter(l => l.alive && l.owner === p.idx && l.decl)) all.push(l);
+    if (!all.length) { log(st, st.round === 1 ? 'First round: no declarations to resolve.' : 'No declarations.', 'info'); return; }
+    for (const l of all) if (l.decl.type !== 'pass') log(st, `${lordName(st, l)} reveals ${declText(st, l.decl)}.`, 'decl', l.owner);
+    const done = new Set();
+    const attacksBanned = sitFlag(st, 'noAttack');
+    // Attacks
+    for (const a of all) {
+      if (!a.alive || !a.decl || a.decl.type !== 'attack' || done.has(a.id)) continue;
+      const t = st.lords.find(x => x.id === a.decl.target);
+      if (attacksBanned || !t || !t.alive || t.owner === a.owner || !adjacentFp(a, t)) {
+        log(st, `${lordName(st, a)}'s Attack is invalid${attacksBanned ? ' (prohibited by Situation)' : ''} — no effect.`, 'combat', a.owner);
+        a.decl.invalid = true; done.add(a.id); continue;
+      }
+      done.add(a.id); stat(st, 'attacks'); pstat(st.players[a.owner], 'attacks');
+      const tDecl = t.decl && !t.decl.invalid ? t.decl : null;
+      if (tDecl && tDecl.type === 'attack' && tDecl.target === a.id && !done.has(t.id)) {
+        done.add(t.id); stat(st, 'mutualAttacks');
+        const A = interactionSide(st, a, t, 'attack', { mutual: true, targetDecl: 'attack' });
+        const B = interactionSide(st, t, a, 'attack', { mutual: true, targetDecl: 'attack' });
+        log(st, `⚔ Mutual attack: ${lordName(st, a)} ${A.total} [${fmtParts(A.parts)}] vs ${lordName(st, t)} ${B.total} [${fmtParts(B.parts)}]`, 'combat', a.owner);
+        if (A.total > B.total) applyDamage(st, t, A.total - B.total, { attacker: a }); else if (B.total > A.total) applyDamage(st, a, B.total - A.total, { attacker: t }); else log(st, '  Tie — no damage.', 'combat');
+        continue;
+      }
+      const resp = tDecl && tDecl.type === 'trade' ? 'diplomacy' : 'defense';
+      const A = interactionSide(st, a, t, 'attack', { targetDecl: tDecl ? tDecl.type : 'pass' });
+      const ctx = {};
+      const D = interactionSide(st, t, a, resp, ctx);
+      log(st, `⚔ ${lordName(st, a)} attacks ${lordName(st, t)}: ${A.total} [${fmtParts(A.parts)}] vs ${resp === 'diplomacy' ? 'Diplomacy' : 'Defense'} ${D.total} [${fmtParts(D.parts)}]`, 'combat', a.owner);
+      if (A.total > D.total) {
+        const dealt = applyDamage(st, t, A.total - D.total, { attacker: a, defenseFailed: resp === 'defense', diplomacyFailed: resp === 'diplomacy' });
+        if (dealt > 0 && canUse(a, 5, 'Observatory') && t.alive !== undefined) {
+          const p = st.players[a.owner];
+          if (p.treasury.Potential >= 1 && p.treasury.Essence >= 1) { p.treasury.Potential--; p.treasury.Essence--; markUse(st, a, 'Observatory', 'paid 1 Potential + 1 Essence for extra damage'); applyDamage(st, t, abilityVal(a, 'Observatory'), { attacker: a }); }
+        }
+      } else {
+        log(st, `  ${resp === 'diplomacy' ? 'Diplomacy avoids the attack' : 'Defense holds'} — no damage.`, 'combat');
+        pstat(st.players[t.owner], resp === 'diplomacy' ? 'diplomacyWins' : 'defenseWins');
+        if (resp === 'diplomacy' && ctx.emptiness) t.extraMove += 1;
+        if (resp === 'defense') {
+          if (canUse(t, 9, 'Library')) { const v = Math.min(D.total - A.total, abilityVal(t, 'Library')); markUse(st, t, 'Library', `counterattacks for ${v}`); if (v > 0) applyDamage(st, a, v, { attacker: t }); }
+          if (canUse(t, 19, 'Conservatory')) { const f = friendsAdjacent(st, t)[0]; if (f) { f.tempDefense += abilityVal(t, 'Conservatory'); markUse(st, t, 'Conservatory', `grants +${abilityVal(t, 'Conservatory')} Defense to ${lordName(st, f)}`); } }
+        }
+      }
+    }
+    // Bound to the Moment (Present-Locked Phantom, Observatory) is used during Resolution
+    for (const l of all) {
+      if (!l.alive || !canUse(l, 25, 'Observatory')) continue;
+      const p = st.players[l.owner]; if (p.treasury.Potential < 1 || p.treasury.Essence < 1) continue;
+      const foe = st.lords.find(o => o.alive && o.owner !== l.owner && adjacentFp(o, l));
+      if (foe && CC.AI.wantsBind(st, p, l, foe)) { p.treasury.Potential--; p.treasury.Essence--; foe.moveDebuff += abilityVal(l, 'Observatory'); markUse(st, l, 'Observatory', `${lordName(st, foe)} −${abilityVal(l, 'Observatory')} movement`); }
+    }
+    // Claims (First Cestor order)
+    for (const l of all) {
+      if (!l.alive || !l.decl || l.decl.type !== 'claim') continue;
+      resolveClaim(st, l);
+    }
+    // Trades
+    const traded = new Set();
+    for (const l of all) {
+      if (!l.alive || !l.decl || l.decl.type !== 'trade' || traded.has(l.id)) continue;
+      const o = st.lords.find(x => x.id === l.decl.partner);
+      const ok = o && o.alive && o.decl && o.decl.type === 'trade' && o.decl.partner === l.id && adjacentFp(l, o) && termsMatch(l.decl, o.decl);
+      if (!ok) { log(st, `${lordName(st, l)}'s Trade has no matching commitment — no exchange.`, 'trade', l.owner); pstat(st.players[l.owner], 'tradesFailed'); continue; }
+      traded.add(l.id); traded.add(o.id);
+      const P = st.players[l.owner], Q = st.players[o.owner];
+      if (!canPay(P, l.decl.give) || !canPay(Q, o.decl.give)) { log(st, `Trade between ${P.name} and ${Q.name} fails — a treasury cannot supply its side.`, 'trade'); continue; }
+      pay(P, l.decl.give); gain(Q, l.decl.give); pay(Q, o.decl.give); gain(P, o.decl.give);
+      stat(st, 'trades'); pstat(P, 'trades'); pstat(Q, 'trades');
+      log(st, `🤝 Trade: ${P.name} gives ${fmtRes(l.decl.give)}; ${Q.name} gives ${fmtRes(o.decl.give)}.`, 'trade', l.owner);
+      for (const x of [l, o]) {
+        const xp = st.players[x.owner];
+        if (canUse(x, 3, 'Bench')) { const v = abilityVal(x, 'Bench'); xp.treasury.Knowledge += v; markUse(st, x, 'Bench', `+${v} Knowledge`); }
+        if (canUse(x, 20, 'Bench')) { const v = abilityVal(x, 'Bench'); xp.treasury.Governance += v; markUse(st, x, 'Bench', `+${v} Governance`); }
+      }
+    }
+    for (const l of st.lords) { l.decl = null; l.tempDefense = 0; }
+  }
+
+  function termsMatch(a, b) { return JSON.stringify(a.give) === JSON.stringify(b.get) && JSON.stringify(a.get) === JSON.stringify(b.give); }
+  function canPay(p, bundle) { return Object.entries(bundle).every(([r, q]) => p.treasury[r] >= q); }
+  function pay(p, bundle) { for (const [r, q] of Object.entries(bundle)) p.treasury[r] -= q; }
+  function gain(p, bundle) { for (const [r, q] of Object.entries(bundle)) p.treasury[r] += q; }
+  function fmtRes(b) { return Object.entries(b).filter(([, q]) => q).map(([r, q]) => `${q} ${r}`).join(', ') || 'nothing'; }
+  function declText(st, d) {
+    if (d.type === 'attack') { const t = st.lords.find(x => x.id === d.target); return `Attack → ${t ? lordName(st, t) : '?'}`; }
+    if (d.type === 'trade') return `Trade (${fmtRes(d.give)} for ${fmtRes(d.get)})`;
+    if (d.type === 'claim') return 'Claim';
+    return 'Pass';
+  }
+
+  function resolveClaim(st, l) {
+    const p = st.players[l.owner];
+    const ghost = st.settlements.find(s => s.kind === 'ghost' && s.L === l.L && s.x === l.x && s.y === l.y);
+    if (ghost) {
+      if (lordAt(st, l.L, l.x, l.y, l.id)) { log(st, `${lordName(st, l)}'s Claim fails — site occupied.`, 'claim', l.owner); return; }
+      ghost.kind = 'village'; ghost.owner = p.idx; releaseSponsorship(st, l); ghost.sponsor = l.id; l.sponsorOf = ghost.id;
+      stat(st, 'ghostReclaims'); pstat(p, 'ghostReclaims');
+      log(st, `🏚 ${p.name} reclaims a Ghost Village with ${ghost.foundations.length} foundations.`, 'claim', p.idx); return;
+    }
+    if (!canClaimSite(st, l.L, l.x, l.y, l.id)) { log(st, `${lordName(st, l)}'s Claim fails — not an empty legal site.`, 'claim', l.owner); pstat(p, 'claimsFailed'); return; }
+    foundSettlement(st, p, l, l.L, l.x, l.y);
+    pstat(p, 'villages'); stat(st, 'villages');
+    log(st, `🏠 ${p.name} founds a village at ${coordCode(lordMacro(l))} (sponsor ${archById(l.arch).name}#${l.id}).`, 'claim', p.idx);
+  }
+
+  // Phase 3
+  function development(st) {
+    const ords = order(st);
+    // 3a production
+    for (const p of ords) produce(st, p);
+    // 3b education & conjuration progress (and AI decisions to enroll/conjure)
+    for (const p of ords) { CC.AI.devEducation(st, p); advanceEducation(st, p); }
+    for (const p of ords) { CC.AI.devConjure(st, p); advanceConjuration(st, p); }
+    // 3c development abilities
+    for (const p of ords) CC.AI.devAbilities(st, p);
+    // 3d Citadel
+    for (const p of ords) CC.AI.devCitadel(st, p);
+    // 3e construction & chartering
+    for (const p of ords) { CC.AI.devBuild(st, p); if (st.over) return; }
+  }
+
+  function produce(st, p) {
+    if (sitFlag(st, 'noProdAll')) { return; }
+    const banned = new Set(st.activeSits.flatMap(s => s.card.noProd || []));
+    const got = emptyTreasury();
+    for (const s of st.settlements.filter(s => s.owner === p.idx)) {
+      if (s.chartered) { for (const f of s.foundations) if (!banned.has(f.res)) got[f.res] += 1; continue; }
+      if (s.kind !== 'village' || s.sponsor == null) continue;
+      const l = st.lords.find(x => x.id === s.sponsor && x.alive);
+      if (!l || l.L !== s.L || !overlaps(l.x, l.y, s.x, s.y)) continue;
+      const a = archById(l.arch);
+      for (const r of settlementTypes(s)) {
+        if (banned.has(r)) continue;
+        const inst = INST_OF_RES[r], lv = l.stamps[inst];
+        if (!lv) continue;
+        got[r] += a.wedges[inst].prod[lv - 1] || 0;
+      }
+      const types = settlementTypes(s);
+      if (canUse(l, 4, 'Monastery') && types.has('Essence') && !banned.has('Potential')) { const v = abilityVal(l, 'Monastery'); got.Potential += v; markUse(st, l, 'Monastery', `+${v} Potential`); }
+      if (canUse(l, 13, 'Monastery') && types.has('Potential') && !banned.has('Potential')) { const v = abilityVal(l, 'Monastery'); got.Potential += v; markUse(st, l, 'Monastery', `+${v} Potential`); }
+      if (canUse(l, 22, 'Weavery') && types.has('Materials') && !banned.has('Materials')) { const v = abilityVal(l, 'Weavery'); got.Materials += v; markUse(st, l, 'Weavery', `+${v} Materials`); }
+    }
+    let total = 0;
+    for (const r of RES) { p.treasury[r] += got[r]; total += got[r]; pstat(p, 'produced_' + r, got[r]); }
+    pstat(p, 'produced', total);
+    if (total) log(st, `${p.name} produces ${fmtRes(got)}.`, 'econ', p.idx);
+  }
+
+  function slotOf(st, l) { return st.board.slots.find(s => s.L === l.L && s.x === l.x && s.y === l.y); }
+
+  function enroll(st, l, inst) {
+    const a = archById(l.arch); const slot = slotOf(st, l);
+    if (!slot || !slot.insts.includes(inst) || !a.wedges[inst]) return false;
+    const lv = l.stamps[inst] || 0; if (lv >= 3 || l.completedDev === st.round) return false;
+    if (l.study && l.study.inst === inst) return true;
+    l.study = { inst, target: lv + 1, progress: 0, slot: slot.id };
+    log(st, `${lordName(st, l)} enrolls at the ${inst} toward ${['Initiate', 'Practitioner', 'Exemplar'][lv]}.`, 'edu', l.owner);
+    return true;
+  }
+  function advanceEducation(st, p) {
+    for (const l of livingLords(st, p)) {
+      if (!l.study) continue;
+      const slot = slotOf(st, l);
+      if (!slot || slot.id !== l.study.slot) { l.study = null; continue; }
+      l.study.progress++;
+      const need = st.rules.eduIntervals[l.study.target - 1];
+      if (l.study.progress >= need) {
+        l.stamps[l.study.inst] = l.study.target; l.completedDev = st.round;
+        const lvName = ['Initiate', 'Practitioner', 'Exemplar'][l.study.target - 1];
+        log(st, `🎓 ${lordName(st, l)} earns ${lvName} at the ${l.study.inst}.`, 'edu', l.owner);
+        pstat(p, 'stamps'); stat(st, 'stamps');
+        l.study = null;
+      }
+    }
+  }
+
+  function startConjure(st, p, archId) {
+    if (!p.templates.includes(archId)) return false;
+    if (livingLords(st, p).length + p.conjuring.length >= capacity(st, p)) return false;
+    const a = archById(archId);
+    p.conjuring.push({ arch: archId, remaining: a.conjure, started: st.round });
+    log(st, `${p.name} begins conjuring ${a.name} (${a.conjure} round${a.conjure > 1 ? 's' : ''}).`, 'conjure', p.idx);
+    return true;
+  }
+  function advanceConjuration(st, p) {
+    for (const c of p.conjuring.slice()) {
+      if (c.remaining > 0) c.remaining--;
+      if (c.remaining > 0) continue;
+      const site = spawnSite(st, p, c.arch);
+      if (!site) { log(st, `${p.name}'s ${archById(c.arch).name} waits for a legal placement.`, 'conjure', p.idx); continue; }
+      p.conjuring.splice(p.conjuring.indexOf(c), 1);
+      const l = makeLord(st, p, c.arch, site.L, site.x, site.y);
+      pstat(p, 'conjured'); stat(st, 'conjured');
+      log(st, `✨ ${p.name} manifests ${lordName(st, l)} at ${coordCode(lordMacro(l))}.`, 'conjure', p.idx);
+    }
+  }
+  function spawnSite(st, p, archId) {
+    const a = archById(archId); const L = a.Z > 0 ? 0 : a.Z < 0 ? 2 : 1;
+    const mx = (a.X + 1) * 9, my = (1 - a.Y) * 9; const pass = passFor(st, archId, false)[L];
+    const own = st.settlements.filter(s => s.owner === p.idx && s.L === L && s.x >= mx - 1 && s.x <= mx + 8 && s.y >= my - 1 && s.y <= my + 8);
+    for (const s of own) if (pass[anchorIdx(s.x, s.y)] && !lordAt(st, L, s.x, s.y)) return { L, x: s.x, y: s.y };
+    let best = null;
+    for (let y = my; y <= my + 7; y++) for (let x = mx; x <= mx + 7; x++) {
+      if (!pass[anchorIdx(x, y)] || lordAt(st, L, x, y)) continue;
+      const d = own.length ? Math.min(...own.map(s => Math.abs(s.x - x) + Math.abs(s.y - y))) : Math.abs(x - mx - 4) + Math.abs(y - my - 4);
+      if (!best || d < best.d) best = { L, x, y, d };
+    }
+    return best;
+  }
+
+  function citadelEligible(st, l) {
+    if (sitFlag(st, 'citadelClosed')) return false;
+    return l.L === 1 && MARKET.some(m => m.x === l.x && m.y === l.y) && l.marketSince != null && l.marketSince < st.round;
+  }
+  function citadelExchange(st, l, from, to) {
+    const p = st.players[l.owner]; const rate = st.rules.citadelRate;
+    if (!citadelEligible(st, l) || p.treasury[from] < rate || from === to) return false;
+    p.treasury[from] -= rate; p.treasury[to] += 1;
+    pstat(p, 'citadelExchanges'); stat(st, 'citadelExchanges');
+    log(st, `🏛 ${p.name} exchanges ${rate} ${from} → 1 ${to} at the Citadel.`, 'econ', p.idx);
+    return true;
+  }
+
+  function canInstall(st, p, s) {
+    if (s.owner !== p.idx || s.kind === 'ghost') return false;
+    if (s.chartered) return true;
+    const l = st.lords.find(x => x.id === s.sponsor && x.alive);
+    return !!(l && l.L === s.L && overlaps(l.x, l.y, s.x, s.y));
+  }
+  function installFoundation(st, p, s, res, free) {
+    if (!canInstall(st, p, s)) return false;
+    const cost = free ? 0 : st.rules.foundationCost;
+    if (p.treasury[res] < cost) return false;
+    const cell = ringCells(s.x, s.y).find(([cx, cy]) => foundationCellOk(st, s.L, cx, cy, s));
+    if (!cell) { pstat(p, 'ringFull'); return false; }
+    p.treasury[res] -= cost;
+    s.foundations.push({ res, L: s.L, x: cell[0], y: cell[1] });
+    pstat(p, 'foundations'); stat(st, 'foundations');
+    log(st, `🧱 ${p.name} installs a ${res} foundation${s.name ? ' at ' + s.name : ''} (${settlementTypes(s).size} types).`, 'build', p.idx);
+    checkCity(st, p, s);
+    return true;
+  }
+  function charterEligible(st, s) {
+    const t = settlementTypes(s); return !s.chartered && s.kind === 'village' && t.size >= st.rules.charterTypes && t.has('Governance');
+  }
+  function petitionCharter(st, p, s, name) {
+    if (!charterEligible(st, s) || s.owner !== p.idx) return false;
+    if (sitFlag(st, 'noCharter')) { log(st, `${p.name}'s charter petition is suspended by a Situation.`, 'build', p.idx); return false; }
+    s.chartered = true; s.kind = 'town'; s.name = name;
+    const l = st.lords.find(x => x.id === s.sponsor); if (l) l.sponsorOf = null; s.sponsor = null;
+    pstat(p, 'charters'); stat(st, 'charters');
+    if (p.firstCharter == null) p.firstCharter = st.round;
+    log(st, `📜 ${p.name} is granted a Municipal Charter: the Town of ${name}. Lord capacity now ${capacity(st, p)}.`, 'build', p.idx);
+    checkCity(st, p, s);
+    return true;
+  }
+  function checkCity(st, p, s) {
+    if (!s.chartered || s.cityAwarded || settlementTypes(s).size < 8) return;
+    s.kind = 'city'; s.cityAwarded = true; p.vp++; pstat(p, 'cities'); stat(st, 'cities');
+    if (p.firstCity == null) p.firstCity = st.round;
+    let card = '';
+    if (st.archDeck.length) { const id = st.archDeck.shift(); p.templates.push(id); card = ` and draws ${archById(id).name}`; } else card = ' (Archetype pile empty — no card)';
+    log(st, `🏙 ${s.name} becomes a CITY! ${p.name} earns a Victory Point (${p.vp})${card}.`, 'city', p.idx);
+    if (p.vp >= st.rules.vpTarget && !st.over) { st.over = true; st.winner = p.idx; log(st, `🏆 ${p.name} reaches ${p.vp} Victory Points and wins in round ${st.round}.`, 'end', p.idx); }
+  }
+
+  function bridgeCostFor(st, p, nearLords) {
+    const c = Object.assign({}, st.rules.bridgeCost); const used = [];
+    for (const l of nearLords) {
+      if (canUse(l, 10, 'Laboratory')) { const v = Math.min(c.Materials, abilityVal(l, 'Laboratory')); c.Materials -= v; used.push([l, 'Laboratory', `saves ${v} Materials`]); break; }
+    }
+    for (const l of nearLords) {
+      if (canUse(l, 3, 'Laboratory')) { const v = Math.min(c.Technology, abilityVal(l, 'Laboratory')); c.Technology -= v; used.push([l, 'Laboratory', `saves ${v} Technology`]); break; }
+    }
+    return { cost: c, used };
+  }
+  function buildBridge(st, p, lord, x, y) {
+    const L = lord.L;
+    if (!(adjacentFp(lord, { L, x, y }) || overlaps(lord.x, lord.y, x, y))) return false;
+    let water = 0;
+    for (const [cx, cy] of footprintCells(x, y)) {
+      const i = cellIdx(cx, cy), t = st.board.terrain[L][i];
+      if (st.board.block[L][i] || t === T_MOUNTAIN || st.board.bridge[L][i]) return false;
+      if (t === T_RIVER || t === T_LAKE) water++;
+    }
+    if (!water) return false;
+    const near = st.lords.filter(o => o.alive && o.owner === p.idx && (o.id === lord.id || adjacentFp(o, { L, x, y }) || overlaps(o.x, o.y, x, y)));
+    const { cost, used } = bridgeCostFor(st, p, near);
+    if (!canPay(p, cost)) return false;
+    pay(p, cost);
+    for (const [l, inst, note] of used) markUse(st, l, inst, note);
+    for (const [cx, cy] of footprintCells(x, y)) st.board.bridge[L][cellIdx(cx, cy)] = 1;
+    st.passCache = {};
+    st.board.bridges = st.board.bridges || []; st.board.bridges.push({ L, x, y, owner: p.idx });
+    pstat(p, 'bridges'); stat(st, 'bridges');
+    log(st, `🌉 ${p.name} builds a bridge (${fmtRes(cost)}).`, 'build', p.idx);
+    return true;
+  }
+
+  // Phase 4
+  function movement(st) {
+    for (const p of order(st)) {
+      const roll = d6(st);
+      log(st, `${p.name} rolls ${roll} for movement.`, 'move', p.idx);
+      CC.AI.movement(st, p, roll);
+    }
+    for (const l of st.lords) { l.moveDebuff = 0; l.extraMove = 0; }
+  }
+
+  function baseMovement(st, l, roll) {
+    const p = st.players[l.owner]; let mp = roll; const notes = [];
+    const friends = friendsAdjacent(st, l);
+    if (canUse(l, 5, 'Stadium') && !friends.length) { const v = abilityVal(l, 'Stadium'); mp += v; markUse(st, l, 'Stadium'); notes.push(`Independent Will +${v}`); }
+    if (canUse(l, 23, 'Stadium') && onOwnSettlement(st, l)) { const v = abilityVal(l, 'Stadium'); mp += v; markUse(st, l, 'Stadium'); notes.push(`Strength in the Present +${v}`); }
+    if (guardianReady(st, p)) {
+      const g = p.guardian;
+      const nearBridge = (st.board.bridges || []).some(b => b.L === l.L && (adjacentFp(l, b) || overlaps(l.x, l.y, b.x, b.y)));
+      if (g === 10 && nearBridge) { mp += 2; useGuardian(st, p, '+2 movement'); }
+      else if (g === 12) { mp += 2; useGuardian(st, p, '+2 movement'); }
+      else if (g === 16 && inNative(l)) { mp += 1; useGuardian(st, p, '+1 movement'); }
+      else if (g === 20 && !inNative(l)) { mp += 1; useGuardian(st, p, '+1 movement'); }
+    }
+    if (l.extraMove) { mp += l.extraMove; notes.push(`+${l.extraMove}`); }
+    let neg = sitMod(st, 'movement') - l.moveDebuff;
+    if (neg < 0 && guardianReady(st, p) && p.guardian === 23) { const c = Math.min(2, -sitMod(st, 'movement')); if (c > 0) { neg += c; useGuardian(st, p, `cancels ${c} negative movement`); } }
+    mp = Math.max(0, mp + Math.min(0, neg));
+    return { mp, notes };
+  }
+
+  // Dijkstra over 2x2 anchors on three levels. Returns dist and prev arrays.
+  function paths(st, l, virt) {
+    const pass = passFor(st, l.arch, virt);
+    const total = 3 * NA * NA;
+    const dist = new Int32Array(total).fill(1e9); const prev = new Int32Array(total).fill(-1);
+    const start = nodeId(l.L, l.x, l.y); dist[start] = 0;
+    const buckets = [[start]]; let cur = 0;
+    const desert = st.board.desert;
+    while (cur < buckets.length) {
+      const bucket = buckets[cur];
+      if (!bucket || !bucket.length) { cur++; continue; }
+      const id = bucket.pop(); if (dist[id] !== cur) continue;
+      const L = nodeL(id), x = nodeX(id), y = nodeY(id);
+      const tryN = (l2, nx, ny, base) => {
+        if (l2 < 0 || l2 > 2 || nx < 0 || ny < 0 || nx >= NA || ny >= NA) return;
+        const a = anchorIdx(nx, ny), pv = pass[l2][a]; if (!pv) return;
+        const c = (base || desert[l2][a]) + (pv === 2 ? 8 : 0);
+        const n = nodeId(l2, nx, ny), nd = cur + c;
+        if (nd < dist[n]) { dist[n] = nd; prev[n] = id; (buckets[nd] = buckets[nd] || []).push(n); }
+      };
+      tryN(L, x + 1, y); tryN(L, x - 1, y); tryN(L, x, y + 1); tryN(L, x, y - 1);
+      if (x === TRANSIT.x && y === TRANSIT.y) { tryN(L - 1, x, y, 1); tryN(L + 1, x, y, 1); }
+    }
+    return { dist, prev, pass };
+  }
+  function pathTo(pr, target) { const out = []; let n = target; while (n !== -1) { out.push(n); n = pr.prev[n]; } return out.reverse(); }
+
+  // Move along a path with movement points; never ends overlapping another Lord.
+  function moveAlong(st, l, path, mp) {
+    const pass = passFor(st, l.arch, false); const desert = st.board.desert;
+    let spent = 0, i = 0; const trail = [nodeId(l.L, l.x, l.y)];
+    while (i + 1 < path.length) {
+      const n = path[i + 1]; const L = nodeL(n), x = nodeX(n), y = nodeY(n);
+      if (!pass[L][anchorIdx(x, y)]) break; // needs a bridge not yet built
+      const c = (L !== nodeL(path[i])) ? 1 : desert[L][anchorIdx(x, y)];
+      if (spent + c > mp) break;
+      spent += c; i++; trail.push(n);
+    }
+    // back off from occupied end points
+    while (trail.length > 1) { const n = trail[trail.length - 1]; if (!lordAt(st, nodeL(n), nodeX(n), nodeY(n), l.id)) break; trail.pop(); }
+    const end = trail[trail.length - 1];
+    const moved = trail.length > 1;
+    if (moved) {
+      const fromSlot = slotOf(st, l);
+      if (l.study) { log(st, `${lordName(st, l)} leaves the ${l.study.inst} and abandons unfinished study.`, 'edu', l.owner); l.study = null; }
+      l.L = nodeL(end); l.x = nodeX(end); l.y = nodeY(end);
+      l.marketSince = (l.L === 1 && MARKET.some(m => m.x === l.x && m.y === l.y)) ? st.round : null;
+      pstat(st.players[l.owner], 'steps', trail.length - 1);
+    }
+    return { moved, spent, end };
+  }
+
+  // Phase 5
+  function negotiation(st) { CC.AI.negotiate(st); }
+
+  // Phase 6
+  function declaration(st) {
+    for (const p of order(st)) CC.AI.declare(st, p);
+    const counts = {};
+    for (const l of st.lords) if (l.alive && l.decl) counts[l.decl.type] = (counts[l.decl.type] || 0) + 1;
+    log(st, `Declarations committed face down (${Object.entries(counts).map(([k, v]) => `${v} ${k}`).join(', ') || 'none'}).`, 'decl');
+  }
+  function afterDeclaration(st) {
+    for (const s of st.activeSits) s.remaining--;
+    const expired = st.activeSits.filter(s => s.remaining <= 0);
+    st.activeSits = st.activeSits.filter(s => s.remaining > 0);
+    for (const s of expired) st.sitDiscard.push(s.card);
+    st.stone = (st.stone + 1) % st.players.length;
+    log(st, `Circumstance Stone passes to ${st.players[st.stone].name}.`, 'phase');
+    if (st.round >= st.rules.maxRounds && !st.over) { st.over = true; st.capped = true; log(st, `Round cap (${st.rules.maxRounds}) reached without a winner.`, 'end'); }
+  }
+
+  // ---------------------------------------------------------------- summary for batch stats
+  function summary(st) {
+    return {
+      seed: st.seed, rounds: st.round, winner: st.winner, capped: !!st.capped,
+      players: st.players.map(p => ({
+        name: p.name, personality: p.personality, startArch: p.startArch, startClass: archById(p.startArch).cls, startInst: p.startInst,
+        vp: p.vp, firstCharter: p.firstCharter, firstCity: p.firstCity,
+        towns: st.settlements.filter(s => s.owner === p.idx && s.chartered).length,
+        lords: livingLords(st, p).length, stats: Object.assign({}, p.stats), seat: p.idx, first: p.idx === st.firstCestor,
+        pos: (p.idx - st.firstCestor + st.players.length) % st.players.length,
+      })),
+      stats: Object.assign({}, st.stats), abilityUse: Object.assign({}, st.abilityUse),
+    };
+  }
+
+  Object.assign(CC, {
+    N, NA, LEVELS, RES, INSTS, INST_BY_NAME, INST_OF_RES, RES_COLOR, PHASES, PHASE_LABEL, PLAYER_COLORS, DEFAULT_RULES,
+    T_PLAIN, T_DESERT, T_MOUNTAIN, T_RIVER, T_LAKE, TRANSIT, CITADEL, MARKET, NEUTRAL,
+    archById, makeRng, shuffle, macroOf, coordCode, lawZero, footprintCells, overlaps, adjacentFp, ringCells, anchorIdx, cellIdx, nodeId, nodeL, nodeX, nodeY,
+    newGame, stepPhase, stepRound, runToEnd, summary, log, stat, pstat,
+    passFor, paths, pathTo, moveAlong, baseMovement, lordAt, settlementAtCore, foundationAt, settlementTypes, capacity, livingLords,
+    canClaimSite, ringQuality, foundationCellOk, enroll, startConjure, citadelEligible, citadelExchange, canInstall, installFoundation,
+    charterEligible, petitionCharter, buildBridge, bridgeCostFor, ordinaryMod, abilityVal, abilityLevel, canUse, markUse, friendsAdjacent,
+    lordName, lordMacro, slotOf, order, fmtRes, declText, emptyTreasury, sitFlag, sitMod, inNative, onOwnSettlement, killLord, applyDamage,
+  });
+})();
