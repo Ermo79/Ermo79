@@ -46,23 +46,25 @@
   const SPELL = { Potential: 1, Essence: 1 };
 
   // How many tokens of each resource the Cestor intends to install soon.
+  // Playtest 006: each intended foundation reserves the active construction price (rules.foundationCost) of its type;
+  // at the Rulebook price of 1 this is exactly the original one-token reservation.
   function wants(st, p) {
-    const w = CC.emptyTreasury();
+    const w = CC.emptyTreasury(), c = Math.max(1, st.rules.foundationCost || 1);
     const sets = ownSettlements(st, p).filter(s => s.kind !== 'city');
     for (const s of sets) {
       if (ringRoom(st, s) === 0) continue;
       const miss = missing(s);
-      if (s.chartered) { miss.forEach(r => w[r]++); continue; }
+      if (s.chartered) { miss.forEach(r => w[r] += c); continue; }
       const have = CC.settlementTypes(s).size;
       const need = Math.max(0, st.rules.charterTypes - have);
       const list = [];
       if (miss.includes('Governance')) list.push('Governance');
       const rest = miss.filter(r => r !== 'Governance').sort((a, b) => p.treasury[b] - p.treasury[a]);
       while (list.length < Math.max(need, list.length ? 1 : 0) || (list.length < need)) { const r = rest.shift(); if (!r) break; list.push(r); }
-      list.forEach(r => w[r]++);
+      list.forEach(r => w[r] += c);
     }
-    // a Cestor planning to expand keeps one Governance for the next village
-    if (sets.every(s => s.chartered) && sets.length) w.Governance++;
+    // a Cestor planning to expand keeps one Governance foundation's price for the next village
+    if (sets.every(s => s.chartered) && sets.length) w.Governance += c;
     return w;
   }
   function surplus(st, p, w) { const s = {}; for (const r of CC.RES) s[r] = p.treasury[r] - (w || wants(st, p))[r]; return s; }

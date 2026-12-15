@@ -18,7 +18,7 @@
     ['startMat', 'Starting Materials', 'Chapter 5: 2', 0, 10],
     ['startGov', 'Starting Governance', 'Chapter 5: 1', 0, 10],
     ['starterChoices', 'Starting Archetype cards drawn', 'Chapter 5: draw 2, keep 1', 1, 4],
-    ['foundationCost', 'Tokens per foundation', 'Chapter 10: 1 matching token', 0, 6],
+    ['foundationCost', 'Tokens per foundation', 'Chapter 10: 1 matching token (Rulebook). AI Playtest 006 tested 2 and 3 identical tokens of the foundation’s type; free foundations stay free.', 0, 6],
     ['charterTypes', 'Distinct types for a Charter', 'Chapter 10: 4 incl. Governance', 2, 8],
     ['citadelRate', 'Citadel exchange rate (n : 1)', 'Chapter 9: 3 : 1', 1, 8],
     ['bridgeMat', 'Bridge: Materials', 'Chapter 7: 4', 0, 10],

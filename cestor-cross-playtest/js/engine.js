@@ -39,6 +39,9 @@
     starterChoices: 2,              // draw 2, keep 1
     bridgeCost: { Materials: 4, Technology: 2 },
     citadelRate: 3,
+    // Rulebook Chapter 10: 1 matching token per foundation. AI Playtest 006 (Foundation Construction Cost) runs 2 and 3:
+    // the price of every ordinary paid foundation in identical tokens of its own type. Free foundations (starting foundation,
+    // ability and Situation placements) stay free; municipal production, bridges and the Citadel rate are unchanged.
     foundationCost: 1,
     charterTypes: 4,
     // EXPERIMENTAL (AI Playtest 002), off by default: minimum ordinary production of an Initiate Stamp.
@@ -76,7 +79,7 @@
   function shuffle(arr, rand) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
   // separate dice streams once play starts (movement, combat, situations); setup and AI choices use st.rand
   const d6 = (st, k) => 1 + Math.floor(((k && st.rng && st.rng[k]) || st.rand)() * 6);
-  const SIM_VERSION = 'playtest-lab 2026-12-15 / experiment-005';
+  const SIM_VERSION = 'playtest-lab 2026-12-15 / experiment-006';
   const cellIdx = (x, y) => y * N + x;
   const anchorIdx = (x, y) => y * NA + x;
   const nodeId = (L, x, y) => L * NA * NA + y * NA + x;
@@ -675,6 +678,7 @@
   function removeSettlement(st, s, gnomeLand) {
     if (!s) return;
     st.settlements = st.settlements.filter(x => x !== s);
+    s.removedAt = st.round; (st.removedSettlements = st.removedSettlements || []).push(s);
     const l = st.lords.find(x => x.sponsorOf === s.id); if (l) l.sponsorOf = null;
     const who = s.owner != null ? st.players[s.owner].name : s.formerOwner != null ? `${st.players[s.formerOwner].name}'s former` : 'a';
     log(st, `  ${who} ${s.kind === 'ghost' ? 'Ghost Village' : 'village'} is removed with ${s.foundations.length} foundations.`, 'situation', s.owner != null ? s.owner : s.formerOwner);
@@ -694,6 +698,7 @@
       let i = s.foundations.findIndex(f => counts[f.res] > 1); if (i < 0) i = s.foundations.length - 1;
       lost.push(s.foundations.splice(i, 1)[0].res);
     }
+    s.lostTypes = s.lostTypes || {}; for (const r of lost) s.lostTypes[r] = (s.lostTypes[r] || 0) + 1;
     if (s.owner != null) pstat(st.players[s.owner], 'foundationsLost', lost.length);
     stat(st, 'foundationsDestroyed', lost.length);
     log(st, `  ${s.name || (s.owner != null ? st.players[s.owner].name + '’s village' : 'A Ghost Village')} loses ${lost.length ? fmtList(lost) + ' foundation' + (lost.length > 1 ? 's' : '') : 'nothing'}.`, 'situation', s.owner);
@@ -720,6 +725,7 @@
       for (const f of s.foundations) (cellTouchesWater(st, f.L, f.x, f.y) ? lost : keep).push(f);
       if (!lost.length) continue;
       s.foundations = keep;
+      s.lostTypes = s.lostTypes || {}; for (const f of lost) s.lostTypes[f.res] = (s.lostTypes[f.res] || 0) + 1;
       const who = s.owner != null ? s.owner : 'ghost';
       per[who] = (per[who] || 0) + lost.length;
       if (s.owner != null) pstat(st.players[s.owner], 'foundationsLost', lost.length);
@@ -937,6 +943,7 @@
     // 3d Citadel
     for (const p of ords) CC.AI.devCitadel(st, p);
     for (const p of ords) observeFourth(st, p);
+    for (const p of ords) observeReady(st, p);
     // 3e construction & chartering
     for (const p of ords) { CC.AI.devBuild(st, p); if (st.over) return; }
     for (const p of ords) observeDevelopment(st, p);
@@ -946,8 +953,18 @@
   function observeFourth(st, p) {
     if (p.fourthType != null || p.firstCharter != null && p.firstCharter < st.round) return;
     if (st.settlements.some(s => s.owner === p.idx && s.kind === 'village' && !s.chartered && (() => {
-      const t = new Set([...settlementTypes(s), ...RES.filter(r => p.treasury[r] >= st.rules.foundationCost)]);
+      const t = new Set([...settlementTypes(s), ...RES.filter(r => p.treasury[r] >= 1)]);
       return t.size >= st.rules.charterTypes && t.has('Governance'); })())) p.fourthType = st.round;
+  }
+  // Playtest 006: quantity-aware Charter readiness, observed BEFORE construction so an immediate Charter is not missed:
+  // installed types plus missing types whose full construction price is held reach the Charter requirement, Governance
+  // included, with ring room for the missing foundations
+  function observeReady(st, p) {
+    if (p.charterReady != null) return;
+    if (st.settlements.some(s => s.owner === p.idx && s.kind === 'village' && !s.chartered && (() => {
+      const t = new Set([...settlementTypes(s), ...RES.filter(r => p.treasury[r] >= st.rules.foundationCost)]);
+      return t.size >= st.rules.charterTypes && t.has('Governance') && ringRoom(st, s) >= Math.max(0, st.rules.charterTypes - settlementTypes(s).size);
+    })())) p.charterReady = st.round;
   }
   // measurements only (no random draws, no state changes that affect play)
   function observeDevelopment(st, p) {
@@ -960,6 +977,15 @@
     const blocked = st.settlements.some(s => s.owner === p.idx && s.kind !== 'city' && canInstall(st, p, s) && ringRoom(st, s) > 0 &&
       RES.some(r => !settlementTypes(s).has(r)) && RES.filter(r => !settlementTypes(s).has(r)).every(r => p.treasury[r] < st.rules.foundationCost));
     if (blocked) pstat(p, 'shortageRounds');
+    // Playtest 006: construction blocked by quantity, settlement stages and treasury
+    const buildable = st.settlements.filter(s => s.owner === p.idx && s.kind !== 'city' && s.kind !== 'ghost' && canInstall(st, p, s) && ringRoom(st, s) > 0);
+    let partial = 0, any = false;
+    for (const s of buildable) for (const r of RES) if (!settlementTypes(s).has(r)) { if (p.treasury[r] >= st.rules.foundationCost) any = true; else if (p.treasury[r] > 0) partial++; }
+    const total = RES.reduce((t, r) => t + p.treasury[r], 0);
+    if (partial) { pstat(p, 'partialHoldRounds'); pstat(p, 'partialHoldPairs', partial); }
+    if (buildable.length && !any && total >= st.rules.foundationCost) pstat(p, 'mismatchRounds');
+    pstat(p, 'treasSum', total);
+    for (const s of st.settlements) if (s.owner === p.idx) pstat(p, 'stage_' + (s.kind === 'city' ? 'city' : s.chartered ? 'town' : s.kind === 'village' ? 'village' : 'other'));
     // charter readiness: a village whose installed types plus treasury types reach the Charter requirement, Governance included
     if (p.charterReady == null && st.settlements.some(s => s.owner === p.idx && s.kind === 'village' && !s.chartered && (() => {
       const t = new Set([...settlementTypes(s), ...RES.filter(r => p.treasury[r] >= st.rules.foundationCost)]);
@@ -1012,7 +1038,7 @@
       for (const [l, inst, note, v] of c.uses) if (!banned.has(inst === 'Weavery' ? 'Materials' : 'Potential')) { markUse(st, l, inst, note); pstat(p, 'abilityProd_' + (inst === 'Weavery' ? 'Materials' : 'Potential'), v || 0); }
       for (const r of RES) { const dr = c.amt[r] - c.base[r]; if (dr > 0) pstat(p, 'sitProdGain_' + r, dr); else if (dr < 0) pstat(p, 'sitProdLoss_' + r, -dr); }
       // Playtest 004: matrix (base) production by source type and Lord level; municipal production by resource
-      if (c.chartered) for (const r of RES) { if (c.amt[r]) pstat(p, 'muni_' + r, c.amt[r]); }
+      if (c.chartered) for (const r of RES) { if (c.amt[r]) { pstat(p, 'muni_' + r, c.amt[r]); pstat(p, p.firstCity == null ? 'muniPreCity' : 'muniPostCity', c.amt[r]); } }
       else if (c.lord) { const a = archById(c.lord.arch); for (const r of settlementTypes(c.s)) { const inst = INST_OF_RES[r], lv = c.lord.stamps[inst];
         if (lv) { const v = lordProd(st, a, inst, lv); pstat(p, 'base_L' + lv + '_' + r, v); pstat(p, 'baseRounds_L' + lv + '_' + r); if (st.round <= 10) pstat(p, 'baseR10_L' + lv + '_' + r, v); if (st.round <= 5) pstat(p, 'baseR5_L' + lv + '_' + r, v); } } }
     }
@@ -1080,6 +1106,7 @@
         const lvName = ['Initiate', 'Practitioner', 'Exemplar'][l.study.target - 1];
         log(st, `🎓 ${lordName(st, l)} earns ${lvName} at the ${l.study.inst}.`, 'edu', l.owner);
         pstat(p, 'stamps'); stat(st, 'stamps'); pstat(p, 'stampL' + l.study.target); stat(st, 'stampL' + l.study.target);
+        if (p.firstCharter != null) pstat(p, 'stampPostCharter_L' + l.study.target);
         if (l.study.target > 1 && p.firstCharter == null) pstat(p, 'eduPreCharter');
         pstat(p, 'stampL' + l.study.target + '_' + l.study.inst);
         if (l.study.target === 2 && p.firstL2 == null) p.firstL2 = st.round;
@@ -1105,7 +1132,7 @@
       if (!site) { log(st, `${p.name}'s ${archById(c.arch).name} waits for a legal placement.`, 'conjure', p.idx); continue; }
       p.conjuring.splice(p.conjuring.indexOf(c), 1);
       const l = makeLord(st, p, c.arch, site.L, site.x, site.y);
-      pstat(p, 'conjured'); stat(st, 'conjured');
+      pstat(p, 'conjured'); stat(st, 'conjured'); if (p.firstCharter != null) pstat(p, 'conjuredPostCharter');
       log(st, `✨ ${p.name} manifests ${lordName(st, l)} at ${coordCode(lordMacro(l))}.`, 'conjure', p.idx);
     }
   }
@@ -1188,6 +1215,14 @@
     const cell = ringCells(s.x, s.y).find(([cx, cy]) => foundationCellOk(st, s.L, cx, cy, s));
     if (!cell) { pstat(p, 'ringFull'); return false; }
     p.treasury[res] -= cost;
+    // Playtest 006 measurements (no effect on play): paid vs free, spending by type and stage, rebuilding, per-round activity
+    const stage = p.firstCharter == null ? 'Pre' : p.firstCity == null ? 'Mid' : 'Post';
+    if (!free) { pstat(p, 'paidFound'); pstat(p, 'buildSpend', cost); pstat(p, 'buildSpend_' + res, cost); pstat(p, 'buildSpend' + stage, cost); pstat(p, 'paidFound' + stage);
+      pstat(p, 'paidFound_' + (s.chartered ? 'town' : 'village')); }
+    else { pstat(p, free === 'situation' ? 'freeFoundSit' : 'freeFoundAbility'); pstat(p, free === 'situation' ? 'freeFoundSitValue' : 'freeFoundAbilityValue', st.rules.foundationCost); }
+    pstat(p, 'found' + stage);
+    if (s.lostTypes && s.lostTypes[res] > 0) { s.lostTypes[res]--; pstat(p, 'rebuilt'); if (!free) pstat(p, 'rebuildSpend', cost); }
+    st.foundByRound = st.foundByRound || {}; st.foundByRound[st.round] = (st.foundByRound[st.round] || 0) + 1;
     s.foundations.push({ res, L: s.L, x: cell[0], y: cell[1] });
     pstat(p, 'foundations'); stat(st, 'foundations'); pstat(p, 'found_' + res); if (free === 'situation') pstat(p, 'sitFoundations');
     log(st, `🧱 ${p.name} installs ${/^[AEIOU]/.test(res) ? 'an' : 'a'} ${res} foundation${s.name ? ' at ' + s.name : ''} (${settlementTypes(s).size} types).`, 'build', p.idx);
@@ -1202,7 +1237,8 @@
     s.chartered = true; s.kind = 'town'; s.name = name;
     const l = st.lords.find(x => x.id === s.sponsor); if (l) l.sponsorOf = null; s.sponsor = null;
     pstat(p, 'charters'); stat(st, 'charters');
-    if (p.firstCharter == null) p.firstCharter = st.round;
+    if (p.firstCharter == null) { p.firstCharter = st.round; p.treasAtCharter = RES.reduce((t, r) => t + p.treasury[r], 0); }
+    s.charteredAt = st.round;
     log(st, `📜 ${p.name} is granted a Municipal Charter: the Town of ${name}. Lord capacity now ${capacity(st, p)}.`, 'build', p.idx);
     checkCity(st, p, s);
     return true;
@@ -1210,7 +1246,8 @@
   function checkCity(st, p, s) {
     if (!s.chartered || s.cityAwarded || settlementTypes(s).size < 8) return;
     s.kind = 'city'; s.cityAwarded = true; p.vp++; pstat(p, 'cities'); stat(st, 'cities');
-    if (p.firstCity == null) p.firstCity = st.round;
+    if (p.firstCity == null) { p.firstCity = st.round; p.treasAtCity = RES.reduce((t, r) => t + p.treasury[r], 0); }
+    s.cityAt = st.round; (p.cityRounds = p.cityRounds || []).push(st.round);
     let card = '';
     if (st.archDeck.length) { const id = st.archDeck.shift(); p.templates.push(id); card = ` and draws ${archById(id).name}`; } else card = ' (Archetype pile empty — no card)';
     log(st, `🏙 ${s.name} becomes a CITY! ${p.name} earns a Victory Point (${p.vp})${card}.`, 'city', p.idx);
@@ -1386,9 +1423,13 @@
         citDist0: p.citDist0, firstExchange: p.firstExchange == null ? null : p.firstExchange, firstRemote: p.firstRemote == null ? null : p.firstRemote,
         native: archById(p.startArch).custodians[2],
         fourthType: p.fourthType == null ? null : p.fourthType, firstL2: p.firstL2 == null ? null : p.firstL2, firstL3: p.firstL3 == null ? null : p.firstL3,
+        cityRounds: (p.cityRounds || []).slice(), treasAtCharter: p.treasAtCharter == null ? null : p.treasAtCharter, treasAtCity: p.treasAtCity == null ? null : p.treasAtCity,
         starterFate: (() => { const v = st.settlements.find(x => x.starter && (x.owner === p.idx || x.formerOwner === p.idx)); return !v ? 'removed' : v.kind === 'ghost' ? 'ghost' : v.chartered ? 'chartered' : 'village'; })(),
       })),
       simVersion: SIM_VERSION, rules: st.rules, setupSignature: st.setupSignature,
+      foundByRound: Object.assign({}, st.foundByRound || {}),
+      settlementsLog: [...st.settlements, ...(st.removedSettlements || [])].map(s => ({ owner: s.owner != null ? s.owner : s.formerOwner, starter: !!s.starter, founded: s.founded,
+        charteredAt: s.charteredAt == null ? null : s.charteredAt, cityAt: s.cityAt == null ? null : s.cityAt, kind: s.kind, n: s.foundations.length, removedAt: s.removedAt == null ? null : s.removedAt })),
       held: (() => { const h = new Set(); for (const l of st.lords) { const a = archById(l.arch); for (const [inst, lv] of Object.entries(l.stamps)) if (lv && a.wedges[inst]) h.add(a.name + ' — ' + a.wedges[inst].ability); }
         for (const p of st.players) for (const g of [p.guardian, ...p.ancestral]) if (g != null) h.add('Guardian · ' + archById(g).guardianName); return [...h]; })(),
       stats: Object.assign({}, st.stats), abilityUse: Object.assign({}, st.abilityUse), unaffordable: Object.assign({}, st.unaffordable || {}), sitStats: JSON.parse(JSON.stringify(st.sitStats || {})),
