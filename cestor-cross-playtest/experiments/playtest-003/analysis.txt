@@ -1,0 +1,1145 @@
+== DATA INTEGRITY ==
+Check                                                                                                     |                                  Control |                             Experimental
+----------------------------------------------------------------------------------------------------------|------------------------------------------|-----------------------------------------
+Games run                                                                                                 |                                      400 |                                      400
+Engine errors                                                                                             |                                        0 |                                        0
+Simulator version                                                                                         | playtest-lab 2026-12-15 / experiment-003 | playtest-lab 2026-12-15 / experiment-003
+remoteCitadel (Early Remote Citadel Access)                                                               |                                        0 |                                        1
+initiateOrdinaryMin (Playtest 002 modification)                                                           |                                        0 |                                        0
+Paired games with identical setup signature                                                               |                               400 of 400 |                                         
+Control games identical to Playtest 002 control (winner, length, every Cestor VP/charter/City/production) |                               400 of 400 |                                         
+
+== A. STARTING ARCHETYPE BALANCE ==
+-- Win rate by Archetype class (fair share 25%) --
+Category | Starting Cestors (each condition) | Control win % | Experimental win % | Difference (pp) | 95% CI of difference | Beyond sampling noise?
+---------|-----------------------------------|---------------|--------------------|-----------------|----------------------|-----------------------
+Face     |                               369 |          43.9 |               32.0 |           -11.9 |        [-16.9, -7.1] |                    yes
+Edge     |                               718 |          21.6 |               21.7 |            +0.1 |         [-2.3, +2.6] |                     no
+Corner   |                               513 |          16.2 |               24.6 |            +8.4 |        [+4.9, +11.7] |                    yes
+
+-- Win-rate gaps between classes (pp) --
+Gap           | Control | Experimental | Difference | 95% CI of difference | Beyond sampling noise?
+--------------|---------|--------------|------------|----------------------|-----------------------
+Face − Corner |    27.7 |          7.4 |      -20.3 |       [-27.5, -13.3] |                    yes
+Face − Edge   |    22.3 |         10.3 |      -12.1 |        [-18.8, -5.5] |                    yes
+Edge − Corner |     5.4 |         -2.8 |       -8.2 |        [-13.1, -3.2] |                    yes
+
+-- Win rate by native cosmological level --
+Category | Starting Cestors (each condition) | Control win % | Experimental win % | Difference (pp) | 95% CI of difference | Beyond sampling noise?
+---------|-----------------------------------|---------------|--------------------|-----------------|----------------------|-----------------------
+Miasak   |                               485 |          31.5 |               21.2 |           -10.3 |        [-14.3, -6.4] |                    yes
+Egi      |                               581 |          21.7 |               25.3 |            +3.6 |         [+0.3, +6.9] |                    yes
+Solu     |                               534 |          22.7 |               28.1 |            +5.4 |         [+1.7, +8.9] |                    yes
+
+-- Win rate by class and native level --
+Category      | Starting Cestors (each condition) | Control win % | Experimental win % | Difference (pp) | 95% CI of difference | Beyond sampling noise?
+--------------|-----------------------------------|---------------|--------------------|-----------------|----------------------|-----------------------
+Face · Miasak |                               236 |          44.9 |               24.6 |           -20.3 |       [-26.2, -14.4] |                    yes
+Face · Egi    |                                71 |          35.2 |               31.0 |            -4.2 |        [-16.4, +8.1] |                     no
+Face · Solu   |                                62 |          50.0 |               61.3 |           +11.3 |        [-6.9, +28.6] |                     no
+Edge · Miasak |                               249 |          18.9 |               18.1 |            -0.8 |         [-6.1, +4.6] |                     no
+Edge · Egi    |                               250 |          24.4 |               23.2 |            -1.2 |         [-6.8, +4.3] |                     no
+Edge · Solu   |                               219 |          21.5 |               24.2 |            +2.7 |         [-3.8, +9.3] |                     no
+Corner · Egi  |                               260 |          15.4 |               25.8 |           +10.4 |        [+5.5, +15.1] |                    yes
+Corner · Solu |                               253 |          17.0 |               23.3 |            +6.3 |        [+1.1, +11.3] |                    yes
+
+-- Win rate by initial shortest legal travel distance to a Citadel marketplace position (movement points) --
+Category       | Starting Cestors (each condition) | Control win % | Experimental win % | Difference (pp) | 95% CI of difference | Beyond sampling noise?
+---------------|-----------------------------------|---------------|--------------------|-----------------|----------------------|-----------------------
+0-10 MP        |                               259 |          50.2 |               28.2 |           -22.0 |       [-28.0, -16.5] |                    yes
+11-15 MP       |                               476 |          32.8 |               36.1 |            +3.4 |         [-0.2, +7.2] |                     no
+16-20 MP       |                               403 |          18.4 |               22.8 |            +4.5 |         [+0.3, +8.4] |                    yes
+21-25 MP       |                               335 |          10.4 |               17.3 |            +6.9 |        [+2.5, +11.0] |                    yes
+26+ MP         |                               125 |           4.0 |                4.0 |             0.0 |         [-4.9, +5.1] |                     no
+no legal route |                                 2 |           0.0 |                0.0 |             0.0 |           [0.0, 0.0] |                     no
+
+-- Class within distance band (does class still predict victory at equal distance?) --
+Category          | Starting Cestors (each condition) | Control win % | Experimental win % | Difference (pp) | 95% CI of difference | Beyond sampling noise?
+------------------|-----------------------------------|---------------|--------------------|-----------------|----------------------|-----------------------
+0-10 MP · Face    |                               199 |          53.3 |               27.1 |           -26.1 |       [-32.8, -19.2] |                    yes
+0-10 MP · Edge    |                                60 |          40.0 |               31.7 |            -8.3 |        [-23.3, +7.0] |                     no
+11-15 MP · Face   |                               137 |          38.0 |               40.9 |            +2.9 |        [-6.5, +12.2] |                     no
+11-15 MP · Edge   |                               266 |          30.1 |               31.2 |            +1.1 |         [-4.3, +6.6] |                     no
+11-15 MP · Corner |                                73 |          32.9 |               45.2 |           +12.3 |        [+1.4, +23.4] |                    yes
+16-20 MP · Face   |                                21 |          19.0 |               33.3 |           +14.3 |       [-10.0, +38.5] |                     no
+16-20 MP · Edge   |                               250 |          16.0 |               14.4 |            -1.6 |         [-6.7, +3.3] |                     no
+16-20 MP · Corner |                               132 |          22.7 |               37.1 |           +14.4 |        [+6.4, +22.5] |                    yes
+21-25 MP · Edge   |                               110 |           9.1 |               14.5 |            +5.5 |        [-1.0, +12.2] |                     no
+21-25 MP · Corner |                               215 |          11.6 |               19.1 |            +7.4 |        [+1.5, +13.0] |                    yes
+26+ MP · Edge     |                                31 |           3.2 |                6.5 |            +3.2 |        [-7.4, +14.8] |                     no
+26+ MP · Corner   |                                93 |           4.3 |                3.2 |            -1.1 |         [-6.7, +4.7] |                     no
+
+-- Win rate by start group --
+Category                         | Starting Cestors (each condition) | Control win % | Experimental win % | Difference (pp) | 95% CI of difference | Beyond sampling noise?
+---------------------------------|-----------------------------------|---------------|--------------------|-----------------|----------------------|-----------------------
+Face · ordinary Stamp            |                                51 |          13.7 |                3.9 |            -9.8 |        [-18.9, -2.2] |                    yes
+Face · Potential/Essence Stamp   |                               318 |          48.7 |               36.5 |           -12.3 |        [-18.2, -6.5] |                    yes
+Edge · ordinary Stamp            |                               357 |          12.6 |                8.7 |            -3.9 |         [-7.5, -0.3] |                    yes
+Edge · Potential/Essence Stamp   |                               361 |          30.5 |               34.6 |            +4.2 |         [-0.8, +9.4] |                     no
+Corner · ordinary Stamp          |                               384 |           9.6 |               15.4 |            +5.7 |         [+2.0, +9.5] |                    yes
+Corner · Potential/Essence Stamp |                               129 |          35.7 |               51.9 |           +16.3 |        [+7.5, +25.0] |                    yes
+
+-- Win rate by starting Institution (Stamp) --
+Category     | Starting Cestors (each condition) | Control win % | Experimental win % | Difference (pp) | 95% CI of difference | Beyond sampling noise?
+-------------|-----------------------------------|---------------|--------------------|-----------------|----------------------|-----------------------
+Monastery    |                               384 |          38.8 |               38.3 |            -0.5 |         [-5.3, +4.3] |                     no
+Observatory  |                               424 |          38.2 |               38.0 |            -0.2 |         [-4.4, +4.2] |                     no
+Weavery      |                                89 |          15.7 |               24.7 |            +9.0 |         [0.0, +18.4] |                     no
+Conservatory |                                85 |          15.3 |               14.1 |            -1.2 |        [-10.5, +7.4] |                     no
+Laboratory   |                               123 |          14.6 |               14.6 |             0.0 |         [-7.9, +8.0] |                     no
+Bench        |                               238 |           9.7 |                6.7 |            -2.9 |         [-7.3, +1.0] |                     no
+Stadium      |                               138 |           8.7 |               10.1 |            +1.4 |         [-4.6, +7.6] |                     no
+Library      |                               119 |           7.6 |                8.4 |            +0.8 |         [-6.4, +8.1] |                     no
+
+-- Win rate by class and starting Stamp --
+Category              | Starting Cestors (each condition) | Control win % | Experimental win % | Difference (pp) | 95% CI of difference | Beyond sampling noise?
+----------------------|-----------------------------------|---------------|--------------------|-----------------|----------------------|-----------------------
+Face · Monastery      |                               153 |          52.3 |               41.2 |           -11.1 |        [-20.6, -1.8] |                    yes
+Face · Observatory    |                               165 |          45.5 |               32.1 |           -13.3 |        [-20.9, -5.5] |                    yes
+Corner · Observatory  |                                71 |          36.6 |               60.6 |           +23.9 |       [+12.5, +35.8] |                    yes
+Corner · Monastery    |                                58 |          34.5 |               41.4 |            +6.9 |        [-5.8, +19.4] |                     no
+Edge · Observatory    |                               188 |          32.4 |               34.6 |            +2.1 |        [-5.3, +10.2] |                     no
+Edge · Monastery      |                               173 |          28.3 |               34.7 |            +6.4 |        [-1.1, +13.8] |                     no
+Edge · Weavery        |                                27 |          18.5 |               40.7 |           +22.2 |        [+2.9, +42.9] |                    yes
+Corner · Conservatory |                                56 |          16.1 |               17.9 |            +1.8 |       [-11.4, +13.7] |                     no
+Edge · Laboratory     |                                56 |          16.1 |                5.4 |           -10.7 |         [-22.4, 0.0] |                     no
+Corner · Weavery      |                                62 |          14.5 |               17.7 |            +3.2 |        [-7.5, +14.3] |                     no
+Edge · Conservatory   |                                29 |          13.8 |                6.9 |            -6.9 |         [-18.2, 0.0] |                     no
+Face · Bench          |                                51 |          13.7 |                3.9 |            -9.8 |        [-18.9, -2.2] |                    yes
+Corner · Laboratory   |                                67 |          13.4 |               22.4 |            +9.0 |        [-1.7, +20.8] |                     no
+Edge · Stadium        |                                67 |          13.4 |                9.0 |            -4.5 |        [-14.1, +4.8] |                     no
+Edge · Bench          |                               125 |          11.2 |                6.4 |            -4.8 |        [-11.0, +0.8] |                     no
+Corner · Library      |                                66 |           7.6 |               13.6 |            +6.1 |        [-4.6, +17.1] |                     no
+Edge · Library        |                                53 |           7.5 |                1.9 |            -5.7 |        [-14.6, +2.1] |                     no
+Corner · Stadium      |                                71 |           4.2 |               11.3 |            +7.0 |         [0.0, +14.7] |                     no
+Corner · Bench        |                                62 |           3.2 |                9.7 |            +6.5 |        [-2.0, +15.4] |                     no
+
+-- Win rate by Archetype (all 26) --
+Archetype                    |  Class | Native |   Start Stamp(s) seen | Median distance | Starting Cestors (each condition) | Control win % | Experimental win % | Difference (pp) | 95% CI of difference | Beyond sampling noise?
+-----------------------------|--------|--------|-----------------------|-----------------|-----------------------------------|---------------|--------------------|-----------------|----------------------|-----------------------
+Prophet of Unfolding         |   Face | Miasak |           Observatory |               9 |                                66 |          57.6 |               34.8 |           -22.7 |       [-35.2, -10.3] |                    yes
+Living Archive               |   Face | Miasak |             Monastery |               9 |                                66 |          51.5 |               22.7 |           -28.8 |       [-41.4, -16.9] |                    yes
+Sovereign Falsehood          |   Face | Miasak | Monastery/Observatory |               9 |                                53 |          50.9 |               34.0 |           -17.0 |        [-31.5, -3.2] |                    yes
+Hollow Saint                 |   Face |   Solu |             Monastery |              12 |                                62 |          50.0 |               61.3 |           +11.3 |        [-6.9, +28.6] |                     no
+Harbinger of Unfolding       |   Edge |    Egi |           Observatory |              13 |                                68 |          42.6 |               33.8 |            -8.8 |        [-22.6, +5.3] |                     no
+Sovereign of the Sump        |   Edge |   Solu |             Monastery |              14 |                                55 |          38.2 |               49.1 |           +10.9 |        [-4.1, +26.5] |                     no
+Dreaming Zealot              | Corner |    Egi |           Observatory |              15 |                                71 |          36.6 |               60.6 |           +23.9 |       [+12.5, +35.8] |                    yes
+Tyrant Flame                 |   Face |    Egi |           Observatory |              11 |                                71 |          35.2 |               31.0 |            -4.2 |        [-16.4, +8.1] |                     no
+Living Fracture              | Corner |   Solu |             Monastery |              21 |                                58 |          34.5 |               41.4 |            +6.9 |        [-5.8, +19.4] |                     no
+Present-Locked Phantom       |   Edge |    Egi |           Observatory |              14 |                                65 |          30.8 |               44.6 |           +13.8 |        [-1.4, +29.3] |                     no
+Chronicler of Dreams         |   Edge | Miasak |             Monastery |              14 |                                60 |          30.0 |               35.0 |            +5.0 |        [-9.4, +18.8] |                     no
+Architect of Mirages         |   Edge | Miasak |           Observatory |              17 |                                55 |          21.8 |               23.6 |            +1.8 |       [-10.9, +14.8] |                     no
+Echo of the Archive          |   Edge |   Solu |             Monastery |              20 |                                58 |          17.2 |               20.7 |            +3.4 |        [-8.3, +15.6] |                     no
+Ghost Who Refuses to Fade    | Corner |    Egi |          Conservatory |              21 |                                56 |          16.1 |               17.9 |            +1.8 |       [-11.4, +13.7] |                     no
+Blind Oracle                 |   Edge |   Solu |    Laboratory/Weavery |            14.5 |                                56 |          16.1 |               21.4 |            +5.4 |        [-8.0, +19.0] |                     no
+Abyss Eater                  | Corner |   Solu |               Weavery |              15 |                                62 |          14.5 |               17.7 |            +3.2 |        [-7.5, +14.3] |                     no
+Horizon Sleeper              |   Edge | Miasak |                 Bench |              16 |                                69 |          14.5 |                7.2 |            -7.2 |        [-16.2, +1.4] |                     no
+Clean Slate                  |   Edge |   Solu |    Library/Laboratory |              19 |                                50 |          14.0 |                4.0 |           -10.0 |         [-21.3, 0.0] |                     no
+Absolute Realist             |   Face | Miasak |                 Bench |               8 |                                51 |          13.7 |                3.9 |            -9.8 |        [-18.9, -2.2] |                    yes
+Horizon Vessel               | Corner |   Solu |            Laboratory |              21 |                                67 |          13.4 |               22.4 |            +9.0 |        [-1.7, +20.8] |                     no
+Ancestral Vanguard           |   Edge |    Egi |  Stadium/Conservatory |              20 |                                61 |          13.1 |                4.9 |            -8.2 |        [-15.9, -1.8] |                    yes
+Mirror Sleeper               |   Edge | Miasak |       Library/Stadium |              13 |                                65 |          10.8 |                9.2 |            -1.5 |        [-11.8, +9.0] |                     no
+Ascended Scholar             | Corner |   Solu |               Library |            24.5 |                                66 |           7.6 |               13.6 |            +6.1 |        [-4.6, +17.1] |                     no
+Living Anchor of the Present |   Edge |    Egi |                 Bench |              19 |                                56 |           7.1 |                5.4 |            -1.8 |        [-10.2, +6.1] |                     no
+Eternal Dynast               | Corner |    Egi |               Stadium |              27 |                                71 |           4.2 |               11.3 |            +7.0 |         [0.0, +14.7] |                     no
+Architect of Destiny         | Corner |    Egi |                 Bench |              21 |                                62 |           3.2 |                9.7 |            +6.5 |        [-2.0, +15.4] |                     no
+
+-- Spread of win rates (weighted standard deviation, pp; lower = more even) --
+Measurement           | Control | Experimental | Difference | 95% CI of difference | Beyond sampling noise?
+----------------------|---------|--------------|------------|----------------------|-----------------------
+By Archetype (26)     |    16.1 |         16.6 |       +0.5 |         [-1.9, +2.9] |                     no
+By starting Stamp (8) |    13.8 |         13.8 |       +0.0 |         [-2.2, +2.1] |                     no
+By class (3)          |    10.6 |          4.0 |       -6.6 |         [-9.2, -3.9] |                    yes
+By native level (3)   |     4.3 |          2.7 |       -1.6 |         [-4.9, +1.9] |                     no
+
+-- Logistic regression of victory (each starting Cestor one observation; reference: Face, ordinary Stamp, native Miasak) --
+Term (log-odds)                | Control | Control 95% CI | Experimental | Experimental 95% CI | Difference | 95% CI of difference
+-------------------------------|---------|----------------|--------------|---------------------|------------|---------------------
+Intercept                      |    0.09 |  [-0.37, 0.51] |        -1.48 |      [-1.98, -1.03] |      -1.57 |       [-2.15, -1.07]
+Edge (vs Face)                 |    0.01 |  [-0.32, 0.31] |         0.29 |       [-0.05, 0.63] |       0.28 |        [-0.10, 0.69]
+Corner (vs Face)               |    0.45 |  [-0.04, 0.89] |         1.13 |        [0.68, 1.57] |       0.68 |         [0.19, 1.26]
+Potential/Essence Stamp        |    1.23 |   [0.95, 1.56] |         1.63 |        [1.35, 1.95] |       0.41 |         [0.01, 0.76]
+Native Egi (vs Miasak)         |    0.05 |  [-0.31, 0.46] |         0.47 |        [0.10, 0.85] |       0.42 |        [-0.04, 0.82]
+Native Solu (vs Miasak)        |    0.31 |  [-0.06, 0.67] |         0.78 |        [0.41, 1.14] |       0.47 |        [-0.02, 0.94]
+Distance to Citadel (per 5 MP) |   -0.71 | [-0.86, -0.57] |        -0.48 |      [-0.62, -0.35] |       0.24 |         [0.05, 0.43]
+
+(500 paired game-level bootstrap resamples. Positive = more likely to win. Corners are never native to Miasak and most Faces are, so class, level and distance overlap; read terms as adjusted associations, not causes.)
+
+== B. GEOGRAPHICAL ACCESSIBILITY AND TRAVEL (per starting Cestor, before its first Municipal Charter unless stated) ==
+Group         | Cestors | Mean MP | Median MP | Min | Max | No legal route
+--------------|---------|---------|-----------|-----|-----|---------------
+All Cestors   |    1600 |    16.7 |        16 |   3 |  50 |              2
+Face          |     369 |    10.5 |        10 |   3 |  30 |              1
+Edge          |     718 |    16.6 |        16 |   8 |  42 |              1
+Corner        |     513 |    21.3 |        22 |  11 |  50 |              0
+Native Miasak |     485 |    12.6 |        12 |   3 |  30 |              1
+Native Egi    |     581 |    18.5 |        18 |   8 |  50 |              1
+Native Solu   |     534 |    18.5 |        18 |   8 |  39 |              0
+
+(Shortest legal route over the board at setup, counting vertical passage and desert costs; identical in both conditions. Actual travel also depends on movement rolls, occupied spaces and Situations.)
+
+[All Cestors]
+Measurement                                                     | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+----------------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Movement points spent on Citadel-bound moves                    |    15.2 |          0.0 |      -15.2 |         -100.0% |       [-15.7, -14.7] |                    yes
+Rounds with a Citadel-bound move                                |     4.6 |          0.0 |       -4.6 |         -100.0% |         [-4.8, -4.5] |                    yes
+Physical Citadel arrivals (visits)                              |    0.80 |         0.00 |      -0.79 |          -99.9% |         [-0.8, -0.8] |                    yes
+Rounds waiting at the marketplace for eligibility               |    0.00 |         0.00 |       0.00 |               — |           [0.0, 0.0] |                     no
+Physical exchanges before first Charter                         |    0.89 |         0.00 |      -0.89 |         -100.0% |         [-0.9, -0.9] |                    yes
+Remote exchanges before first Charter                           |    0.00 |         1.04 |      +1.04 |               — |         [+1.0, +1.1] |                    yes
+Exchanges after first Charter (all physical)                    |    4.35 |         6.74 |      +2.39 |          +55.0% |         [+2.0, +2.8] |                    yes
+Lord returns to the starting village after an absence           |    1.07 |         0.36 |      -0.71 |          -66.6% |         [-0.7, -0.7] |                    yes
+Starting-village departures (Lord leaves, village goes dormant) |    1.32 |         0.42 |      -0.90 |          -68.3% |         [-0.9, -0.9] |                    yes
+
+[Face]
+Measurement                                                     | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+----------------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Movement points spent on Citadel-bound moves                    |     9.4 |          0.0 |       -9.4 |         -100.0% |        [-10.0, -8.9] |                    yes
+Rounds with a Citadel-bound move                                |     3.0 |          0.0 |       -3.0 |         -100.0% |         [-3.2, -2.8] |                    yes
+Physical Citadel arrivals (visits)                              |    0.83 |         0.00 |      -0.82 |          -99.7% |         [-0.9, -0.8] |                    yes
+Rounds waiting at the marketplace for eligibility               |    0.00 |         0.00 |       0.00 |               — |           [0.0, 0.0] |                     no
+Physical exchanges before first Charter                         |    0.85 |         0.00 |      -0.85 |         -100.0% |         [-0.9, -0.8] |                    yes
+Remote exchanges before first Charter                           |    0.00 |         0.93 |      +0.93 |               — |         [+0.9, +1.0] |                    yes
+Exchanges after first Charter (all physical)                    |    5.44 |         6.18 |      +0.74 |          +13.6% |         [+0.1, +1.5] |                    yes
+Lord returns to the starting village after an absence           |    1.05 |         0.24 |      -0.81 |          -77.0% |         [-0.9, -0.8] |                    yes
+Starting-village departures (Lord leaves, village goes dormant) |    1.19 |         0.33 |      -0.86 |          -72.5% |         [-0.9, -0.8] |                    yes
+
+[Edge]
+Measurement                                                     | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+----------------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Movement points spent on Citadel-bound moves                    |    14.4 |          0.0 |      -14.4 |         -100.0% |       [-15.1, -13.7] |                    yes
+Rounds with a Citadel-bound move                                |     4.4 |          0.0 |       -4.4 |         -100.0% |         [-4.6, -4.2] |                    yes
+Physical Citadel arrivals (visits)                              |    0.75 |         0.00 |      -0.75 |         -100.0% |         [-0.8, -0.7] |                    yes
+Rounds waiting at the marketplace for eligibility               |    0.00 |         0.00 |       0.00 |               — |           [0.0, 0.0] |                     no
+Physical exchanges before first Charter                         |    0.84 |         0.00 |      -0.84 |         -100.0% |         [-0.9, -0.8] |                    yes
+Remote exchanges before first Charter                           |    0.00 |         1.00 |      +1.00 |               — |         [+1.0, +1.0] |                    yes
+Exchanges after first Charter (all physical)                    |    3.87 |         5.68 |      +1.81 |          +46.7% |         [+1.3, +2.3] |                    yes
+Lord returns to the starting village after an absence           |    1.18 |         0.53 |      -0.65 |          -55.0% |         [-0.7, -0.6] |                    yes
+Starting-village departures (Lord leaves, village goes dormant) |    1.46 |         0.62 |      -0.84 |          -57.7% |         [-0.9, -0.8] |                    yes
+
+[Corner]
+Measurement                                                     | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+----------------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Movement points spent on Citadel-bound moves                    |    20.4 |          0.0 |      -20.4 |         -100.0% |       [-21.1, -19.6] |                    yes
+Rounds with a Citadel-bound move                                |     6.1 |          0.0 |       -6.1 |         -100.0% |         [-6.3, -5.8] |                    yes
+Physical Citadel arrivals (visits)                              |    0.84 |         0.00 |      -0.84 |         -100.0% |         [-0.9, -0.8] |                    yes
+Rounds waiting at the marketplace for eligibility               |    0.00 |         0.00 |       0.00 |               — |           [0.0, 0.0] |                     no
+Physical exchanges before first Charter                         |    0.98 |         0.00 |      -0.98 |         -100.0% |         [-1.0, -0.9] |                    yes
+Remote exchanges before first Charter                           |    0.00 |         1.17 |      +1.17 |               — |         [+1.1, +1.2] |                    yes
+Exchanges after first Charter (all physical)                    |    4.23 |         8.62 |      +4.40 |         +104.1% |         [+3.6, +5.2] |                    yes
+Lord returns to the starting village after an absence           |    0.94 |         0.20 |      -0.74 |          -78.5% |         [-0.8, -0.7] |                    yes
+Starting-village departures (Lord leaves, village goes dormant) |    1.21 |         0.20 |      -1.01 |          -83.1% |         [-1.1, -1.0] |                    yes
+
+[Native Miasak]
+Measurement                                                     | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+----------------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Movement points spent on Citadel-bound moves                    |    11.2 |          0.0 |      -11.2 |         -100.0% |       [-11.9, -10.6] |                    yes
+Rounds with a Citadel-bound move                                |     3.5 |          0.0 |       -3.5 |         -100.0% |         [-3.7, -3.3] |                    yes
+Physical Citadel arrivals (visits)                              |    0.81 |         0.00 |      -0.81 |          -99.7% |         [-0.8, -0.8] |                    yes
+Rounds waiting at the marketplace for eligibility               |    0.00 |         0.00 |       0.00 |               — |           [0.0, 0.0] |                     no
+Physical exchanges before first Charter                         |    0.91 |         0.00 |      -0.91 |         -100.0% |         [-1.0, -0.9] |                    yes
+Remote exchanges before first Charter                           |    0.00 |         1.04 |      +1.04 |               — |         [+1.0, +1.1] |                    yes
+Exchanges after first Charter (all physical)                    |    4.62 |         5.72 |      +1.10 |          +23.8% |         [+0.6, +1.6] |                    yes
+Lord returns to the starting village after an absence           |    1.26 |         0.50 |      -0.76 |          -60.2% |         [-0.8, -0.7] |                    yes
+Starting-village departures (Lord leaves, village goes dormant) |    1.43 |         0.56 |      -0.87 |          -60.7% |         [-0.9, -0.8] |                    yes
+
+[Native Egi]
+Measurement                                                     | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+----------------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Movement points spent on Citadel-bound moves                    |    16.2 |          0.0 |      -16.2 |         -100.0% |       [-16.9, -15.4] |                    yes
+Rounds with a Citadel-bound move                                |     4.8 |          0.0 |       -4.8 |         -100.0% |         [-5.1, -4.6] |                    yes
+Physical Citadel arrivals (visits)                              |    0.73 |         0.00 |      -0.73 |         -100.0% |         [-0.8, -0.7] |                    yes
+Rounds waiting at the marketplace for eligibility               |    0.00 |         0.00 |       0.00 |               — |           [0.0, 0.0] |                     no
+Physical exchanges before first Charter                         |    0.83 |         0.00 |      -0.83 |         -100.0% |         [-0.9, -0.8] |                    yes
+Remote exchanges before first Charter                           |    0.00 |         1.02 |      +1.02 |               — |         [+1.0, +1.1] |                    yes
+Exchanges after first Charter (all physical)                    |    3.92 |         6.55 |      +2.63 |          +67.0% |         [+2.0, +3.3] |                    yes
+Lord returns to the starting village after an absence           |    0.96 |         0.29 |      -0.66 |          -69.2% |         [-0.7, -0.6] |                    yes
+Starting-village departures (Lord leaves, village goes dormant) |    1.26 |         0.37 |      -0.89 |          -70.8% |         [-0.9, -0.9] |                    yes
+
+[Native Solu]
+Measurement                                                     | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+----------------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Movement points spent on Citadel-bound moves                    |    17.7 |          0.0 |      -17.7 |         -100.0% |       [-18.4, -17.0] |                    yes
+Rounds with a Citadel-bound move                                |     5.3 |          0.0 |       -5.3 |         -100.0% |         [-5.6, -5.1] |                    yes
+Physical Citadel arrivals (visits)                              |    0.85 |         0.00 |      -0.85 |         -100.0% |         [-0.9, -0.8] |                    yes
+Rounds waiting at the marketplace for eligibility               |    0.00 |         0.00 |       0.00 |               — |           [0.0, 0.0] |                     no
+Physical exchanges before first Charter                         |    0.93 |         0.00 |      -0.93 |         -100.0% |         [-1.0, -0.9] |                    yes
+Remote exchanges before first Charter                           |    0.00 |         1.06 |      +1.06 |               — |         [+1.0, +1.1] |                    yes
+Exchanges after first Charter (all physical)                    |    4.56 |         7.87 |      +3.31 |          +72.6% |         [+2.6, +4.1] |                    yes
+Lord returns to the starting village after an absence           |    1.03 |         0.30 |      -0.73 |          -71.0% |         [-0.8, -0.7] |                    yes
+Starting-village departures (Lord leaves, village goes dormant) |    1.28 |         0.34 |      -0.94 |          -73.4% |         [-1.0, -0.9] |                    yes
+
+-- First marketplace exchange (any kind) --
+Group                            | Cestors | Reached: control | Reached: experimental | Median round: control | Median round: experimental | Difference (rounds)
+---------------------------------|---------|------------------|-----------------------|-----------------------|----------------------------|--------------------
+All Cestors                      |    1600 |     1399 (87.4%) |          1512 (94.5%) |                  10.0 |                        3.0 |                -7.0
+Face                             |     369 |      335 (90.8%) |           345 (93.5%) |                   7.0 |                        3.0 |                -4.0
+Edge                             |     718 |      601 (83.7%) |           659 (91.8%) |                  11.0 |                        4.0 |                -7.0
+Corner                           |     513 |      463 (90.3%) |           508 (99.0%) |                  10.0 |                        3.0 |                -7.0
+Native Miasak                    |     485 |      442 (91.1%) |           467 (96.3%) |                   9.0 |                        4.0 |                -5.0
+Native Egi                       |     581 |      484 (83.3%) |           537 (92.4%) |                  10.0 |                        3.0 |                -7.0
+Native Solu                      |     534 |      473 (88.6%) |           508 (95.1%) |                  10.0 |                        3.0 |                -7.0
+Face · ordinary Stamp            |      51 |       32 (62.7%) |            38 (74.5%) |                  15.5 |                        9.0 |                -6.5
+Face · Potential/Essence Stamp   |     318 |      303 (95.3%) |           307 (96.5%) |                   7.0 |                        3.0 |                -4.0
+Edge · ordinary Stamp            |     357 |      268 (75.1%) |           310 (86.8%) |                  13.0 |                        7.0 |                -6.0
+Edge · Potential/Essence Stamp   |     361 |      333 (92.2%) |           349 (96.7%) |                   9.0 |                        3.0 |                -6.0
+Corner · ordinary Stamp          |     384 |      340 (88.5%) |           379 (98.7%) |                  11.0 |                        3.0 |                -8.0
+Corner · Potential/Essence Stamp |     129 |      123 (95.3%) |          129 (100.0%) |                   8.0 |                        2.0 |                -6.0
+
+Measurement                                                                | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+---------------------------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Citadel-bound Lords finding every marketplace position occupied (per game) |    0.13 |         0.03 |      -0.10 |          -75.5% |         [-0.4, +0.1] |                     no
+Rounds waiting at the marketplace, whole game (per game)                   |    0.00 |         0.00 |       0.00 |               — |           [0.0, 0.0] |                     no
+Physical Citadel visits, whole game (per game)                             |    5.77 |         3.38 |      -2.39 |          -41.5% |         [-2.6, -2.2] |                    yes
+
+== C. VILLAGE DORMANCY AND STARTING ECONOMY (starting village, before the Cestor's first Charter) ==
+[All Cestors]
+Measurement                                                          | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+---------------------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Rounds observed (before first Charter, starting village unchartered) |    13.5 |          4.9 |       -8.6 |          -63.4% |         [-8.9, -8.2] |                    yes
+Dormant rounds: sponsoring Lord alive but away                       |     9.7 |          2.1 |       -7.7 |          -78.6% |         [-8.0, -7.4] |                    yes
+...of which in rounds 1-10                                           |     6.1 |          1.9 |       -4.3 |          -69.4% |         [-4.4, -4.1] |                    yes
+Production lost to Lord absence (tokens)                             |    14.8 |          2.0 |      -12.8 |          -86.3% |       [-13.5, -12.1] |                    yes
+...of which in rounds 1-10                                           |     7.5 |          1.6 |       -5.9 |          -78.5% |         [-6.2, -5.6] |                    yes
+Zero rounds with Lord present: Initiate/ordinary values give 0       |     0.4 |          0.3 |        0.0 |           -4.4% |          [0.0, +0.0] |                     no
+Zero rounds with Lord present: Situations removed all output         |     0.0 |          0.0 |        0.0 |          -20.0% |          [0.0, +0.0] |                     no
+Rounds with no sponsoring Lord (dead or unassigned)                  |     0.0 |          0.0 |        0.0 |               — |           [0.0, 0.0] |                     no
+Resources produced, rounds 1-5                                       |     3.3 |          9.0 |       +5.6 |         +169.9% |         [+5.3, +5.9] |                    yes
+Resources produced, rounds 1-10                                      |    10.6 |         55.1 |      +44.5 |         +421.5% |       [+42.5, +46.4] |                    yes
+Resources produced, whole game                                       |   132.7 |        180.0 |      +47.3 |          +35.6% |       [+36.7, +57.3] |                    yes
+Share of rounds blocked by a resource shortage (%)                   |    37.0 |         60.0 |      +23.0 |          +62.0% |       [+21.9, +24.1] |                    yes
+
+[Face]
+Measurement                                                          | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+---------------------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Rounds observed (before first Charter, starting village unchartered) |    10.9 |          4.9 |       -6.0 |          -55.2% |         [-6.4, -5.6] |                    yes
+Dormant rounds: sponsoring Lord alive but away                       |     7.0 |          2.1 |       -4.9 |          -69.8% |         [-5.3, -4.5] |                    yes
+...of which in rounds 1-10                                           |     5.3 |          1.8 |       -3.5 |          -66.5% |         [-3.8, -3.3] |                    yes
+Production lost to Lord absence (tokens)                             |     7.6 |          1.8 |       -5.8 |          -76.2% |         [-6.4, -5.2] |                    yes
+...of which in rounds 1-10                                           |     5.0 |          1.4 |       -3.7 |          -73.2% |         [-4.0, -3.4] |                    yes
+Zero rounds with Lord present: Initiate/ordinary values give 0       |     0.2 |          0.2 |        0.0 |          -17.4% |         [-0.1, +0.0] |                     no
+Zero rounds with Lord present: Situations removed all output         |     0.0 |          0.0 |        0.0 |          -23.1% |           [0.0, 0.0] |                     no
+Rounds with no sponsoring Lord (dead or unassigned)                  |     0.0 |          0.0 |        0.0 |               — |           [0.0, 0.0] |                     no
+Resources produced, rounds 1-5                                       |     3.1 |          9.7 |       +6.6 |         +210.0% |         [+6.0, +7.2] |                    yes
+Resources produced, rounds 1-10                                      |    13.1 |         58.7 |      +45.6 |         +347.7% |       [+41.8, +49.4] |                    yes
+Resources produced, whole game                                       |   177.8 |        184.0 |       +6.2 |           +3.5% |        [-9.3, +22.1] |                     no
+Share of rounds blocked by a resource shortage (%)                   |    42.9 |         56.1 |      +13.1 |          +30.6% |       [+11.1, +15.1] |                    yes
+
+[Edge]
+Measurement                                                          | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+---------------------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Rounds observed (before first Charter, starting village unchartered) |    14.1 |          5.9 |       -8.2 |          -58.3% |         [-8.7, -7.8] |                    yes
+Dormant rounds: sponsoring Lord alive but away                       |    10.4 |          3.1 |       -7.4 |          -70.5% |         [-7.8, -7.0] |                    yes
+...of which in rounds 1-10                                           |     6.4 |          2.8 |       -3.6 |          -56.4% |         [-3.8, -3.4] |                    yes
+Production lost to Lord absence (tokens)                             |    15.8 |          2.8 |      -13.0 |          -82.4% |       [-14.0, -12.1] |                    yes
+...of which in rounds 1-10                                           |     7.0 |          2.1 |       -4.9 |          -69.6% |         [-5.2, -4.6] |                    yes
+Zero rounds with Lord present: Initiate/ordinary values give 0       |     0.7 |          0.7 |       +0.0 |           +0.2% |          [0.0, +0.0] |                     no
+Zero rounds with Lord present: Situations removed all output         |     0.0 |          0.0 |        0.0 |          -19.0% |          [0.0, +0.0] |                     no
+Rounds with no sponsoring Lord (dead or unassigned)                  |     0.0 |          0.0 |        0.0 |               — |           [0.0, 0.0] |                     no
+Resources produced, rounds 1-5                                       |     2.6 |          6.4 |       +3.8 |         +149.2% |         [+3.5, +4.2] |                    yes
+Resources produced, rounds 1-10                                      |     9.2 |         42.6 |      +33.4 |         +365.5% |       [+30.8, +36.2] |                    yes
+Resources produced, whole game                                       |   114.4 |        149.6 |      +35.2 |          +30.8% |       [+24.3, +46.5] |                    yes
+Share of rounds blocked by a resource shortage (%)                   |    35.1 |         55.3 |      +20.2 |          +57.5% |       [+18.7, +21.7] |                    yes
+
+[Corner]
+Measurement                                                          | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+---------------------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Rounds observed (before first Charter, starting village unchartered) |    14.5 |          3.6 |      -10.9 |          -74.9% |       [-11.3, -10.4] |                    yes
+Dormant rounds: sponsoring Lord alive but away                       |    10.8 |          0.7 |      -10.1 |          -93.7% |        [-10.5, -9.7] |                    yes
+...of which in rounds 1-10                                           |     6.4 |          0.7 |       -5.7 |          -89.4% |         [-5.9, -5.5] |                    yes
+Production lost to Lord absence (tokens)                             |    18.5 |          1.1 |      -17.3 |          -94.0% |       [-18.6, -16.2] |                    yes
+...of which in rounds 1-10                                           |    10.0 |          1.1 |       -8.9 |          -89.0% |         [-9.5, -8.4] |                    yes
+Zero rounds with Lord present: Initiate/ordinary values give 0       |     0.0 |          0.0 |        0.0 |          -78.6% |           [0.0, 0.0] |                    yes
+Zero rounds with Lord present: Situations removed all output         |     0.0 |          0.0 |        0.0 |          -19.0% |          [0.0, +0.0] |                     no
+Rounds with no sponsoring Lord (dead or unassigned)                  |     0.0 |          0.0 |        0.0 |               — |           [0.0, 0.0] |                     no
+Resources produced, rounds 1-5                                       |     4.5 |         12.0 |       +7.5 |         +166.3% |         [+6.9, +8.0] |                    yes
+Resources produced, rounds 1-10                                      |    10.7 |         69.9 |      +59.2 |         +553.3% |       [+55.7, +62.5] |                    yes
+Resources produced, whole game                                       |   125.9 |        219.6 |      +93.7 |          +74.4% |      [+72.7, +112.5] |                    yes
+Share of rounds blocked by a resource shortage (%)                   |    35.4 |         69.4 |      +33.9 |          +95.7% |       [+32.0, +36.0] |                    yes
+
+[Native Miasak]
+Measurement                                                          | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+---------------------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Rounds observed (before first Charter, starting village unchartered) |    12.1 |          5.5 |       -6.6 |          -54.6% |         [-7.1, -6.2] |                    yes
+Dormant rounds: sponsoring Lord alive but away                       |     8.1 |          2.5 |       -5.6 |          -69.3% |         [-6.0, -5.2] |                    yes
+...of which in rounds 1-10                                           |     5.6 |          2.3 |       -3.3 |          -59.4% |         [-3.6, -3.1] |                    yes
+Production lost to Lord absence (tokens)                             |    10.9 |          1.9 |       -9.1 |          -83.0% |         [-9.9, -8.2] |                    yes
+...of which in rounds 1-10                                           |     6.1 |          1.6 |       -4.5 |          -74.1% |         [-4.9, -4.1] |                    yes
+Zero rounds with Lord present: Initiate/ordinary values give 0       |     0.6 |          0.6 |        0.0 |           -2.2% |         [-0.1, +0.0] |                     no
+Zero rounds with Lord present: Situations removed all output         |     0.0 |          0.0 |        0.0 |            0.0% |          [0.0, +0.0] |                     no
+Rounds with no sponsoring Lord (dead or unassigned)                  |     0.0 |          0.0 |        0.0 |               — |           [0.0, 0.0] |                     no
+Resources produced, rounds 1-5                                       |     3.1 |          7.2 |       +4.1 |         +132.7% |         [+3.7, +4.6] |                    yes
+Resources produced, rounds 1-10                                      |    12.5 |         47.9 |      +35.4 |         +282.0% |       [+32.3, +38.5] |                    yes
+Resources produced, whole game                                       |   157.1 |        163.3 |       +6.2 |           +3.9% |        [-8.1, +20.4] |                     no
+Share of rounds blocked by a resource shortage (%)                   |    40.3 |         55.9 |      +15.6 |          +38.9% |       [+14.0, +17.4] |                    yes
+
+[Native Egi]
+Measurement                                                          | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+---------------------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Rounds observed (before first Charter, starting village unchartered) |    14.0 |          5.0 |       -9.0 |          -64.3% |         [-9.5, -8.6] |                    yes
+Dormant rounds: sponsoring Lord alive but away                       |    10.3 |          2.2 |       -8.1 |          -79.0% |         [-8.5, -7.7] |                    yes
+...of which in rounds 1-10                                           |     6.3 |          1.9 |       -4.4 |          -69.7% |         [-4.6, -4.1] |                    yes
+Production lost to Lord absence (tokens)                             |    16.4 |          2.4 |      -14.0 |          -85.5% |       [-15.0, -13.0] |                    yes
+...of which in rounds 1-10                                           |     8.0 |          1.8 |       -6.2 |          -77.5% |         [-6.7, -5.8] |                    yes
+Zero rounds with Lord present: Initiate/ordinary values give 0       |     0.3 |          0.3 |        0.0 |           -8.4% |         [-0.1, +0.0] |                     no
+Zero rounds with Lord present: Situations removed all output         |     0.0 |          0.0 |        0.0 |          -50.0% |           [0.0, 0.0] |                    yes
+Rounds with no sponsoring Lord (dead or unassigned)                  |     0.0 |          0.0 |        0.0 |               — |           [0.0, 0.0] |                     no
+Resources produced, rounds 1-5                                       |     3.4 |          8.7 |       +5.4 |         +159.5% |         [+5.0, +5.8] |                    yes
+Resources produced, rounds 1-10                                      |     9.6 |         53.9 |      +44.2 |         +459.1% |       [+41.1, +47.3] |                    yes
+Resources produced, whole game                                       |   116.1 |        172.3 |      +56.3 |          +48.5% |       [+42.7, +70.0] |                    yes
+Share of rounds blocked by a resource shortage (%)                   |    36.1 |         60.8 |      +24.7 |          +68.6% |       [+22.9, +26.5] |                    yes
+
+[Native Solu]
+Measurement                                                          | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+---------------------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Rounds observed (before first Charter, starting village unchartered) |    14.1 |          4.3 |       -9.8 |          -69.4% |        [-10.3, -9.3] |                    yes
+Dormant rounds: sponsoring Lord alive but away                       |    10.7 |          1.6 |       -9.0 |          -84.7% |         [-9.5, -8.6] |                    yes
+...of which in rounds 1-10                                           |     6.5 |          1.5 |       -5.0 |          -76.8% |         [-5.2, -4.7] |                    yes
+Production lost to Lord absence (tokens)                             |    16.5 |          1.8 |      -14.8 |          -89.2% |       [-15.9, -13.6] |                    yes
+...of which in rounds 1-10                                           |     8.3 |          1.5 |       -6.8 |          -82.4% |         [-7.3, -6.4] |                    yes
+Zero rounds with Lord present: Initiate/ordinary values give 0       |     0.2 |          0.2 |        0.0 |           -3.4% |          [0.0, +0.0] |                     no
+Zero rounds with Lord present: Situations removed all output         |     0.1 |          0.1 |        0.0 |          -12.9% |          [0.0, +0.0] |                     no
+Rounds with no sponsoring Lord (dead or unassigned)                  |     0.0 |          0.0 |        0.0 |               — |           [0.0, 0.0] |                     no
+Resources produced, rounds 1-5                                       |     3.5 |         10.8 |       +7.3 |         +211.2% |         [+6.7, +7.9] |                    yes
+Resources produced, rounds 1-10                                      |     9.8 |         62.9 |      +53.1 |         +543.5% |       [+49.7, +56.7] |                    yes
+Resources produced, whole game                                       |   128.7 |        203.4 |      +74.7 |          +58.1% |       [+56.9, +92.3] |                    yes
+Share of rounds blocked by a resource shortage (%)                   |    35.2 |         62.9 |      +27.7 |          +78.8% |       [+25.7, +29.9] |                    yes
+
+[Face · ordinary Stamp]
+Measurement                                                          | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+---------------------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Rounds observed (before first Charter, starting village unchartered) |    15.9 |         11.4 |       -4.5 |          -28.1% |         [-5.7, -3.4] |                    yes
+Dormant rounds: sponsoring Lord alive but away                       |    11.1 |          8.1 |       -3.0 |          -26.9% |         [-4.0, -2.0] |                    yes
+...of which in rounds 1-10                                           |     7.1 |          6.8 |       -0.3 |           -4.7% |         [-0.9, +0.2] |                     no
+Production lost to Lord absence (tokens)                             |     7.5 |          3.2 |       -4.3 |          -56.8% |         [-5.7, -2.8] |                    yes
+...of which in rounds 1-10                                           |     2.2 |          1.9 |       -0.3 |          -11.8% |         [-0.8, +0.3] |                     no
+Zero rounds with Lord present: Initiate/ordinary values give 0       |     1.5 |          1.4 |       -0.1 |           -9.0% |         [-0.6, +0.1] |                     no
+Zero rounds with Lord present: Situations removed all output         |     0.0 |          0.0 |        0.0 |               — |           [0.0, 0.0] |                     no
+Rounds with no sponsoring Lord (dead or unassigned)                  |     0.0 |          0.0 |        0.0 |               — |           [0.0, 0.0] |                     no
+Resources produced, rounds 1-5                                       |     0.5 |          0.6 |       +0.1 |          +16.0% |          [0.0, +0.3] |                     no
+Resources produced, rounds 1-10                                      |     6.4 |          8.8 |       +2.4 |          +37.3% |         [+0.2, +5.9] |                    yes
+Resources produced, whole game                                       |    56.7 |         35.4 |      -21.3 |          -37.5% |        [-39.7, -4.1] |                    yes
+Share of rounds blocked by a resource shortage (%)                   |    33.0 |         32.0 |       -0.9 |           -2.8% |         [-5.1, +3.3] |                     no
+
+[Face · Potential/Essence Stamp]
+Measurement                                                          | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+---------------------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Rounds observed (before first Charter, starting village unchartered) |    10.0 |          3.8 |       -6.2 |          -62.1% |         [-6.7, -5.8] |                    yes
+Dormant rounds: sponsoring Lord alive but away                       |     6.3 |          1.1 |       -5.2 |          -81.9% |         [-5.6, -4.8] |                    yes
+...of which in rounds 1-10                                           |     5.0 |          1.0 |       -4.1 |          -80.4% |         [-4.3, -3.8] |                    yes
+Production lost to Lord absence (tokens)                             |     7.6 |          1.6 |       -6.0 |          -79.2% |         [-6.7, -5.4] |                    yes
+...of which in rounds 1-10                                           |     5.5 |          1.3 |       -4.2 |          -77.0% |         [-4.6, -3.9] |                    yes
+Zero rounds with Lord present: Initiate/ordinary values give 0       |     0.0 |          0.0 |        0.0 |         -100.0% |          [-0.1, 0.0] |                     no
+Zero rounds with Lord present: Situations removed all output         |     0.0 |          0.0 |        0.0 |          -23.1% |           [0.0, 0.0] |                     no
+Rounds with no sponsoring Lord (dead or unassigned)                  |     0.0 |          0.0 |        0.0 |               — |           [0.0, 0.0] |                     no
+Resources produced, rounds 1-5                                       |     3.6 |         11.2 |       +7.6 |         +214.3% |         [+7.0, +8.2] |                    yes
+Resources produced, rounds 1-10                                      |    14.2 |         66.7 |      +52.5 |         +370.2% |       [+48.7, +56.2] |                    yes
+Resources produced, whole game                                       |   197.3 |        207.9 |      +10.6 |           +5.4% |        [-7.5, +28.4] |                     no
+Share of rounds blocked by a resource shortage (%)                   |    44.5 |         59.9 |      +15.4 |          +34.6% |       [+13.2, +17.6] |                    yes
+
+[Edge · ordinary Stamp]
+Measurement                                                          | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+---------------------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Rounds observed (before first Charter, starting village unchartered) |    15.9 |          7.9 |       -8.0 |          -50.2% |         [-8.5, -7.4] |                    yes
+Dormant rounds: sponsoring Lord alive but away                       |    12.4 |          5.1 |       -7.2 |          -58.6% |         [-7.8, -6.7] |                    yes
+...of which in rounds 1-10                                           |     6.9 |          4.7 |       -2.2 |          -31.5% |         [-2.4, -1.9] |                    yes
+Production lost to Lord absence (tokens)                             |    19.5 |          3.8 |      -15.6 |          -80.3% |       [-17.0, -14.3] |                    yes
+...of which in rounds 1-10                                           |     6.7 |          3.0 |       -3.7 |          -55.5% |         [-4.2, -3.3] |                    yes
+Zero rounds with Lord present: Initiate/ordinary values give 0       |     1.2 |          1.3 |       +0.0 |           +3.4% |         [+0.0, +0.1] |                    yes
+Zero rounds with Lord present: Situations removed all output         |     0.0 |          0.0 |       +0.0 |          +66.7% |          [0.0, +0.0] |                     no
+Rounds with no sponsoring Lord (dead or unassigned)                  |     0.0 |          0.0 |        0.0 |               — |           [0.0, 0.0] |                     no
+Resources produced, rounds 1-5                                       |     1.3 |          2.4 |       +1.1 |          +85.9% |         [+0.7, +1.5] |                    yes
+Resources produced, rounds 1-10                                      |     7.0 |         22.3 |      +15.3 |         +218.2% |       [+12.5, +18.6] |                    yes
+Resources produced, whole game                                       |    79.7 |         92.4 |      +12.7 |          +15.9% |        [+0.8, +24.7] |                    yes
+Share of rounds blocked by a resource shortage (%)                   |    29.2 |         47.8 |      +18.5 |          +63.5% |       [+16.6, +20.7] |                    yes
+
+[Edge · Potential/Essence Stamp]
+Measurement                                                          | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+---------------------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Rounds observed (before first Charter, starting village unchartered) |    12.4 |          3.9 |       -8.5 |          -68.5% |         [-9.0, -8.0] |                    yes
+Dormant rounds: sponsoring Lord alive but away                       |     8.5 |          1.0 |       -7.5 |          -87.8% |         [-7.9, -7.0] |                    yes
+...of which in rounds 1-10                                           |     5.9 |          0.9 |       -5.0 |          -85.0% |         [-5.3, -4.7] |                    yes
+Production lost to Lord absence (tokens)                             |    12.2 |          1.7 |      -10.5 |          -85.8% |        [-11.5, -9.5] |                    yes
+...of which in rounds 1-10                                           |     7.3 |          1.3 |       -6.0 |          -82.4% |         [-6.4, -5.6] |                    yes
+Zero rounds with Lord present: Initiate/ordinary values give 0       |     0.1 |          0.0 |        0.0 |          -53.8% |          [-0.1, 0.0] |                     no
+Zero rounds with Lord present: Situations removed all output         |     0.0 |          0.0 |        0.0 |          -33.3% |           [0.0, 0.0] |                     no
+Rounds with no sponsoring Lord (dead or unassigned)                  |     0.0 |          0.0 |        0.0 |               — |           [0.0, 0.0] |                     no
+Resources produced, rounds 1-5                                       |     3.8 |         10.4 |       +6.5 |         +169.9% |         [+6.1, +7.0] |                    yes
+Resources produced, rounds 1-10                                      |    11.3 |         62.6 |      +51.4 |         +456.4% |       [+47.6, +55.2] |                    yes
+Resources produced, whole game                                       |   148.6 |        206.1 |      +57.5 |          +38.7% |       [+40.5, +74.4] |                    yes
+Share of rounds blocked by a resource shortage (%)                   |    41.0 |         62.8 |      +21.8 |          +53.3% |       [+19.8, +23.9] |                    yes
+
+[Corner · ordinary Stamp]
+Measurement                                                          | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+---------------------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Rounds observed (before first Charter, starting village unchartered) |    15.5 |          4.1 |      -11.4 |          -73.6% |       [-11.9, -10.9] |                    yes
+Dormant rounds: sponsoring Lord alive but away                       |    11.4 |          0.8 |      -10.6 |          -92.9% |       [-11.0, -10.1] |                    yes
+...of which in rounds 1-10                                           |     6.1 |          0.8 |       -5.3 |          -86.9% |         [-5.5, -5.1] |                    yes
+Production lost to Lord absence (tokens)                             |    17.9 |          1.3 |      -16.7 |          -93.0% |       [-18.1, -15.3] |                    yes
+...of which in rounds 1-10                                           |     8.3 |          1.2 |       -7.1 |          -85.0% |         [-7.6, -6.7] |                    yes
+Zero rounds with Lord present: Initiate/ordinary values give 0       |     0.0 |          0.0 |        0.0 |          -78.6% |          [-0.1, 0.0] |                    yes
+Zero rounds with Lord present: Situations removed all output         |     0.1 |          0.0 |        0.0 |          -30.0% |          [0.0, +0.0] |                     no
+Rounds with no sponsoring Lord (dead or unassigned)                  |     0.0 |          0.0 |        0.0 |               — |           [0.0, 0.0] |                     no
+Resources produced, rounds 1-5                                       |     4.0 |          9.2 |       +5.3 |         +133.2% |         [+4.8, +5.7] |                    yes
+Resources produced, rounds 1-10                                      |     9.2 |         57.3 |      +48.1 |         +522.4% |       [+45.0, +51.0] |                    yes
+Resources produced, whole game                                       |   100.8 |        203.5 |     +102.7 |         +101.9% |      [+78.3, +124.3] |                    yes
+Share of rounds blocked by a resource shortage (%)                   |    34.7 |         71.6 |      +36.9 |         +106.5% |       [+34.7, +39.3] |                    yes
+
+[Corner · Potential/Essence Stamp]
+Measurement                                                          | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+---------------------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Rounds observed (before first Charter, starting village unchartered) |    11.6 |          2.3 |       -9.3 |          -80.1% |        [-10.0, -8.5] |                    yes
+Dormant rounds: sponsoring Lord alive but away                       |     9.0 |          0.3 |       -8.7 |          -96.7% |         [-9.4, -7.9] |                    yes
+...of which in rounds 1-10                                           |     7.1 |          0.3 |       -6.8 |          -95.8% |         [-7.2, -6.3] |                    yes
+Production lost to Lord absence (tokens)                             |    20.0 |          0.7 |      -19.4 |          -96.7% |       [-21.4, -17.4] |                    yes
+...of which in rounds 1-10                                           |    15.1 |          0.7 |      -14.4 |          -95.6% |       [-15.4, -13.5] |                    yes
+Zero rounds with Lord present: Initiate/ordinary values give 0       |     0.0 |          0.0 |        0.0 |               — |           [0.0, 0.0] |                     no
+Zero rounds with Lord present: Situations removed all output         |     0.0 |          0.0 |       +0.0 |         +200.0% |          [0.0, +0.0] |                     no
+Rounds with no sponsoring Lord (dead or unassigned)                  |     0.0 |          0.0 |        0.0 |               — |           [0.0, 0.0] |                     no
+Resources produced, rounds 1-5                                       |     6.1 |         20.2 |      +14.1 |         +230.0% |       [+12.9, +15.3] |                    yes
+Resources produced, rounds 1-10                                      |    15.2 |        107.5 |      +92.3 |         +609.1% |      [+83.5, +100.9] |                    yes
+Resources produced, whole game                                       |   200.8 |        267.5 |      +66.6 |          +33.2% |       [+36.7, +94.7] |                    yes
+Share of rounds blocked by a resource shortage (%)                   |    37.7 |         62.6 |      +24.9 |          +65.9% |       [+21.4, +28.6] |                    yes
+
+-- Charter readiness (proxy for acquiring the fourth distinct type: installed + treasury types reach 4 incl. Governance) --
+Group                            | Cestors | Reached: control | Reached: experimental | Median round: control | Median round: experimental | Difference (rounds)
+---------------------------------|---------|------------------|-----------------------|-----------------------|----------------------------|--------------------
+All Cestors                      |    1600 |     1348 (84.3%) |           234 (14.6%) |                   9.0 |                        7.0 |                -2.0
+Face                             |     369 |      316 (85.6%) |            57 (15.4%) |                   7.0 |                        8.0 |                +1.0
+Edge                             |     718 |      568 (79.1%) |           116 (16.2%) |                  10.0 |                        5.0 |                -5.0
+Corner                           |     513 |      464 (90.4%) |            61 (11.9%) |                  10.0 |                        8.0 |                -2.0
+Native Miasak                    |     485 |      404 (83.3%) |            71 (14.6%) |                   9.0 |                        8.0 |                -1.0
+Native Egi                       |     581 |      476 (81.9%) |            79 (13.6%) |                   9.0 |                        7.0 |                -2.0
+Native Solu                      |     534 |      468 (87.6%) |            84 (15.7%) |                  10.0 |                        6.0 |                -4.0
+Face · ordinary Stamp            |      51 |       25 (49.0%) |             7 (13.7%) |                  15.0 |                        6.0 |                -9.0
+Face · Potential/Essence Stamp   |     318 |      291 (91.5%) |            50 (15.7%) |                   6.0 |                        8.0 |                +2.0
+Edge · ordinary Stamp            |     357 |      260 (72.8%) |            70 (19.6%) |                  13.0 |                        4.0 |                -9.0
+Edge · Potential/Essence Stamp   |     361 |      308 (85.3%) |            46 (12.7%) |                   8.0 |                        8.5 |                +0.5
+Corner · ordinary Stamp          |     384 |      344 (89.6%) |            43 (11.2%) |                  11.0 |                       10.0 |                -1.0
+Corner · Potential/Essence Stamp |     129 |      120 (93.0%) |            18 (14.0%) |                   7.0 |                        6.0 |                -1.0
+
+-- First Municipal Charter --
+Group                            | Cestors | Reached: control | Reached: experimental | Median round: control | Median round: experimental | Difference (rounds)
+---------------------------------|---------|------------------|-----------------------|-----------------------|----------------------------|--------------------
+All Cestors                      |    1600 |     1259 (78.7%) |          1505 (94.1%) |                  13.0 |                        3.0 |               -10.0
+Face                             |     369 |      321 (87.0%) |           335 (90.8%) |                  10.0 |                        3.0 |                -7.0
+Edge                             |     718 |      535 (74.5%) |           658 (91.6%) |                  13.0 |                        4.0 |                -9.0
+Corner                           |     513 |      403 (78.6%) |           512 (99.8%) |                  15.0 |                        3.0 |               -12.0
+Native Miasak                    |     485 |      414 (85.4%) |           452 (93.2%) |                  11.0 |                        3.0 |                -8.0
+Native Egi                       |     581 |      422 (72.6%) |           540 (92.9%) |                  13.0 |                        3.0 |               -10.0
+Native Solu                      |     534 |      423 (79.2%) |           513 (96.1%) |                  14.0 |                        3.0 |               -11.0
+Face · ordinary Stamp            |      51 |       28 (54.9%) |            25 (49.0%) |                  16.0 |                       11.0 |                -5.0
+Face · Potential/Essence Stamp   |     318 |      293 (92.1%) |           310 (97.5%) |                   9.0 |                        3.0 |                -6.0
+Edge · ordinary Stamp            |     357 |      218 (61.1%) |           307 (86.0%) |                  15.5 |                        7.0 |                -8.5
+Edge · Potential/Essence Stamp   |     361 |      317 (87.8%) |           351 (97.2%) |                  12.0 |                        3.0 |                -9.0
+Corner · ordinary Stamp          |     384 |      276 (71.9%) |           383 (99.7%) |                  16.0 |                        3.0 |               -13.0
+Corner · Potential/Essence Stamp |     129 |      127 (98.4%) |          129 (100.0%) |                  12.0 |                        2.0 |               -10.0
+
+Group                 | Cestors | Reached: control | Reached: experimental | Median round: control | Median round: experimental | Difference (rounds)
+----------------------|---------|------------------|-----------------------|-----------------------|----------------------------|--------------------
+Corner · Bench        |      62 |       38 (61.3%) |            61 (98.4%) |                  16.5 |                        5.0 |               -11.5
+Corner · Conservatory |      56 |       48 (85.7%) |           56 (100.0%) |                  14.0 |                        3.0 |               -11.0
+Corner · Laboratory   |      67 |       51 (76.1%) |           67 (100.0%) |                  15.0 |                        3.0 |               -12.0
+Corner · Library      |      66 |       44 (66.7%) |           66 (100.0%) |                  16.0 |                        3.0 |               -13.0
+Corner · Monastery    |      58 |      58 (100.0%) |           58 (100.0%) |                  12.5 |                        2.0 |               -10.5
+Corner · Observatory  |      71 |       69 (97.2%) |           71 (100.0%) |                  11.0 |                        2.0 |                -9.0
+Corner · Stadium      |      71 |       46 (64.8%) |           71 (100.0%) |                  17.0 |                        3.0 |               -14.0
+Corner · Weavery      |      62 |       49 (79.0%) |           62 (100.0%) |                  14.0 |                        4.0 |               -10.0
+Edge · Bench          |     125 |       63 (50.4%) |           106 (84.8%) |                  16.0 |                        8.0 |                -8.0
+Edge · Conservatory   |      29 |       13 (44.8%) |            19 (65.5%) |                  16.0 |                        8.0 |                -8.0
+Edge · Laboratory     |      56 |       42 (75.0%) |            43 (76.8%) |                  15.5 |                        8.0 |                -7.5
+Edge · Library        |      53 |       38 (71.7%) |            49 (92.5%) |                  16.0 |                        6.0 |               -10.0
+Edge · Monastery      |     173 |      152 (87.9%) |           169 (97.7%) |                  12.0 |                        3.0 |                -9.0
+Edge · Observatory    |     188 |      165 (87.8%) |           182 (96.8%) |                  12.0 |                        3.0 |                -9.0
+Edge · Stadium        |      67 |       48 (71.6%) |            64 (95.5%) |                  13.0 |                        7.0 |                -6.0
+Edge · Weavery        |      27 |       14 (51.9%) |            26 (96.3%) |                  16.5 |                        3.0 |               -13.5
+Face · Bench          |      51 |       28 (54.9%) |            25 (49.0%) |                  16.0 |                       11.0 |                -5.0
+Face · Monastery      |     153 |      144 (94.1%) |           151 (98.7%) |                   9.0 |                        3.0 |                -6.0
+Face · Observatory    |     165 |      149 (90.3%) |           159 (96.4%) |                  10.0 |                        3.0 |                -7.0
+
+-- First City --
+Group                            | Cestors | Reached: control | Reached: experimental | Median round: control | Median round: experimental | Difference (rounds)
+---------------------------------|---------|------------------|-----------------------|-----------------------|----------------------------|--------------------
+All Cestors                      |    1600 |      867 (54.2%) |          1161 (72.6%) |                  16.0 |                        9.0 |                -7.0
+Face                             |     369 |      278 (75.3%) |           284 (77.0%) |                  15.0 |                        8.0 |                -7.0
+Edge                             |     718 |      357 (49.7%) |           475 (66.2%) |                  17.0 |                       10.0 |                -7.0
+Corner                           |     513 |      232 (45.2%) |           402 (78.4%) |                  18.0 |                       10.0 |                -8.0
+Native Miasak                    |     485 |      333 (68.7%) |           371 (76.5%) |                  15.0 |                        9.0 |                -6.0
+Native Egi                       |     581 |      274 (47.2%) |           396 (68.2%) |                  16.0 |                       10.0 |                -6.0
+Native Solu                      |     534 |      260 (48.7%) |           394 (73.8%) |                  17.0 |                       10.0 |                -7.0
+Face · ordinary Stamp            |      51 |       20 (39.2%) |            11 (21.6%) |                  19.5 |                       13.0 |                -6.5
+Face · Potential/Essence Stamp   |     318 |      258 (81.1%) |           273 (85.8%) |                  14.0 |                        8.0 |                -6.0
+Edge · ordinary Stamp            |     357 |      125 (35.0%) |           177 (49.6%) |                  18.0 |                       11.0 |                -7.0
+Edge · Potential/Essence Stamp   |     361 |      232 (64.3%) |           298 (82.5%) |                  16.0 |                        9.0 |                -7.0
+Corner · ordinary Stamp          |     384 |      132 (34.4%) |           279 (72.7%) |                  19.0 |                       11.0 |                -8.0
+Corner · Potential/Essence Stamp |     129 |      100 (77.5%) |           123 (95.3%) |                  16.0 |                        8.0 |                -8.0
+
+-- Fate of the starting village at game end --
+Group         | Cestors | Chartered C | Chartered E | Still a village C | Still a village E | Ghost Village C | Ghost Village E | Removed C | Removed E
+--------------|---------|-------------|-------------|-------------------|-------------------|-----------------|-----------------|-----------|----------
+All Cestors   |    1600 |        1234 |        1501 |               309 |                84 |               1 |               1 |        56 |        14
+Face          |     369 |         317 |         335 |                44 |                31 |               0 |               0 |         8 |         3
+Edge          |     718 |         527 |         654 |               164 |                53 |               1 |               1 |        26 |        10
+Corner        |     513 |         390 |         512 |               101 |                 0 |               0 |               0 |        22 |         1
+Native Miasak |     485 |         407 |         451 |                68 |                30 |               0 |               0 |        10 |         4
+Native Egi    |     581 |         414 |         538 |               144 |                37 |               1 |               1 |        22 |         5
+Native Solu   |     534 |         413 |         512 |                97 |                17 |               0 |               0 |        24 |         5
+
+Measurement                                    | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+-----------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+#071 removals (per game)                       |    0.14 |         0.04 |      -0.11 |          -75.0% |         [-0.1, -0.1] |                    yes
+#071 removals of a starting village (per game) |    0.14 |         0.04 |      -0.11 |          -75.0% |         [-0.1, -0.1] |                    yes
+
+== D. REMOTE MARKETPLACE UTILISATION (experimental condition only) ==
+Group                            | Cestors | Used remote access | Remote exchanges per Cestor | ...per user | Median round of first remote exchange | Eligible rounds per Cestor | Rounds suspended by #104 per Cestor | No remote exchange (no practical benefit)
+---------------------------------|---------|--------------------|-----------------------------|-------------|---------------------------------------|----------------------------|-------------------------------------|------------------------------------------
+All Cestors                      |    1600 |       1416 (88.5%) |                        1.04 |        1.17 |                                   3.0 |                        4.0 |                                0.07 |                               184 (11.5%)
+Face                             |     369 |        322 (87.3%) |                        0.93 |        1.06 |                                   3.0 |                        3.9 |                                0.07 |                                47 (12.7%)
+Edge                             |     718 |        606 (84.4%) |                        1.00 |        1.19 |                                   3.0 |                        5.0 |                                0.07 |                               112 (15.6%)
+Corner                           |     513 |        488 (95.1%) |                        1.17 |        1.23 |                                   3.0 |                        2.6 |                                0.07 |                                 25 (4.9%)
+Native Miasak                    |     485 |        428 (88.2%) |                        1.04 |        1.18 |                                   3.0 |                        4.6 |                                0.07 |                                57 (11.8%)
+Native Egi                       |     581 |        502 (86.4%) |                        1.02 |        1.18 |                                   3.0 |                        4.1 |                                0.06 |                                79 (13.6%)
+Native Solu                      |     534 |        486 (91.0%) |                        1.06 |        1.16 |                                   3.0 |                        3.4 |                                0.07 |                                 48 (9.0%)
+Face · ordinary Stamp            |      51 |         34 (66.7%) |                        1.04 |        1.56 |                                   9.0 |                       10.8 |                                0.16 |                                17 (33.3%)
+Face · Potential/Essence Stamp   |     318 |        288 (90.6%) |                        0.91 |        1.00 |                                   3.0 |                        2.8 |                                0.05 |                                 30 (9.4%)
+Edge · ordinary Stamp            |     357 |        285 (79.8%) |                        1.11 |        1.39 |                                   6.0 |                        7.1 |                                0.09 |                                72 (20.2%)
+Edge · Potential/Essence Stamp   |     361 |        321 (88.9%) |                        0.90 |        1.01 |                                   3.0 |                        2.9 |                                0.05 |                                40 (11.1%)
+Corner · ordinary Stamp          |     384 |        366 (95.3%) |                        1.24 |        1.31 |                                   3.0 |                        3.1 |                                0.09 |                                 18 (4.7%)
+Corner · Potential/Essence Stamp |     129 |        122 (94.6%) |                        0.95 |        1.00 |                                   2.0 |                        1.3 |                                0.01 |                                  7 (5.4%)
+Stamp: Bench                     |     238 |        204 (85.7%) |                        1.53 |        1.78 |                                   5.0 |                        7.6 |                                0.13 |                                34 (14.3%)
+Stamp: Laboratory                |     123 |        102 (82.9%) |                        0.84 |        1.01 |                                   3.0 |                        4.9 |                                0.10 |                                21 (17.1%)
+Stamp: Observatory               |     424 |        382 (90.1%) |                        0.91 |        1.01 |                                   3.0 |                        2.8 |                                0.04 |                                 42 (9.9%)
+Stamp: Weavery                   |      89 |        89 (100.0%) |                        1.83 |        1.83 |                                   2.0 |                        3.7 |                                0.12 |                                  0 (0.0%)
+Stamp: Conservatory              |      85 |         63 (74.1%) |                        0.74 |        1.00 |                                   3.0 |                        4.7 |                                0.07 |                                22 (25.9%)
+Stamp: Monastery                 |     384 |        349 (90.9%) |                        0.91 |        1.01 |                                   3.0 |                        2.4 |                                0.05 |                                 35 (9.1%)
+Stamp: Stadium                   |     138 |        121 (87.7%) |                        0.90 |        1.02 |                                   5.0 |                        4.7 |                                0.07 |                                17 (12.3%)
+Stamp: Library                   |     119 |        106 (89.1%) |                        0.92 |        1.04 |                                   3.0 |                        4.2 |                                0.03 |                                13 (10.9%)
+
+Group                        | Cestors | Used remote access | Remote exchanges per Cestor | ...per user | Median round of first remote exchange | Eligible rounds per Cestor | Rounds suspended by #104 per Cestor | No remote exchange (no practical benefit)
+-----------------------------|---------|--------------------|-----------------------------|-------------|---------------------------------------|----------------------------|-------------------------------------|------------------------------------------
+Living Archive               |      66 |         59 (89.4%) |                        0.89 |        1.00 |                                   3.0 |                        2.9 |                                0.06 |                                 7 (10.6%)
+Prophet of Unfolding         |      66 |         60 (90.9%) |                        0.92 |        1.02 |                                   3.0 |                        3.7 |                                0.12 |                                  6 (9.1%)
+Absolute Realist             |      51 |         34 (66.7%) |                        1.04 |        1.56 |                                   9.0 |                       10.8 |                                0.16 |                                17 (33.3%)
+Sovereign Falsehood          |      53 |         49 (92.5%) |                        0.92 |        1.00 |                                   3.0 |                        2.9 |                                0.00 |                                  4 (7.5%)
+Tyrant Flame                 |      71 |         61 (85.9%) |                        0.86 |        1.00 |                                   3.0 |                        3.3 |                                0.06 |                                10 (14.1%)
+Hollow Saint                 |      62 |         59 (95.2%) |                        0.95 |        1.00 |                                   2.0 |                        1.2 |                                0.00 |                                  3 (4.8%)
+Eternal Dynast               |      71 |         66 (93.0%) |                        0.97 |        1.05 |                                   3.0 |                        2.7 |                                0.08 |                                  5 (7.0%)
+Architect of Destiny         |      62 |        62 (100.0%) |                        1.92 |        1.92 |                                   2.0 |                        4.7 |                                0.13 |                                  0 (0.0%)
+Ascended Scholar             |      66 |         62 (93.9%) |                        0.95 |        1.02 |                                   3.0 |                        2.7 |                                0.03 |                                  4 (6.1%)
+Horizon Vessel               |      67 |         64 (95.5%) |                        0.96 |        1.00 |                                   3.0 |                        2.3 |                                0.06 |                                  3 (4.5%)
+Ghost Who Refuses to Fade    |      56 |         50 (89.3%) |                        0.89 |        1.00 |                                   3.0 |                        2.6 |                                0.07 |                                 6 (10.7%)
+Dreaming Zealot              |      71 |         66 (93.0%) |                        0.93 |        1.00 |                                   2.0 |                        1.4 |                                0.00 |                                  5 (7.0%)
+Living Fracture              |      58 |         56 (96.6%) |                        0.97 |        1.00 |                                   2.0 |                        1.2 |                                0.02 |                                  2 (3.4%)
+Abyss Eater                  |      62 |        62 (100.0%) |                        1.82 |        1.82 |                                   2.0 |                        3.6 |                                0.15 |                                  0 (0.0%)
+Mirror Sleeper               |      65 |         59 (90.8%) |                        0.94 |        1.03 |                                   6.0 |                        5.6 |                                0.08 |                                  6 (9.2%)
+Chronicler of Dreams         |      60 |         51 (85.0%) |                        0.85 |        1.00 |                                   3.0 |                        1.9 |                                0.00 |                                 9 (15.0%)
+Horizon Sleeper              |      69 |         65 (94.2%) |                        1.74 |        1.85 |                                   5.0 |                        6.5 |                                0.10 |                                  4 (5.8%)
+Architect of Mirages         |      55 |         51 (92.7%) |                        0.95 |        1.02 |                                   3.0 |                        2.5 |                                0.00 |                                  4 (7.3%)
+Ancestral Vanguard           |      61 |         35 (57.4%) |                        0.57 |        1.00 |                                   8.0 |                        8.3 |                                0.05 |                                26 (42.6%)
+Harbinger of Unfolding       |      68 |         61 (89.7%) |                        0.91 |        1.02 |                                   3.0 |                        2.7 |                                0.00 |                                 7 (10.3%)
+Echo of the Archive          |      58 |         53 (91.4%) |                        0.95 |        1.04 |                                   3.0 |                        4.0 |                                0.17 |                                  5 (8.6%)
+Blind Oracle                 |      56 |         46 (82.1%) |                        1.25 |        1.52 |                                   2.0 |                        6.4 |                                0.18 |                                10 (17.9%)
+Living Anchor of the Present |      56 |         43 (76.8%) |                        1.27 |        1.65 |                                   9.0 |                        9.2 |                                0.13 |                                13 (23.2%)
+Clean Slate                  |      50 |         37 (74.0%) |                        0.76 |        1.03 |                                   7.0 |                        7.1 |                                0.00 |                                13 (26.0%)
+Present-Locked Phantom       |      65 |         58 (89.2%) |                        0.89 |        1.00 |                                   3.0 |                        3.4 |                                0.06 |                                 7 (10.8%)
+Sovereign of the Sump        |      55 |         47 (85.5%) |                        0.85 |        1.00 |                                   3.0 |                        3.1 |                                0.05 |                                 8 (14.5%)
+
+-- Resources surrendered and acquired remotely, per starting Cestor (experimental) --
+Discipline  | Surrendered remotely | Acquired remotely | Surrendered at the Citadel (all, E) | Acquired at the Citadel (all, E) | Surrendered at the Citadel (all, C) | Acquired at the Citadel (all, C)
+------------|----------------------|-------------------|-------------------------------------|----------------------------------|-------------------------------------|---------------------------------
+Governance  |                 0.63 |              0.01 |                                5.40 |                             0.01 |                                3.36 |                             0.03
+Technology  |                 0.19 |              0.81 |                                4.88 |                             0.82 |                                2.86 |                             0.69
+Essence     |                 0.70 |              0.22 |                                3.24 |                             0.93 |                                2.45 |                             0.69
+Materials   |                 0.33 |              0.00 |                                5.32 |                             0.01 |                                3.48 |                             0.00
+Culture     |                 0.12 |              0.00 |                                0.46 |                             1.65 |                                0.38 |                             1.02
+Potential   |                 0.64 |              0.00 |                                2.30 |                             1.22 |                                2.13 |                             0.72
+Athleticism |                 0.22 |              0.00 |                                0.80 |                             1.56 |                                0.54 |                             1.04
+Knowledge   |                 0.19 |              0.00 |                                0.65 |                             1.58 |                                0.37 |                             1.04
+
+-- Did users of remote access win more? (experimental; association only) --
+Group         | Users | Users win % | Non-users | Non-users win %
+--------------|-------|-------------|-----------|----------------
+All Cestors   |  1416 |        26.2 |       184 |            15.8
+Face          |   322 |        34.2 |        47 |            17.0
+Edge          |   606 |        22.9 |       112 |            15.2
+Corner        |   488 |        25.0 |        25 |            16.0
+Native Miasak |   428 |        21.7 |        57 |            17.5
+Native Egi    |   502 |        26.9 |        79 |            15.2
+Native Solu   |   486 |        29.4 |        48 |            14.6
+
+== E. EDUCATION AND SPECIAL ABILITIES ==
+[All Cestors]
+Measurement                                           | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Levels beyond Initiate completed before first Charter |    0.50 |         0.41 |      -0.09 |          -18.2% |         [-0.1, -0.1] |                    yes
+Education levels completed, whole game                |    0.51 |         0.41 |      -0.09 |          -17.9% |         [-0.1, -0.1] |                    yes
+New Initiate Stamps                                   |    0.00 |         0.00 |       0.00 |          -20.0% |          [0.0, +0.0] |                     no
+Practitioner levels                                   |    0.40 |         0.33 |      -0.06 |          -15.7% |          [-0.1, 0.0] |                    yes
+Exemplar levels                                       |    0.11 |         0.08 |      -0.03 |          -26.3% |           [0.0, 0.0] |                    yes
+Cestors completing any level beyond Initiate (%)      |    39.5 |         33.3 |       -6.2 |          -15.7% |         [-7.7, -4.7] |                    yes
+
+[Face]
+Measurement                                           | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Levels beyond Initiate completed before first Charter |    0.35 |         0.29 |      -0.06 |          -17.1% |          [-0.1, 0.0] |                    yes
+Education levels completed, whole game                |    0.35 |         0.30 |      -0.05 |          -15.5% |          [-0.1, 0.0] |                    yes
+New Initiate Stamps                                   |    0.00 |         0.01 |      +0.01 |               — |          [0.0, +0.0] |                     no
+Practitioner levels                                   |    0.28 |         0.23 |      -0.05 |          -16.7% |          [-0.1, 0.0] |                    yes
+Exemplar levels                                       |    0.07 |         0.06 |      -0.01 |          -18.5% |          [0.0, +0.0] |                     no
+Cestors completing any level beyond Initiate (%)      |    27.6 |         23.0 |       -4.6 |          -16.7% |         [-7.5, -1.9] |                    yes
+
+[Edge]
+Measurement                                           | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Levels beyond Initiate completed before first Charter |    0.73 |         0.60 |      -0.14 |          -18.6% |         [-0.2, -0.1] |                    yes
+Education levels completed, whole game                |    0.75 |         0.61 |      -0.14 |          -18.4% |         [-0.2, -0.1] |                    yes
+New Initiate Stamps                                   |    0.00 |         0.00 |       0.00 |         -100.0% |           [0.0, 0.0] |                     no
+Practitioner levels                                   |    0.58 |         0.49 |      -0.09 |          -16.1% |         [-0.1, -0.1] |                    yes
+Exemplar levels                                       |    0.17 |         0.12 |      -0.04 |          -26.1% |          [-0.1, 0.0] |                    yes
+Cestors completing any level beyond Initiate (%)      |    58.1 |         48.7 |       -9.3 |          -16.1% |        [-11.9, -6.9] |                    yes
+
+[Corner]
+Measurement                                           | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Levels beyond Initiate completed before first Charter |    0.27 |         0.22 |      -0.05 |          -17.5% |          [-0.1, 0.0] |                    yes
+Education levels completed, whole game                |    0.28 |         0.23 |      -0.05 |          -18.3% |          [-0.1, 0.0] |                    yes
+New Initiate Stamps                                   |    0.01 |         0.00 |       0.00 |          -50.0% |          [0.0, +0.0] |                     no
+Practitioner levels                                   |    0.22 |         0.19 |      -0.03 |          -13.3% |          [-0.1, 0.0] |                    yes
+Exemplar levels                                       |    0.05 |         0.03 |      -0.02 |          -36.0% |          [0.0, +0.0] |                     no
+Cestors completing any level beyond Initiate (%)      |    22.0 |         19.1 |       -2.9 |          -13.3% |         [-5.4, -0.4] |                    yes
+
+[Native Miasak]
+Measurement                                           | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Levels beyond Initiate completed before first Charter |    0.61 |         0.55 |      -0.06 |           -9.7% |          [-0.1, 0.0] |                    yes
+Education levels completed, whole game                |    0.62 |         0.56 |      -0.06 |           -9.3% |          [-0.1, 0.0] |                    yes
+New Initiate Stamps                                   |    0.00 |         0.00 |      +0.00 |         +100.0% |          [0.0, +0.0] |                     no
+Practitioner levels                                   |    0.49 |         0.45 |      -0.04 |           -7.6% |          [-0.1, 0.0] |                    yes
+Exemplar levels                                       |    0.13 |         0.11 |      -0.02 |          -17.2% |         [-0.1, +0.0] |                     no
+Cestors completing any level beyond Initiate (%)      |    48.7 |         44.9 |       -3.7 |           -7.6% |         [-6.0, -1.5] |                    yes
+
+[Native Egi]
+Measurement                                           | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Levels beyond Initiate completed before first Charter |    0.47 |         0.38 |      -0.10 |          -20.4% |         [-0.1, -0.1] |                    yes
+Education levels completed, whole game                |    0.48 |         0.39 |      -0.10 |          -19.9% |         [-0.1, -0.1] |                    yes
+New Initiate Stamps                                   |    0.00 |         0.00 |       0.00 |            0.0% |          [0.0, +0.0] |                     no
+Practitioner levels                                   |    0.37 |         0.31 |      -0.06 |          -15.8% |          [-0.1, 0.0] |                    yes
+Exemplar levels                                       |    0.11 |         0.07 |      -0.04 |          -34.4% |          [-0.1, 0.0] |                    yes
+Cestors completing any level beyond Initiate (%)      |    37.0 |         31.2 |       -5.9 |          -15.8% |         [-8.3, -3.4] |                    yes
+
+[Native Solu]
+Measurement                                           | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Levels beyond Initiate completed before first Charter |    0.41 |         0.30 |      -0.11 |          -26.7% |         [-0.2, -0.1] |                    yes
+Education levels completed, whole game                |    0.42 |         0.31 |      -0.11 |          -27.0% |         [-0.2, -0.1] |                    yes
+New Initiate Stamps                                   |    0.00 |         0.00 |       0.00 |         -100.0% |           [0.0, 0.0] |                     no
+Practitioner levels                                   |    0.34 |         0.25 |      -0.09 |          -26.0% |         [-0.1, -0.1] |                    yes
+Exemplar levels                                       |    0.08 |         0.06 |      -0.02 |          -27.9% |          [0.0, +0.0] |                     no
+Cestors completing any level beyond Initiate (%)      |    33.9 |         25.1 |       -8.8 |          -26.0% |        [-11.8, -5.8] |                    yes
+
+[Face · ordinary Stamp]
+Measurement                                           | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Levels beyond Initiate completed before first Charter |    1.27 |         1.12 |      -0.16 |          -12.3% |         [-0.3, +0.0] |                     no
+Education levels completed, whole game                |    1.27 |         1.12 |      -0.16 |          -12.3% |         [-0.3, +0.0] |                     no
+New Initiate Stamps                                   |    0.00 |         0.00 |       0.00 |               — |           [0.0, 0.0] |                     no
+Practitioner levels                                   |    0.90 |         0.84 |      -0.06 |           -6.5% |          [-0.1, 0.0] |                     no
+Exemplar levels                                       |    0.37 |         0.27 |      -0.10 |          -26.3% |         [-0.2, +0.0] |                     no
+Cestors completing any level beyond Initiate (%)      |    90.2 |         84.3 |       -5.9 |           -6.5% |         [-13.6, 0.0] |                     no
+
+[Face · Potential/Essence Stamp]
+Measurement                                           | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Levels beyond Initiate completed before first Charter |    0.20 |         0.16 |      -0.04 |          -21.9% |          [-0.1, 0.0] |                     no
+Education levels completed, whole game                |    0.20 |         0.16 |      -0.04 |          -18.8% |         [-0.1, +0.0] |                     no
+New Initiate Stamps                                   |    0.00 |         0.01 |      +0.01 |               — |          [0.0, +0.0] |                     no
+Practitioner levels                                   |    0.18 |         0.13 |      -0.04 |          -25.0% |          [-0.1, 0.0] |                    yes
+Exemplar levels                                       |    0.03 |         0.03 |       0.00 |            0.0% |          [0.0, +0.0] |                     no
+Cestors completing any level beyond Initiate (%)      |    17.6 |         13.2 |       -4.4 |          -25.0% |         [-7.7, -1.3] |                    yes
+
+[Edge · ordinary Stamp]
+Measurement                                           | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Levels beyond Initiate completed before first Charter |    1.24 |         1.03 |      -0.21 |          -17.0% |         [-0.3, -0.1] |                    yes
+Education levels completed, whole game                |    1.26 |         1.05 |      -0.21 |          -16.7% |         [-0.3, -0.1] |                    yes
+New Initiate Stamps                                   |    0.00 |         0.00 |       0.00 |               — |           [0.0, 0.0] |                     no
+Practitioner levels                                   |    0.96 |         0.83 |      -0.13 |          -13.5% |         [-0.2, -0.1] |                    yes
+Exemplar levels                                       |    0.30 |         0.22 |      -0.08 |          -26.9% |          [-0.1, 0.0] |                    yes
+Cestors completing any level beyond Initiate (%)      |    95.5 |         82.6 |      -12.9 |          -13.5% |        [-16.7, -9.6] |                    yes
+
+[Edge · Potential/Essence Stamp]
+Measurement                                           | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Levels beyond Initiate completed before first Charter |    0.24 |         0.17 |      -0.06 |          -26.7% |          [-0.1, 0.0] |                    yes
+Education levels completed, whole game                |    0.24 |         0.18 |      -0.07 |          -27.3% |          [-0.1, 0.0] |                    yes
+New Initiate Stamps                                   |    0.00 |         0.00 |       0.00 |         -100.0% |           [0.0, 0.0] |                     no
+Practitioner levels                                   |    0.21 |         0.15 |      -0.06 |          -27.6% |          [-0.1, 0.0] |                    yes
+Exemplar levels                                       |    0.03 |         0.02 |      -0.01 |          -18.2% |          [0.0, +0.0] |                     no
+Cestors completing any level beyond Initiate (%)      |    21.1 |         15.2 |       -5.8 |          -27.6% |         [-9.0, -2.8] |                    yes
+
+[Corner · ordinary Stamp]
+Measurement                                           | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Levels beyond Initiate completed before first Charter |    0.32 |         0.27 |      -0.05 |          -17.1% |          [-0.1, 0.0] |                    yes
+Education levels completed, whole game                |    0.33 |         0.27 |      -0.07 |          -19.5% |          [-0.1, 0.0] |                    yes
+New Initiate Stamps                                   |    0.01 |         0.00 |      -0.01 |         -100.0% |           [0.0, 0.0] |                    yes
+Practitioner levels                                   |    0.27 |         0.23 |      -0.04 |          -15.5% |          [-0.1, 0.0] |                    yes
+Exemplar levels                                       |    0.05 |         0.04 |      -0.01 |          -23.8% |          [0.0, +0.0] |                     no
+Cestors completing any level beyond Initiate (%)      |    26.8 |         22.7 |       -4.2 |          -15.5% |         [-7.6, -1.0] |                    yes
+
+[Corner · Potential/Essence Stamp]
+Measurement                                           | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Levels beyond Initiate completed before first Charter |    0.11 |         0.09 |      -0.02 |          -21.4% |         [-0.1, +0.0] |                     no
+Education levels completed, whole game                |    0.11 |         0.10 |      -0.01 |           -7.1% |         [-0.1, +0.0] |                     no
+New Initiate Stamps                                   |    0.00 |         0.02 |      +0.02 |               — |          [0.0, +0.0] |                     no
+Practitioner levels                                   |    0.08 |         0.09 |      +0.01 |          +10.0% |          [0.0, +0.0] |                     no
+Exemplar levels                                       |    0.03 |         0.00 |      -0.03 |         -100.0% |          [-0.1, 0.0] |                    yes
+Cestors completing any level beyond Initiate (%)      |     7.8 |          8.5 |       +0.8 |          +10.0% |         [-1.6, +3.6] |                     no
+
+Measurement                                  | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+---------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Institutional ability activations (per game) |    3.69 |         4.14 |      +0.44 |          +12.1% |         [+0.1, +0.7] |                    yes
+Guardian ability activations (per game)      |    0.03 |         0.03 |      +0.00 |           +9.1% |          [0.0, +0.0] |                     no
+Distinct abilities activated in a game       |    1.14 |         1.31 |      +0.17 |          +14.9% |         [+0.1, +0.2] |                    yes
+Ability activations per game-round           |    0.19 |         0.30 |      +0.11 |          +60.4% |         [+0.1, +0.1] |                    yes
+
+Ability coverage across all 400 games (82 abilities) | Control | Experimental | Difference
+-----------------------------------------------------|---------|--------------|-----------
+Distinct abilities activated at least once           |      27 |           25 |         -2
+...institutional (of 56)                             |      24 |           22 |         -2
+...Guardian (of 26)                                  |       3 |            3 |          0
+Never held by any Lord or Guardian                   |      36 |           39 |          3
+Held but never activated                             |      19 |           18 |         -1
+
+Activated in experimental only: Guardian · The Last Offering; Guardian · A Presence That Remains
+Activated in control only: Ancestral Vanguard — For Those Who Came Before; Guardian · A Glimpse of Tomorrow; Guardian · Tomorrow Awaits; Absolute Realist — The Transparent Bargain
+
+Ability (totals over 400 games)                         | Control | Experimental | Difference
+--------------------------------------------------------|---------|--------------|-----------
+Living Archive — Memory Returned to the Void            |     312 |          272 |      -40.0
+Chronicler of Dreams — The Stories That Might Have Been |     267 |          310 |      +43.0
+Sovereign of the Sump — Return to Potential             |     158 |          240 |      +82.0
+Hollow Saint — The Empty Vessel                         |     163 |          163 |        0.0
+Sovereign Falsehood — Else Made Form                    |     131 |          129 |       -2.0
+Living Fracture — Through the Cracks                    |     130 |          116 |      -14.0
+Dreaming Zealot — The Roads Yet Unmade                  |      91 |          123 |      +32.0
+Blind Oracle — Prepared Storehouses                     |      73 |           51 |      -22.0
+Abyss Eater — Manifestation of the Unmade               |      37 |           74 |      +37.0
+Architect of Mirages — Restoration of the Possible      |      33 |           49 |      +16.0
+Present-Locked Phantom — Bound to the Moment            |      26 |           37 |      +11.0
+Prophet of Unfolding — Foretold Shelter                 |      12 |           27 |      +15.0
+Tyrant Flame — The Flame of the Self                    |      14 |           16 |       +2.0
+Ascended Scholar — The Consequence of Ignorance         |       9 |           17 |       +8.0
+Ghost Who Refuses to Fade — I Refuse to Fade            |       3 |           11 |       +8.0
+Guardian · The Remembered Road                          |       4 |            9 |       +5.0
+Harbinger of Unfolding — The Beckoning Horizon          |       4 |            7 |       +3.0
+Clean Slate — A Fresh Understanding                     |       4 |            5 |       +1.0
+Guardian · Tomorrow Awaits                              |       5 |            0 |       -5.0
+Mirror Sleeper — Historical Precedent                   |       2 |            1 |       -1.0
+Blind Oracle — Anticipatory Compound                    |       1 |            2 |       +1.0
+Mirror Sleeper — Measured Strike                        |       1 |            2 |       +1.0
+Architect of Destiny — The Authority of Tomorrow        |       1 |            1 |        0.0
+Guardian · A Glimpse of Tomorrow                        |       2 |            0 |       -2.0
+Eternal Dynast — Unyielding Lineage                     |       1 |            1 |        0.0
+Absolute Realist — The Transparent Bargain              |       2 |            0 |       -2.0
+Guardian · The Last Offering                            |       0 |            2 |       +2.0
+Ancestral Vanguard — For Those Who Came Before          |       1 |            0 |       -1.0
+Guardian · A Presence That Remains                      |       0 |            1 |       +1.0
+
+== F. GAME PROGRESSION ==
+Measurement                                           |    Control | Experimental | Difference
+------------------------------------------------------|------------|--------------|-----------
+Games reaching 10 VP                                  | 400 of 400 |   400 of 400 |          0
+Unfinished games (round cap 400)                      |          0 |            0 |          0
+Game length, median rounds                            |         20 |           14 |       -6.0
+Game length, mean rounds                              |      20.20 |        13.98 |      -6.22
+Game length, minimum                                  |          9 |            9 |          0
+Game length, maximum                                  |         40 |           24 |        -16
+First City in the game, median round                  |         14 |            8 |       -6.0
+Winner: rounds from own first City to victory, median |          6 |            5 |       -1.0
+
+Game length (rounds) | Control games | Experimental games | Difference
+---------------------|---------------|--------------------|-----------
+≤12                  |            13 |                110 |      +97.0
+13-15                |            47 |                193 |     +146.0
+16-18                |            85 |                 79 |       -6.0
+19-22                |           140 |                 15 |     -125.0
+23-28                |           100 |                  3 |      -97.0
+29+                  |            15 |                  0 |      -15.0
+
+Measurement                                             | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+--------------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Game length, mean rounds                                |   20.20 |        13.98 |      -6.22 |          -30.8% |         [-6.7, -5.8] |                    yes
+Winner first City → victory, mean rounds                |    5.82 |         5.52 |      -0.30 |           -5.2% |          [-0.6, 0.0] |                    yes
+First City in the game, mean round                      |   13.92 |         7.73 |      -6.19 |          -44.5% |         [-6.6, -5.8] |                    yes
+Municipal Charters granted per game                     |   19.79 |        25.70 |      +5.92 |          +29.9% |         [+5.1, +6.8] |                    yes
+Towns standing at game end                              |    4.18 |         5.87 |      +1.69 |          +40.5% |         [+1.2, +2.2] |                    yes
+Cities established per game                             |   15.61 |        19.84 |      +4.23 |          +27.1% |         [+3.6, +4.9] |                    yes
+Villages founded per game (excluding starting villages) |   19.27 |        24.92 |      +5.65 |          +29.3% |         [+4.8, +6.5] |                    yes
+Foundations installed per game                          |  145.48 |       186.78 |     +41.30 |          +28.4% |       [+35.3, +47.8] |                    yes
+Lords conjured per game                                 |   16.24 |        22.03 |      +5.80 |          +35.7% |         [+5.0, +6.6] |                    yes
+Charters per game-round (pace)                          |    0.99 |         1.85 |      +0.85 |          +85.5% |         [+0.8, +0.9] |                    yes
+Cities per game-round (pace)                            |    0.79 |         1.43 |      +0.64 |          +81.0% |         [+0.6, +0.7] |                    yes
+
+Measurement                                   | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+----------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Living Lords per Cestor, averaged over rounds |    1.60 |         2.32 |      +0.72 |          +44.8% |         [+0.7, +0.8] |                    yes
+Living Lords per Cestor at game end           |    5.05 |         6.49 |      +1.45 |          +28.7% |         [+1.2, +1.7] |                    yes
+Resources produced per Cestor, whole game     |   132.7 |        180.0 |      +47.3 |          +35.6% |       [+36.7, +57.3] |                    yes
+Resources produced per Cestor per round       |    6.49 |        12.48 |      +6.00 |          +92.5% |         [+5.5, +6.4] |                    yes
+Foundations installed per Cestor              |    36.4 |         46.7 |      +10.3 |          +28.4% |        [+8.8, +11.9] |                    yes
+Unspent tokens at game end per Cestor         |    90.9 |        122.4 |      +31.5 |          +34.7% |       [+22.3, +40.0] |                    yes
+Mean final VP, all Cestors                    |     3.9 |          5.0 |       +1.1 |          +27.1% |         [+0.9, +1.2] |                    yes
+Non-winners finishing with 0 VP (share, %)    |    61.1 |         36.6 |      -24.5 |          -40.1% |       [-28.3, -20.8] |                    yes
+
+Final VP | Control: Cestors | Control % | Experimental: Cestors | Experimental % | Difference (pp)
+---------|------------------|-----------|-----------------------|----------------|----------------
+0        |              733 |      45.8 |                   439 |           27.4 |           -18.4
+1        |               38 |       2.4 |                    42 |            2.6 |            +0.3
+2        |               61 |       3.8 |                    67 |            4.2 |            +0.4
+3        |               65 |       4.1 |                   103 |            6.4 |            +2.4
+4        |               68 |       4.3 |                   101 |            6.3 |            +2.1
+5        |               50 |       3.1 |                    98 |            6.1 |            +3.0
+6        |               52 |       3.3 |                   113 |            7.1 |            +3.8
+7        |               46 |       2.9 |                    93 |            5.8 |            +2.9
+8        |               50 |       3.1 |                    70 |            4.4 |            +1.3
+9        |               37 |       2.3 |                    74 |            4.6 |            +2.3
+10       |              400 |      25.0 |                   400 |           25.0 |             0.0
+
+-- Resources by discipline, per starting Cestor --
+Discipline  | Produced C | Produced E | Foundations C | Foundations E | Unspent at end C | Unspent at end E
+------------|------------|------------|---------------|---------------|------------------|-----------------
+Governance  |      20.81 |      29.24 |          5.08 |          6.40 |            13.59 |            18.59
+Technology  |      19.56 |      27.99 |          4.94 |          6.41 |            12.67 |            17.62
+Essence     |      18.15 |      23.80 |          4.52 |          5.90 |            11.92 |            15.55
+Materials   |      19.35 |      27.53 |          5.19 |          6.49 |            12.78 |            17.70
+Culture     |      13.99 |      18.13 |          4.43 |          5.76 |            10.23 |            13.56
+Potential   |      15.82 |      19.96 |          4.21 |          5.42 |            11.24 |            14.49
+Athleticism |      12.85 |      17.00 |          4.05 |          5.19 |             9.55 |            12.77
+Knowledge   |      12.21 |      16.33 |          3.95 |          5.12 |             8.92 |            12.15
+
+== G. STRATEGIC INTERACTION (per game, and per 10 game-rounds) ==
+Measurement                        | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+-----------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Attacks                            |    4.14 |         4.76 |      +0.62 |          +14.8% |         [+0.2, +1.1] |                    yes
+Mutual attacks                     |    0.14 |         0.05 |      -0.09 |          -64.8% |          [-0.1, 0.0] |                    yes
+Lord deaths                        |    0.05 |         0.06 |      +0.00 |           +4.8% |          [0.0, +0.0] |                     no
+Negotiations (Diplomacy responses) |    0.38 |         0.64 |      +0.25 |          +66.0% |         [+0.2, +0.4] |                    yes
+Completed private trades           |    0.34 |         0.52 |      +0.18 |          +51.5% |         [+0.1, +0.3] |                    yes
+Betrayals                          |    0.02 |         0.07 |      +0.05 |         +250.0% |         [+0.0, +0.1] |                    yes
+Bridges constructed                |    0.00 |         0.01 |      +0.00 |         +200.0% |          [0.0, +0.0] |                     no
+Ghost Villages created             |    0.02 |         0.01 |      -0.01 |          -66.7% |          [0.0, +0.0] |                     no
+Ghost Villages reclaimed           |    0.01 |         0.00 |      -0.01 |         -100.0% |           [0.0, 0.0] |                    yes
+Physical Citadel exchanges         |   20.94 |        26.96 |      +6.02 |          +28.7% |         [+4.5, +7.7] |                    yes
+Remote Citadel exchanges           |    0.00 |         4.16 |      +4.16 |               — |         [+4.0, +4.3] |                    yes
+
+Measurement                                      | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+-------------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Attacks per 10 rounds                            |    1.98 |         3.25 |      +1.27 |          +64.0% |         [+1.0, +1.5] |                    yes
+Mutual attacks per 10 rounds                     |    0.06 |         0.04 |      -0.03 |          -42.8% |          [-0.1, 0.0] |                    yes
+Lord deaths per 10 rounds                        |    0.02 |         0.04 |      +0.01 |          +69.0% |          [0.0, +0.0] |                     no
+Negotiations (Diplomacy responses) per 10 rounds |    0.20 |         0.47 |      +0.26 |         +131.9% |         [+0.2, +0.3] |                    yes
+Completed private trades per 10 rounds           |    0.18 |         0.38 |      +0.20 |         +116.3% |         [+0.1, +0.3] |                    yes
+Betrayals per 10 rounds                          |    0.01 |         0.05 |      +0.04 |         +312.8% |         [+0.0, +0.1] |                    yes
+
+== H. SITUATION CARD PERFORMANCE ==
+Measurement                                  | Control | Experimental | Difference
+---------------------------------------------|---------|--------------|-----------
+Situation Cards revealed (400 games)         |    8081 |         5593 |      -2488
+Revealed per game                            |   20.20 |        13.98 |      -6.22
+Share of reveals with no eligible Cestor (%) |    22.6 |         20.2 |       -2.4
+
+Measurement                                    | Control | Experimental | Difference | Relative change | 95% CI of difference | Beyond sampling noise?
+-----------------------------------------------|---------|--------------|------------|-----------------|----------------------|-----------------------
+Tokens gained directly from cards              |    6.71 |         5.57 |      -1.14 |          -17.0% |         [-1.5, -0.8] |                    yes
+Tokens lost directly to cards                  |    0.94 |         1.00 |      +0.05 |           +5.6% |         [-0.1, +0.2] |                     no
+Extra production caused by cards               |    9.21 |        11.29 |      +2.09 |          +22.7% |         [+0.2, +4.0] |                    yes
+Production removed by cards                    |    6.70 |         8.74 |      +2.04 |          +30.4% |         [+0.5, +3.6] |                    yes
+Foundations destroyed by cards                 |    0.86 |         0.92 |      +0.06 |           +7.3% |         [-0.1, +0.3] |                     no
+Settlements removed by cards                   |    0.14 |         0.04 |      -0.11 |          -75.0% |         [-0.1, -0.1] |                    yes
+Rounds with 2+ extended Situations compounding |    1.46 |         1.02 |      -0.44 |          -30.3% |         [-0.5, -0.3] |                    yes
+
+-- Marketplace-related cards and #071 --
+Card                                     | Reveals C | Reveals E | No eligible % C | No eligible % E | Exchanges while active C | Exchanges while active E | ...of which remote (E)
+-----------------------------------------|-----------|-----------|-----------------|-----------------|--------------------------|--------------------------|-----------------------
+#071 An Objection to an Abandoned Claim  |        69 |        44 |            18.8 |            68.2 |                          |                          |                       
+#097 The Great Marketplace Festival      |        59 |        41 |       (no roll) |       (no roll) |                       79 |                      194 |                     64
+#098 A Merchant’s Favor                  |        77 |        50 |            76.6 |            16.0 |                       98 |                      155 |                     30
+#099 A Merchant’s Generosity             |        80 |        55 |       (no roll) |       (no roll) |                       91 |                      139 |                     17
+#100 The Specialized Market              |        57 |        44 |       (no roll) |       (no roll) |                       19 |                       51 |                      1
+#101 The Merchant’s Lottery              |        66 |        53 |            69.7 |            20.8 |                        0 |                        0 |                      0
+#102 An Unfortunate Negotiation          |        54 |        37 |            57.4 |            29.7 |                      114 |                      119 |                     16
+#103 A Commercial Dispute                |        65 |        46 |            98.5 |            97.8 |                       11 |                        0 |                      0
+#104 The Smith Family Clan Is in Session |        66 |        44 |       (no roll) |       (no roll) |                        0 |                        0 |                      0
+
+Exchanges at a non-standard rate (400 games) | Control | Experimental | Difference
+---------------------------------------------|---------|--------------|-----------
+Rate 1 for 1                                 |      79 |          194 |        115
+Rate 2 for 1                                 |      97 |          101 |          4
+Rate 4 for 1                                 |      43 |           26 |        -17
+
+-- Every card: reveals and no-eligible share (dice cards) --
+Card                                      | Dice? | Reveals C | Reveals E | No effect % C | No effect % E | Difference (pp)
+------------------------------------------|-------|-----------|-----------|---------------|---------------|----------------
+#001 The Festival of Endurance            |       |        61 |        37 |               |               |                
+#002 A Period of Physical Prosperity      |       |        65 |        46 |               |               |                
+#003 An Exhausting Tournament             |       |        87 |        55 |               |               |                
+#004 The Champion’s Example               |   yes |        55 |        37 |          74.5 |          83.8 |            +9.2
+#005 The Champion’s Purse                 |   yes |        67 |        48 |          65.7 |          62.5 |            -3.2
+#006 Pulled Muscles                       |   yes |        62 |        49 |          69.4 |          67.3 |            -2.0
+#007 The Stadium Falls Silent             |       |        50 |        35 |               |               |                
+#008 The Exhibition Games                 |   yes |        58 |        44 |          63.8 |          59.1 |            -4.7
+#009 The Golden Age of Reason             |       |        76 |        59 |               |               |                
+#010 Rediscovered Manuscripts             |       |        75 |        49 |               |               |                
+#011 Wisdom of the Ancestors              |       |        63 |        41 |               |               |                
+#012 The Scholarly Debate                 |   yes |        83 |        51 |          68.7 |          68.6 |             0.0
+#013 A Rare Manuscript                    |   yes |        61 |        43 |          72.1 |          72.1 |             0.0
+#014 The Misplaced Manuscript             |   yes |        67 |        48 |          68.7 |          68.8 |            +0.1
+#015 The Great Silence                    |       |        67 |        44 |               |               |                
+#016 The Disputed Discovery               |   yes |        81 |        64 |          65.4 |          67.2 |            +1.8
+#017 The Cultural Renaissance             |       |        79 |        57 |               |               |                
+#018 Eight Centuries of Harmony           |       |        63 |        41 |               |               |                
+#019 A Masterpiece Unveiled               |   yes |        62 |        44 |          74.2 |          70.5 |            -3.7
+#020 The Traveling Exhibition             |       |        56 |        35 |               |               |                
+#021 The Patron of the Arts               |   yes |        53 |        41 |           1.9 |           2.4 |            +0.6
+#022 Creative Exhaustion                  |       |        64 |        44 |               |               |                
+#023 The Empty Auditorium                 |   yes |        65 |        45 |          61.5 |          40.0 |           -21.5
+#024 The Critics Have Spoken              |   yes |        82 |        54 |          80.5 |          77.8 |            -2.7
+#025 The Abundant Void                    |       |        61 |        43 |               |               |                
+#026 The Day of Stillness                 |       |        68 |        48 |               |               |                
+#027 An Answered Prayer                   |   yes |        70 |        49 |          21.4 |          22.4 |            +1.0
+#028 The Vow of Silence                   |       |        68 |        45 |               |               |                
+#029 An Unexpected Revelation             |   yes |        76 |        51 |          26.3 |          27.5 |            +1.1
+#030 Distracted Meditation                |   yes |        65 |        47 |          98.5 |          97.9 |            -0.6
+#031 The Silence of the Void              |       |        64 |        45 |               |               |                
+#032 An Unequal Revelation                |   yes |        76 |        53 |          28.9 |          24.5 |            -4.4
+#033 The Grand Assembly                   |       |        58 |        41 |               |               |                
+#034 An Age of Cooperation                |       |        70 |        48 |               |               |                
+#035 The Distinguished Statesman          |   yes |        63 |        42 |          55.6 |          47.6 |            -7.9
+#036 The Emergency Session                |       |        68 |        50 |               |               |                
+#037 A Favorable Recommendation           |   yes |        62 |        45 |           9.7 |          33.3 |           +23.7
+#038 Parliamentary Deadlock               |   yes |        71 |        49 |          42.3 |          40.8 |            -1.4
+#039 A Breakdown in Negotiations          |       |        65 |        42 |               |               |                
+#040 The Political Scandal                |   yes |        71 |        44 |          59.2 |          61.4 |            +2.2
+#041 The Engineering Revolution           |       |        51 |        33 |               |               |                
+#042 A Scientific Breakthrough            |       |        71 |        44 |               |               |                
+#043 The Successful Experiment            |       |        70 |        52 |               |               |                
+#044 Experimental Engineering             |   yes |        73 |        49 |           0.0 |           0.0 |             0.0
+#045 The Research Grant                   |   yes |        54 |        38 |          72.2 |          76.3 |            +4.1
+#046 Structural Concerns                  |   yes |        72 |        48 |          61.1 |          45.8 |           -15.3
+#047 The Great Experimental Failure       |       |        80 |        60 |               |               |                
+#048 The Fortunes of Discovery            |   yes |        63 |        42 |          66.7 |          69.0 |            +2.4
+#049 The Celestial Alignment              |       |        77 |        53 |               |               |                
+#050 Favorable Stars                      |       |        77 |        54 |               |               |                
+#051 A Night of Revelation                |       |        78 |        51 |               |               |                
+#052 The Wandering Star                   |   yes |        47 |        34 |          19.1 |          14.7 |            -4.4
+#053 The Gift of the Heavens              |   yes |        59 |        45 |          23.7 |          22.2 |            -1.5
+#054 Clouded Heavens                      |   yes |        76 |        48 |         100.0 |         100.0 |             0.0
+#055 The Darkened Sky                     |       |        63 |        44 |               |               |                
+#056 The Uneven Alignment                 |   yes |        58 |        43 |          29.3 |          27.9 |            -1.4
+#057 The Bountiful Harvest                |   yes |        82 |        56 |          40.2 |          19.6 |           -20.6
+#058 The Festival of Threads              |       |        59 |        34 |               |               |                
+#059 An Industrious Season                |       |        75 |        51 |               |               |                
+#060 A Failed Delivery                    |   yes |        57 |        40 |          47.4 |          12.5 |           -34.9
+#061 Unequal Prosperity                   |   yes |        68 |        46 |           0.0 |           0.0 |             0.0
+#062 Surplus Goods                        |       |        62 |        49 |               |               |                
+#063 The Broken Distribution Chain        |       |        74 |        48 |               |               |                
+#064 The Empty Storehouses                |   yes |        66 |        46 |          40.9 |          15.2 |           -25.7
+#065 The Generosity of the Gnomes         |   yes |        66 |        41 |           3.0 |           2.4 |            -0.6
+#066 A Gift from the Landowners           |       |        66 |        54 |               |               |                
+#067 A Charter of Friendship              |       |        51 |        33 |               |               |                
+#068 The Gnomes Request an Offering       |       |        67 |        48 |               |               |                
+#069 The Gnomes Inspect the Settlements   |   yes |        64 |        45 |          45.3 |          22.2 |           -23.1
+#070 The Gnomes Are Not Amused            |       |        79 |        52 |               |               |                
+#071 An Objection to an Abandoned Claim   |   yes |        69 |        44 |          18.8 |          68.2 |           +49.3
+#072 The Land Is Reclaimed                |   yes |        62 |        40 |         100.0 |         100.0 |             0.0
+#073 Harmony of the Axes                  |       |        70 |        49 |               |               |                
+#074 The Mist Recedes                     |       |        71 |        55 |               |               |                
+#075 The Strength of the Self             |   yes |        55 |        28 |           9.1 |          10.7 |            +1.6
+#076 The Weight of the Clay Vessel        |       |        63 |        43 |               |               |                
+#077 An Unexpected Human Visitor          |   yes |        69 |        40 |           0.0 |           0.0 |             0.0
+#078 The Thickening Mist                  |   yes |        68 |        47 |          20.6 |          10.6 |            -9.9
+#079 Human Interference                   |   yes |        74 |        60 |           0.0 |           0.0 |             0.0
+#080 Cosmological Turbulence              |       |        72 |        52 |               |               |                
+#081 A Guardian’s Intervention            |   yes |        64 |        50 |         100.0 |         100.0 |             0.0
+#082 Courage in Adversity                 |       |        66 |        48 |               |               |                
+#083 A Spirit of Cooperation              |       |        71 |        46 |               |               |                
+#084 Peace Falls Upon the Land            |       |        67 |        50 |               |               |                
+#085 The Advantage of Initiative          |   yes |        72 |        44 |           0.0 |           0.0 |             0.0
+#086 A Moment of Hesitation               |   yes |        72 |        55 |          80.6 |          78.2 |            -2.4
+#087 The Guardians Fall Silent            |   yes |        46 |        38 |         100.0 |         100.0 |             0.0
+#088 An Age of Hostility                  |       |        74 |        53 |               |               |                
+#089 The Swiftest of Days                 |       |        62 |        36 |               |               |                
+#090 An Unexpected Detour                 |   yes |        70 |        53 |           0.0 |           0.0 |             0.0
+#091 Efficient Transportation             |   yes |        78 |        53 |           0.0 |           0.0 |             0.0
+#092 An Extended Journey                  |       |        68 |        47 |               |               |                
+#093 The Race Across the Realm            |   yes |        73 |        46 |           0.0 |           0.0 |             0.0
+#094 A Traveler’s Provisions              |   yes |        75 |        55 |           0.0 |           0.0 |             0.0
+#095 The Shifting Sands                   |       |        72 |        49 |               |               |                
+#096 The Axisseer Requires Maintenance    |       |        64 |        41 |               |               |                
+#097 The Great Marketplace Festival       |       |        59 |        41 |               |               |                
+#098 A Merchant’s Favor                   |   yes |        77 |        50 |          76.6 |          16.0 |           -60.6
+#099 A Merchant’s Generosity              |       |        80 |        55 |               |               |                
+#100 The Specialized Market               |       |        57 |        44 |               |               |                
+#101 The Merchant’s Lottery               |   yes |        66 |        53 |          69.7 |          20.8 |           -48.9
+#102 An Unfortunate Negotiation           |   yes |        54 |        37 |          57.4 |          29.7 |           -27.7
+#103 A Commercial Dispute                 |   yes |        65 |        46 |          98.5 |          97.8 |            -0.6
+#104 The Smith Family Clan Is in Session  |       |        66 |        44 |               |               |                
+#105 The Metropolitan Renaissance         |       |        58 |        41 |               |               |                
+#106 Favorable Construction Conditions    |       |        74 |        52 |               |               |                
+#107 A Flourishing Community              |   yes |        71 |        52 |           0.0 |           1.9 |            +1.9
+#108 An Era of Specialization             |       |        61 |        39 |               |               |                
+#109 The Fortunes of Municipal Prosperity |   yes |        78 |        50 |          42.3 |          16.0 |           -26.3
+#110 The Village Fire                     |   yes |        73 |        53 |           8.2 |          47.2 |           +39.0
+#111 Construction Suspended               |       |        72 |        45 |               |               |                
+#112 The Great Urban Fire                 |   yes |        77 |        62 |          51.9 |          17.7 |           -34.2
+#113 An Extraordinary Season              |   yes |        63 |        37 |          34.9 |          16.2 |           -18.7
+#114 The Unequal Rains                    |   yes |        69 |        44 |          24.6 |          13.6 |           -11.0
+#115 The Cooling Winds                    |       |        59 |        37 |               |               |                
+#116 A Peculiarly Uneventful Day          |       |        71 |        52 |               |               |                
+#117 The Rising Waters                    |   yes |        81 |        49 |          72.8 |          46.9 |           -25.9
+#118 The Scorching Sun                    |   yes |        81 |        62 |          91.4 |          88.7 |            -2.6
+#119 The Great Drought                    |       |        52 |        36 |               |               |                
+#120 The Great Flood                      |       |        67 |        56 |               |               |                
+
+== I. SECONDARY BALANCE ==
+Category | Starting Cestors (each condition) | Control win % | Experimental win % | Difference (pp) | 95% CI of difference | Beyond sampling noise?
+---------|-----------------------------------|---------------|--------------------|-----------------|----------------------|-----------------------
+Builder  |                               400 |          26.3 |               24.8 |            -1.5 |         [-6.0, +3.0] |                     no
+Balanced |                               400 |          26.3 |               31.0 |            +4.8 |          [0.0, +9.5] |                     no
+Warlord  |                               400 |          19.8 |               15.5 |            -4.2 |         [-9.0, +0.3] |                     no
+Merchant |                               400 |          27.8 |               28.8 |            +1.0 |         [-4.0, +6.5] |                     no
+
+Category                  | Starting Cestors (each condition) | Control win % | Experimental win % | Difference (pp) | 95% CI of difference | Beyond sampling noise?
+--------------------------|-----------------------------------|---------------|--------------------|-----------------|----------------------|-----------------------
+Seat 1                    |                               400 |          25.8 |               26.8 |            +1.0 |         [-3.7, +5.8] |                     no
+Seat 2                    |                               400 |          26.3 |               23.5 |            -2.7 |         [-7.5, +1.8] |                     no
+Seat 3                    |                               400 |          22.5 |               24.3 |            +1.8 |         [-3.5, +6.5] |                     no
+Seat 4                    |                               400 |          25.5 |               25.5 |             0.0 |         [-4.7, +4.5] |                     no
+Position 1 (First Cestor) |                               400 |          23.8 |               25.5 |            +1.8 |         [-3.0, +6.8] |                     no
+Position 2                |                               400 |          23.3 |               23.5 |            +0.3 |         [-4.2, +4.8] |                     no
+Position 3                |                               400 |          24.8 |               26.3 |            +1.5 |         [-3.0, +6.0] |                     no
+Position 4                |                               400 |          28.3 |               24.8 |            -3.5 |         [-8.5, +1.5] |                     no
+
+Paired games won by the same Cestor (same seat, same Archetype) in both conditions: 207 of 400 (51.8%). Chance level about 25%.
+
+== PAIRED STARTS: SAME SEED, SAME SEAT, SAME ARCHETYPE ==
+Outcome for the same Cestor in the paired game | Count
+-----------------------------------------------|------
+Won in both                                    |   207
+Won in control only                            |   193
+Won in experimental only                       |   193
+Won in neither                                 |  1007
+
+Start group   | Paired Cestors | Lost→won | Won→lost |   Net
+--------------|----------------|----------|----------|------
+Corner · Egi  |            260 |       39 |       12 | +27.0
+Corner · Solu |            253 |       36 |       20 | +16.0
+Edge · Egi    |            250 |       27 |       30 |  -3.0
+Edge · Miasak |            249 |       25 |       27 |  -2.0
+Edge · Solu   |            219 |       30 |       24 |  +6.0
+Face · Egi    |             71 |        8 |       11 |  -3.0
+Face · Miasak |            236 |        9 |       57 | -48.0
+Face · Solu   |             62 |       19 |       12 |  +7.0

@@ -11,7 +11,8 @@
   const allP = st => st.players.slice();
   const withLord = st => st.players.filter(p => living(st, p).length);
   const chartered = st => st.players.filter(p => st.settlements.some(s => s.owner === p.idx && s.chartered));
-  const atMarket = st => st.players.filter(p => living(st, p).some(l => CC.citadelEligible(st, l, true)));
+  // marketplace eligibility; under the experimental Early Remote Citadel Access, remote eligibility also qualifies
+  const atMarket = st => st.players.filter(p => living(st, p).some(l => CC.citadelEligible(st, l, true)) || CC.remoteEligible(st, p, true));
   const producing = res => st => st.players.filter(p => CC.ordinarilyProduces(st, p, res));
   const devCells = n => st => st.players.filter(p => st.settlements.some(s => s.owner === p.idx && s.kind !== 'ghost' && CC.ringRoom(st, s) >= n));
   const spellOf = l => { const w = CC.archById(l.arch).wedges.Observatory; return w && has(l, 'Observatory') ? w : null; };
@@ -115,7 +116,7 @@
     68: { gnomeOffering: true },
     69: { roll: chartered, high: true, low: true, reveal: (st, s) => { gainChoice(st, P(st, s, 'high'), 3); loseChoice(st, P(st, s, 'low'), 2); } },
     70: { noClaim: true },
-    71: { roll: st => st.players.filter(p => CC.dormantVillages(st, p).length), low: true, reveal: (st, s) => { const p = P(st, s, 'low'); if (!p) return; const v = CC.AI.chooseSacrifice(st, CC.dormantVillages(st, p)); CC.removeSettlement(st, v, false); } },
+    71: { roll: st => st.players.filter(p => CC.dormantVillages(st, p).length), low: true, reveal: (st, s) => { const p = P(st, s, 'low'); if (!p) return; const v = CC.AI.chooseSacrifice(st, CC.dormantVillages(st, p)); if (v) { CC.pstat(p, 'sit071Removed'); if (v.starter) CC.pstat(p, 'sit071Starter'); } CC.removeSettlement(st, v, false); } },
     72: { roll: st => st.players.filter(p => st.settlements.some(s => s.kind === 'ghost' && s.formerOwner === p.idx)), low: true, reveal: (st, s) => { const p = P(st, s, 'low'); if (!p) return; const g = CC.AI.chooseSacrifice(st, st.settlements.filter(x => x.kind === 'ghost' && x.formerOwner === p.idx)); CC.removeSettlement(st, g, true); } },
     // ---------------- Cosmology & humans
     73: { move: () => 2, combat: (st, s, l, k) => k === 'defense' ? 1 : 0 },

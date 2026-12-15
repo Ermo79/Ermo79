@@ -45,6 +45,9 @@
     // 0 = Playtest Edition 0.1 values. 1 = Edge/Face Initiate ordinary production raised from 0 to 1.
     // Potential and Essence (Monastery, Observatory) are never affected; municipal production is unchanged.
     initiateOrdinaryMin: 0,
+    // EXPERIMENTAL (AI Playtest 003 only; Rulebook: 0 = off). 1 = Early Remote Citadel Access: from round 2 until its first
+    // Municipal Charter a Cestor may make ordinary Citadel exchanges in Development without a Lord at the marketplace
+    remoteCitadel: 0,
     situationMode: 'deck',          // 'deck' (120 Version Three cards) | 'neutral' (no situations)
     allowCitadelCombat: true,
   };
@@ -65,7 +68,7 @@
   function shuffle(arr, rand) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
   // separate dice streams once play starts (movement, combat, situations); setup and AI choices use st.rand
   const d6 = (st, k) => 1 + Math.floor(((k && st.rng && st.rng[k]) || st.rand)() * 6);
-  const SIM_VERSION = 'playtest-lab 2026-12-15 / experiment-002';
+  const SIM_VERSION = 'playtest-lab 2026-12-15 / experiment-003';
   const cellIdx = (x, y) => y * N + x;
   const anchorIdx = (x, y) => y * NA + x;
   const nodeId = (L, x, y) => L * NA * NA + y * NA + x;
@@ -272,6 +275,7 @@
     st.rng = { move: makeRng(seed ^ 0x9E3779B1), combat: makeRng(seed ^ 0x85EBCA77), sit: makeRng(seed ^ 0xC2B2AE3D), ai: makeRng(seed ^ 0x27D4EB2F) };
     st.rand = st.rng.ai;
     st.setupSignature = setupSignature(st);
+    for (const p of st.players) { const l = st.lords.find(x => x.owner === p.idx); p.citDist0 = l ? marketDistance(st, l) : null; }
     st.phase = 'ready';
     return st;
   }
@@ -980,6 +984,26 @@
       const c = srcs.find(x => x.s === starter); const v = c ? RES.reduce((t, r) => t + c.amt[r], 0) : 0;
       pstat(p, 'starterRounds'); if (!v) { pstat(p, 'starterZeroRounds'); if (st.round <= 10) pstat(p, 'starterZeroR10'); }
     }
+    // Playtest 003: causes of starting-village non-production, before the Cestor's first Municipal Charter
+    if (starter && p.firstCharter == null) {
+      const c = srcs.find(x => x.s === starter);
+      pstat(p, 'preRounds');
+      if (c) {
+        const base = RES.reduce((t, r) => t + c.base[r], 0), fin = RES.reduce((t, r) => t + c.amt[r], 0);
+        if (base === 0) pstat(p, 'zeroInitiate'); else if (fin === 0) pstat(p, 'zeroSituation');
+        if (p._away) { pstat(p, 'starterReturns'); p._away = false; }
+      } else {
+        const l = starter.sponsor != null ? st.lords.find(x => x.id === starter.sponsor && x.alive) : null;
+        if (l) {
+          const a = archById(l.arch); let lost = 0;
+          for (const r of settlementTypes(starter)) { const inst = INST_OF_RES[r], lv = l.stamps[inst]; if (lv) lost += lordProd(st, a, inst, lv); }
+          pstat(p, 'dormantRounds'); if (st.round <= 10) pstat(p, 'dormantR10'); pstat(p, 'dormantLost', lost); if (st.round <= 10) pstat(p, 'dormantLostR10', lost);
+          if (!p._away) pstat(p, 'starterDepartures');
+          p._away = true;
+        } else pstat(p, 'unsponsoredRounds');
+      }
+    }
+    if (st.rules.remoteCitadel && st.round >= 2 && p.firstCharter == null) { pstat(p, 'remoteEligRounds'); if (sitAny(st, 'citadelClosed')) pstat(p, 'remoteSuspendedRounds'); }
     if (total) log(st, `${p.name} produces ${fmtRes(got)}.`, 'econ', p.idx);
   }
 
@@ -1010,6 +1034,7 @@
         const lvName = ['Initiate', 'Practitioner', 'Exemplar'][l.study.target - 1];
         log(st, `🎓 ${lordName(st, l)} earns ${lvName} at the ${l.study.inst}.`, 'edu', l.owner);
         pstat(p, 'stamps'); stat(st, 'stamps'); pstat(p, 'stampL' + l.study.target); stat(st, 'stampL' + l.study.target);
+        if (l.study.target > 1 && p.firstCharter == null) pstat(p, 'eduPreCharter');
         l.study = null;
       }
     }
@@ -1054,13 +1079,41 @@
     return l.L === 1 && MARKET.some(m => m.x === l.x && m.y === l.y) && l.marketSince != null && l.marketSince < st.round;
   }
   function citadelExchange(st, l, from, to) {
-    const p = st.players[l.owner]; const rate = citadelRate(st, p);
-    if (!citadelEligible(st, l) || p.treasury[from] < rate || from === to || !marketAllowed(st, p, from, to)) return false;
+    const p = st.players[l.owner];
+    if (!citadelEligible(st, l)) return false;
+    return doExchange(st, p, from, to, false);
+  }
+  // EXPERIMENTAL (AI Playtest 003): Early Remote Citadel Access. Eligible from round 2 until the Cestor's first
+  // Municipal Charter (never restored). Marketplace closures (#104) suspend it like ordinary access.
+  function remoteEligible(st, p, ignoreClosed) {
+    if (!st.rules.remoteCitadel || st.round < 2 || p.firstCharter != null) return false;
+    return ignoreClosed || !sitAny(st, 'citadelClosed');
+  }
+  function remoteExchange(st, p, from, to) {
+    if (!remoteEligible(st, p)) return false;
+    return doExchange(st, p, from, to, true);
+  }
+  function doExchange(st, p, from, to, remote) {
+    const rate = citadelRate(st, p);
+    if (p.treasury[from] < rate || from === to || !marketAllowed(st, p, from, to)) return false;
     p.treasury[from] -= rate; p.treasury[to] += 1;
     pstat(p, 'citadelExchanges'); stat(st, 'citadelExchanges'); pstat(p, 'citGive_' + from, rate); pstat(p, 'citGet_' + to);
-    log(st, `🏛 ${p.name} exchanges ${rate} ${from} → 1 ${to} at the Citadel.`, 'econ', p.idx);
+    // measurements (Playtest 003)
+    pstat(p, remote ? 'exRemote' : 'exPhysical'); stat(st, remote ? 'exRemote' : 'exPhysical');
+    pstat(p, p.firstCharter == null ? 'exPreCharter' : 'exPostCharter');
+    if (remote) { pstat(p, 'remGive_' + from, rate); pstat(p, 'remGet_' + to); if (p.firstRemote == null) p.firstRemote = st.round; }
+    if (p.firstExchange == null) p.firstExchange = st.round;
+    for (const s of st.activeSits) if (s.card.n >= 97 && s.card.n <= 104) { stat(st, 'mktEx_' + s.card.n); if (remote) stat(st, 'mktExRemote_' + s.card.n); }
+    if (rate !== st.rules.citadelRate) stat(st, 'mktRate_' + rate);
+    log(st, `🏛 ${p.name} exchanges ${rate} ${from} → 1 ${to} ${remote ? 'remotely (Early Remote Citadel Access)' : 'at the Citadel'}.`, 'econ', p.idx);
     for (const s of sitHooks(st, 'afterExchange')) s.card.fx.afterExchange(st, s, p);
     return true;
+  }
+  // shortest legal movement-point distance from a Lord to a Citadel marketplace position (measurement only)
+  function marketDistance(st, l) {
+    const pr = paths(st, l, false); let d = 1e9;
+    for (const m of MARKET) d = Math.min(d, pr.dist[nodeId(1, m.x, m.y)]);
+    return d >= 1e9 ? null : d;
   }
 
   function citadelRate(st, p) { const r = sitLast(st, 'rate', p); return r == null ? st.rules.citadelRate : r; }
@@ -1242,6 +1295,7 @@
       if (l.study) { log(st, `${lordName(st, l)} leaves the ${l.study.inst} and abandons unfinished study.`, 'edu', l.owner); l.study = null; }
       l.L = nodeL(end); l.x = nodeX(end); l.y = nodeY(end);
       l.marketSince = (l.L === 1 && MARKET.some(m => m.x === l.x && m.y === l.y)) ? st.round : null;
+      if (l.marketSince != null) { const op = st.players[l.owner]; pstat(op, 'citVisits'); if (op.firstCharter == null) pstat(op, 'citVisitsPre'); }
       pstat(st.players[l.owner], 'steps', trail.length - 1);
     }
     return { moved, spent, end };
@@ -1280,6 +1334,9 @@
         pos: (p.idx - st.firstCestor + st.players.length) % st.players.length,
         startClass2: archById(p.startArch).cls, charterReady: p.charterReady == null ? null : p.charterReady,
         treasury: Object.assign({}, p.treasury), guardian: p.guardian, ancestral: p.ancestral.slice(),
+        citDist0: p.citDist0, firstExchange: p.firstExchange == null ? null : p.firstExchange, firstRemote: p.firstRemote == null ? null : p.firstRemote,
+        native: archById(p.startArch).custodians[2],
+        starterFate: (() => { const v = st.settlements.find(x => x.starter && (x.owner === p.idx || x.formerOwner === p.idx)); return !v ? 'removed' : v.kind === 'ghost' ? 'ghost' : v.chartered ? 'chartered' : 'village'; })(),
       })),
       simVersion: SIM_VERSION, rules: st.rules, setupSignature: st.setupSignature,
       held: (() => { const h = new Set(); for (const l of st.lords) { const a = archById(l.arch); for (const [inst, lv] of Object.entries(l.stamps)) if (lv && a.wedges[inst]) h.add(a.name + ' — ' + a.wedges[inst].ability); }
@@ -1290,7 +1347,7 @@
 
   Object.assign(CC, {
     fmtList, ringRoom, forfeit, dormantVillages, removeSettlement, destroyFoundations, matchedTradeLords, touchesWater, onDesert, greatFlood,
-    ordinarilyProduces, rawProduction, lordProd, SIM_VERSION, citadelRate, marketAllowed, situationOffer, bridgeBlocked, sitHooks, sitAny, sitLast, sitName, payAbility, canPayAbility,
+    ordinarilyProduces, rawProduction, lordProd, SIM_VERSION, remoteEligible, remoteExchange, marketDistance, citadelRate, marketAllowed, situationOffer, bridgeBlocked, sitHooks, sitAny, sitLast, sitName, payAbility, canPayAbility,
     N, NA, LEVELS, RES, INSTS, INST_BY_NAME, INST_OF_RES, RES_COLOR, PHASES, PHASE_LABEL, PLAYER_COLORS, DEFAULT_RULES,
     T_PLAIN, T_DESERT, T_MOUNTAIN, T_RIVER, T_LAKE, TRANSIT, CITADEL, MARKET, NEUTRAL,
     archById, makeRng, shuffle, macroOf, coordCode, lawZero, footprintCells, overlaps, adjacentFp, ringCells, anchorIdx, cellIdx, nodeId, nodeL, nodeX, nodeY,

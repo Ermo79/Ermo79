@@ -145,8 +145,8 @@
   };
 
   AI.devCitadel = function (st, p) {
-    for (const l of CC.livingLords(st, p)) {
-      if (!CC.citadelEligible(st, l)) continue;
+    // the same exchange choices, made remotely when the experimental Early Remote Citadel Access applies
+    const exchange = l => {
       let guard = 0;
       while (guard++ < 30) {
         const w = wants(st, p), sur = surplus(st, p, w);
@@ -154,9 +154,11 @@
         const rate = CC.citadelRate(st, p);
         const from = need && CC.RES.filter(r => r !== need && sur[r] >= rate && CC.marketAllowed(st, p, r, need)).sort((a, b) => sur[b] - sur[a])[0];
         if (!need || !from) break;
-        if (!CC.citadelExchange(st, l, from, need)) break;
+        if (!(l ? CC.citadelExchange(st, l, from, need) : CC.remoteExchange(st, p, from, need))) break;
       }
-    }
+    };
+    if (CC.remoteEligible(st, p)) exchange(null);
+    for (const l of CC.livingLords(st, p)) if (CC.citadelEligible(st, l)) exchange(l);
   };
 
   const NAMES_A = ['Cor', 'Ove', 'Mar', 'Spin', 'Cin', 'Still', 'Pel', 'Lau', 'Rad', 'Cres', 'Thren', 'Yul', 'Mor', 'Lux', 'Umb', 'Ast', 'Bel', 'Hal'];
@@ -237,7 +239,10 @@
       const home = { type: 'home', target: [CC.nodeId(s.L, s.x, s.y)], label: 'Tending sponsored village' };
       if (affordable) return home;
       const prod = prodAt(st, l, s);
-      const { buys, unmet } = purchasable(st, p);
+      // EXPERIMENTAL (Playtest 003): with Early Remote Citadel Access the exchanges happen remotely, so no trip is needed
+      const remote = st.rules.remoteCitadel && p.firstCharter == null;
+      const { buys: buys0, unmet } = purchasable(st, p);
+      const buys = remote ? 0 : buys0;
       if (atMarket && (!CC.citadelEligible(st, l) || buys > 0) && l.marketSince === st.round) return { type: 'citadel', stay: true, label: 'Waiting at the Citadel marketplace' };
       if (atMarket && buys > 0) return { type: 'citadel', stay: true, label: 'Trading at the Citadel' };
       if (l.task && l.task.type === 'study' && (l.stamps[l.task.inst] || 0) < l.task.level) return Object.assign(l.task, { target: null });
@@ -320,6 +325,7 @@
         }
       }
       const here = CC.nodeId(l.L, l.x, l.y);
+      if (task.label === 'Waiting at the Citadel marketplace') { CC.pstat(p, 'marketWaitRounds'); if (p.firstCharter == null) CC.pstat(p, 'marketWaitPre'); }
       if (targets.includes(here) || task.stay) {
         // Empty Vessel: forgo movement for Potential when staying put
         const vessel = CC.canUse(l, 6, 'Monastery') ? CC.abilityVal(l, 'Monastery') : 0;
@@ -328,6 +334,7 @@
         else if (vessel) { p.treasury.Potential += vessel; CC.markUse(st, l, 'Monastery', `forgoes movement for ${vessel} Potential`); }
         continue;
       }
+      if (task.type === 'citadel' && !targets.length && !targets.includes(here)) CC.pstat(p, 'marketFull');
       let goal = nearest(pr, targets), usePr = pr;
       if (!goal) {
         // try planning across water with a bridge
@@ -349,6 +356,7 @@
       }
       const path = CC.pathTo(usePr, goal.id);
       const res = CC.moveAlong(st, l, path, mp);
+      if (task.type === 'citadel' && p.firstCharter == null && res.moved) { CC.pstat(p, 'citTravelRounds'); CC.pstat(p, 'citTravelMP', res.spent); }
       // if blocked by water on a bridge plan, remember where to build
       if (usePr !== pr) {
         const pass = CC.passFor(st, l.arch, false);

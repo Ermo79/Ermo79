@@ -1,0 +1,1093 @@
+CESTOR CROSS — AI PLAYTEST 003: THE CITADEL ACCESSIBILITY EXPERIMENT
+
+Principal Investigator: Jeremy M. Smith
+Specification dated: December 15, 2026
+Control version: Official Rulebook, Playtest Edition 0.1 (Archetype Master Matrix V2,
+Situation Card Deck Version Three)
+Simulator: playtest-lab 2026-12-15 / experiment-003 (Cestor Cross AI Playtest Lab)
+Design: 400 paired four-Cestor games per condition, seeds 5000-5399 (800 games)
+Status: Diagnostic findings for review. All recommendations remain subject to review
+and approval by the principal investigator.
+
+How to read this report
+  C = control (Playtest Edition 0.1 rules; physical Citadel visits throughout).
+  E = experimental (the same rules plus Early Remote Citadel Access).
+  pp = percentage points. With four Cestors, a fair-share win rate is 25%.
+  Win rates use the number of starting Cestors in each category as the denominator.
+  Paired setups give each category the same n in both conditions.
+  95% CI = the 95% confidence interval of the difference E − C. It comes from a
+  paired game-level bootstrap: 2,000 resamples of whole games, with the same
+  resampled games used for both conditions. "sig" means the interval excludes zero.
+  "Native level" is the Archetype's home cosmological level (Egi, Miasak or Solu).
+  "Distance" is the shortest legal route, in movement points (MP), from the
+  starting village to a Citadel marketplace position, measured at setup.
+  All per-Cestor values are averages over the 1,600 starting Cestors (or over the
+  category named) unless stated otherwise.
+
+
+======================================================================
+1. EXECUTIVE SUMMARY
+======================================================================
+
+Question. How much of the starting imbalance comes from having to travel to the
+Citadel, and from the starting village going dormant while its Lord is away?
+
+Answer. A large part of it. Removing the early travel requirement, and changing
+nothing else, did three things:
+  - it cut the Face–Corner win-rate gap from 27.7 pp to 7.4 pp;
+  - it raised Corners from 16.2% to 24.6%, which is fair share;
+  - it brought Faces down from 43.9% to 32.0%.
+After adjusting for distance to the Citadel and starting Stamp, Archetype class
+itself had no statistically significant effect on winning in the control games.
+
+Key results
+  1. Class balance (win %):
+       Face 43.9 -> 32.0 (-11.9 pp, CI [-16.9, -7.1]);
+       Edge 21.6 -> 21.7 (+0.1, not sig);
+       Corner 16.2 -> 24.6 (+8.4 pp, CI [+4.9, +11.7]).
+     Face–Corner gap 27.7 -> 7.4 pp (CI of change [-27.5, -13.3]).
+     Spread of win rates between classes (weighted SD) 10.6 -> 4.0 pp.
+  2. Geography is the strongest predictor of victory in the control games:
+     - Starts within 10 MP of the Citadel won 50.2%; starts at 21-25 MP won
+       10.4%, and starts at 26 MP or more won 4.0%.
+     - In a regression that also includes class, Stamp and native level, each
+       5 MP of distance lowers the log-odds of winning by 0.71.
+     - Once distance and Stamp are accounted for, Corner versus Face is not
+       significant in control (+0.45, CI [-0.04, +0.89]).
+  3. Dormancy is large and almost entirely removable:
+     - Before its first Charter, a control starting village was dormant for
+       9.7 rounds, and lost 14.8 tokens of production to Lord absence (Corners
+       18.5 tokens).
+     - With remote access, the loss fell to 2.0 tokens (-86%); Corners fell to
+       1.1 tokens (-94%).
+  4. The five-round charter gap closed completely. Median first Charter:
+     - control: Face round 10, Corner round 15;
+     - experimental: both round 3.
+     99.8% of Corners chartered in the experiment, against 78.6% in control.
+  5. Faces native to Miasak, where the Citadel is, lost their advantage:
+     44.9% -> 24.6% (-20.3 pp). Living Archive fell 51.5 -> 22.7 and Prophet of
+     Unfolding 57.6 -> 34.8. Hollow Saint (a Face native to Solu) did not fall.
+  6. Remote access did not help starts that cannot produce. Face and Edge
+     ordinary-Stamp starts produce 0 at Initiate, so they have nothing to
+     exchange. They did worse:
+     - Absolute Realist 13.7% -> 3.9%;
+     - Edge ordinary starts 12.6% -> 8.7%.
+     The advantage of Potential/Essence Stamps grew: regression coefficient
+     1.23 -> 1.63.
+  7. The game sped up sharply:
+     - mean length 20.2 -> 14.0 rounds (-31%);
+     - first City in the game, round 14 -> round 8;
+     - charters per round +86%.
+     Interaction per round rose: attacks +64%, negotiations +132% and trades
+     +116% per 10 rounds.
+
+Interpretation. The Citadel is the only early source of a fourth resource type.
+Every Cestor starts with its Stamp's foundation plus 2 Materials and 1
+Governance, so one 3-for-1 exchange is usually all that stands between it and a
+Charter. Starts far from the Citadel lose about 5 to 8 rounds walking for that
+single exchange. This cost, not the Archetype class, accounts for most of the
+Face–Corner imbalance in the AI games. Early Remote Citadel Access is too
+strong to adopt as a rule as tested: it makes the first Charter almost automatic
+by round 3 and shortens games by a third. It is, however, a clear diagnostic.
+
+
+======================================================================
+2. PRELIMINARY IMPLEMENTATION AUDIT
+======================================================================
+
+2.1 Rules verified in the simulator (before running either batch)
+
+Rule                                              | Expected       | Simulator                                   | OK
+--------------------------------------------------|----------------|---------------------------------------------|---
+Citadel at the central macrocoordinate of Miasak  | yes            | Level 1 (Miasak), centre (12,12)            | yes
+Marketplace positions                             | around Citadel | 4 positions: (12,10) (12,14) (10,12) (14,12)| yes
+Ordinary access: Lord occupies a position, waits  | next round     | eligible only if it arrived in an earlier   | yes
+                                                  |                | round (arrival in Movement, trade in the    |
+                                                  |                | next round's Development)                   |
+Ordinary exchange rate                            | 3 for 1        | 3 identical for 1 of another type           | yes
+Village production stops when its Lord is absent  | yes            | village produces only if sponsor on it      | yes
+Chartered municipalities produce without a Lord   | yes            | yes                                         | yes
+Vertical transportation                           | ordinary       | transit at (15,15) on each level, 1 MP      | yes
+Law Zero                                          | enforced       | enforced in passability for every Archetype | yes
+Playtest 002 Initiate modification                | disabled       | initiateOrdinaryMin = 0 in both conditions  | yes
+
+2.2 Production values (Master Matrix V2), used in both conditions
+
+Ordinary, Initiate / Practitioner / Exemplar:
+Corner 1/3/5, Edge 0/2/3, Face 0/1/2.
+Potential and Essence: Corner 2/4/6, Edge 1/3/4, Face 1/2/3.
+These were confirmed in Playtest 002 against every Matrix wedge and are unchanged.
+
+2.3 Control reproducibility check
+
+The new control batch was compared with the Playtest 002 control game by game
+(same seeds). It was identical in 400 of 400 games: same winner, same game
+length, and the same Victory Points, first Charter, first City and total
+production for every Cestor. The new measurements therefore did not change how
+the control games played. The control was nonetheless run fresh, as the
+specification requires.
+
+2.4 Implementation discrepancies found
+  - None that affect the rules being tested. No corrections were needed or made.
+  - Observation, no effect: the AI has a branch meant to make a Lord wait at the
+    marketplace. It can never fire, because a Lord that arrives in Movement can
+    already trade in the next round's Development. The measured "waiting" time
+    is therefore 0 rounds in both conditions. The rule-required wait is still
+    enforced, because a Lord cannot trade in the round it arrives.
+
+2.5 How Early Remote Citadel Access was implemented (reversible setting)
+  - New rule setting "remoteCitadel" (0 = Rulebook, the default; 1 = experiment).
+    It is labelled EXPERIMENTAL in the lab's Rules panel; the command-line flag
+    is --remote 1. The Playtest 002 setting (initiateOrdinaryMin) is preserved
+    separately and was 0 in both batches.
+  - Eligibility: from round 2 onward, if the Cestor has never received a
+    Municipal Charter. Access ends permanently at the first Charter.
+  - What a remote exchange is: an ordinary exchange made in the Development
+    Citadel step, with no Lord and no marketplace position needed. It uses the
+    same rate function as physical exchanges, so Situation rate changes apply.
+    It uses the same restriction check (#100), triggers the same after-exchange
+    effects (#099), and is blocked by marketplace closure (#104).
+  - No Lord moves. Sponsorship, dormancy and production are untouched.
+
+2.6 AI decision changes (the minimum needed; documented as required)
+  1. Development: if remote access applies, the AI runs its existing exchange
+     routine remotely. The resource choices, priorities and valuations are the
+     same ones it uses at the Citadel.
+  2. Movement: while remote access applies (rule on and no Charter yet), a
+     sponsoring Lord's "go to the Citadel to exchange" choice is switched off,
+     because the exchange no longer needs a trip. All other movement choices
+     are unchanged: tending the village, studying, founding, hunting, and the
+     default of parking a free Lord at the Citadel when no site is found.
+  3. Situation eligibility: any card that selects "Cestors eligible to conduct
+     marketplace business" counts remote-eligible Cestors (Cards 098, 100, 101
+     and 102). Eligibility is checked when the card is revealed, in the
+     Circumstance phase.
+  No other AI logic was changed.
+
+2.7 Situation Card interpretations applied
+  #097 Great Marketplace Festival: the 1-for-1 rate applies to remote exchanges.
+  #098 A Merchant's Favor: remote-eligible Cestors take part in the roll.
+  #099 A Merchant's Generosity: a remote exchange counts as an ordinary exchange.
+  #100 The Specialized Market: remote-eligible Cestors at reveal are restricted.
+  #101 The Merchant's Lottery: remote-eligible Cestors take part in the roll.
+  #102 An Unfortunate Negotiation: the rate of 4 applies to remote exchanges.
+  #103 A Commercial Dispute: concerns private trades only, so it is unaffected.
+  #104 The Smith Family Clan Is in Session: suspends remote access as well.
+  #071 An Objection to an Abandoned Claim: unchanged. Fewer villages are dormant
+     in the experiment, so fewer Cestors are eligible for it.
+
+2.8 Additional ambiguities for the PI (not resolved by the specification)
+  a. "Beginning in round two": the simulator treats a Cestor as remote-eligible
+     from round 2's Circumstance phase, so round-2 Situation rolls include it.
+  b. Card 100 says "Lords ... eligible when revealed". A remote-eligible Cestor
+     has no eligible Lord, but was treated as eligible, following Section 4.
+  c. Free Lords with nothing to do still go to park at the Citadel. That is an
+     existing AI default, not a decision to trade, so it was left unchanged.
+
+
+======================================================================
+3. EXPERIMENTAL METHODOLOGY AND CONFIGURATION
+======================================================================
+
+Measurement                    | Control             | Experimental        | Difference
+-------------------------------|---------------------|---------------------|---------------
+Games / Cestors per game       | 400 / 4             | 400 / 4             | none
+Seeds                          | 5000-5399           | 5000-5399           | none
+Victory / round cap            | 10 VP / 400 rounds  | 10 VP / 400 rounds  | none
+Situation deck                 | 120 cards, V3       | 120 cards, V3       | none
+Archetypes, Stamps, terrain,   | seeded              | identical           | none
+seating, personalities, First  |                     |                     |
+Cestor, Situation deck order   |                     |                     |
+initiateOrdinaryMin (PT 002)   | 0                   | 0                   | none
+remoteCitadel (PT 003)         | 0                   | 1                   | only change
+Random streams                 | separate (movement, combat, Situations, AI), as in PT 002
+Setup signatures identical     | 400 of 400 paired games
+Engine errors                  | 0                   | 0                   | 0
+Run time                       | 58.3 s              | 76.8 s              |
+
+Personalities: Builder, Balanced, Warlord and Merchant, shuffled per seed.
+Starting card: random draw. Bootstrap seed: 20261215.
+
+Comparability limits:
+  - Once play diverges, the paired games follow different paths. Separate random
+    streams reduce this, but every difference reported here is the total effect
+    of the rule, including AI reactions to it.
+  - The experiment shortens games by a third. Every per-game total (exchanges,
+    attacks, Situation reveals, education) is affected by game length, so
+    per-round rates are also given where they matter.
+
+Saved in experiments/playtest-003 in the lab: run.js (configuration), the raw
+data (raw-control.json, raw-experimental.json), run logs, analyze.js,
+analysis.txt (about 1,150 lines, including all 120 cards) and this report.
+
+
+======================================================================
+4. CONTROL VERSUS EXPERIMENTAL RESULTS (HEADLINE)
+======================================================================
+
+Measurement                              | Control  | Experimental | Difference
+-----------------------------------------|----------|--------------|-------------------------------
+Face win % (n 369)                       | 43.9     | 32.0         | -11.9 [-16.9, -7.1] sig
+Edge win % (n 718)                       | 21.6     | 21.7         | +0.1 [-2.3, +2.6]
+Corner win % (n 513)                     | 16.2     | 24.6         | +8.4 [+4.9, +11.7] sig
+Face − Corner gap                        | 27.7 pp  | 7.4 pp       | -20.3 [-27.5, -13.3] sig
+Face − Edge gap                          | 22.3 pp  | 10.3 pp      | -12.1 [-18.8, -5.5] sig
+Edge − Corner gap                        | 5.4 pp   | -2.8 pp      | -8.2 [-13.1, -3.2] sig
+Win-rate spread by class (wSD)           | 10.6 pp  | 4.0 pp       | -6.6 [-9.2, -3.9] sig
+Win-rate spread by Archetype (wSD)       | 16.1 pp  | 16.6 pp      | +0.5 [-1.9, +2.9]
+Win-rate spread by Stamp (wSD)           | 13.8 pp  | 13.8 pp      | 0.0 [-2.2, +2.1]
+Median first Charter, Face / Corner      | r10/r15  | r3/r3        | gap 5 -> 0 rounds
+Corners ever chartering                  | 78.6%    | 99.8%        | +21.2 pp
+Dormant rounds before 1st Charter        | 9.7      | 2.1          | -7.7 [-8.0, -7.4] sig
+Production lost to Lord absence          | 14.8     | 2.0          | -12.8 (-86%) sig
+Production, rounds 1-10 (per Cestor)     | 10.6     | 55.1         | +44.5 sig
+Game length, mean rounds                 | 20.20    | 13.98        | -6.22 (-31%) [-6.7, -5.8] sig
+First City in game, mean round           | 13.92    | 7.73         | -6.19 sig
+Winner first City -> victory, mean       | 5.82     | 5.52         | -0.30 [-0.6, 0.0] sig (barely)
+Same Cestor won the paired game          | —        | 207 of 400   | 51.8% (chance ~25%)
+
+Paired flips by class and native level (same seed, seat, Archetype):
+
+Group          | Paired n | Lost -> won | Won -> lost | Net
+---------------|----------|-------------|-------------|-----
+Corner · Egi   | 260      | 39          | 12          | +27
+Corner · Solu  | 253      | 36          | 20          | +16
+Edge · Solu    | 219      | 30          | 24          | +6
+Edge · Miasak  | 249      | 25          | 27          | -2
+Edge · Egi     | 250      | 27          | 30          | -3
+Face · Solu    | 62       | 19          | 12          | +7
+Face · Egi     | 71       | 8           | 11          | -3
+Face · Miasak  | 236      | 9           | 57          | -48
+
+The change moved wins mainly from Faces native to Miasak to Corners.
+
+
+======================================================================
+5. STARTING CLASS, ARCHETYPE, STAMP AND NATIVE-LEVEL PERFORMANCE
+======================================================================
+
+5.1 Native level (win %)
+Measurement | n   | Control | Experimental | Difference
+------------|-----|---------|--------------|-----------------------
+Miasak      | 485 | 31.5    | 21.2         | -10.3 [-14.3, -6.4] sig
+Egi         | 581 | 21.7    | 25.3         | +3.6 [+0.3, +6.9] sig
+Solu        | 534 | 22.7    | 28.1         | +5.4 [+1.7, +8.9] sig
+
+5.2 Class x native level (win %)
+Measurement   | n   | Control | Experimental | Difference
+--------------|-----|---------|--------------|-----------------------
+Face · Miasak | 236 | 44.9    | 24.6         | -20.3 [-26.2, -14.4] sig
+Face · Egi    | 71  | 35.2    | 31.0         | -4.2 [-16.4, +8.1]
+Face · Solu   | 62  | 50.0    | 61.3         | +11.3 [-6.9, +28.6]
+Edge · Miasak | 249 | 18.9    | 18.1         | -0.8 [-6.1, +4.6]
+Edge · Egi    | 250 | 24.4    | 23.2         | -1.2 [-6.8, +4.3]
+Edge · Solu   | 219 | 21.5    | 24.2         | +2.7 [-3.8, +9.3]
+Corner · Egi  | 260 | 15.4    | 25.8         | +10.4 [+5.5, +15.1] sig
+Corner · Solu | 253 | 17.0    | 23.3         | +6.3 [+1.1, +11.3] sig
+(No Corner is native to Miasak.)
+
+5.3 Initial travel distance to a Citadel marketplace position (win %)
+Measurement     | n   | Control | Experimental | Difference
+----------------|-----|---------|--------------|-----------------------
+0-10 MP         | 259 | 50.2    | 28.2         | -22.0 [-28.0, -16.5] sig
+11-15 MP        | 476 | 32.8    | 36.1         | +3.4 [-0.2, +7.2]
+16-20 MP        | 403 | 18.4    | 22.8         | +4.5 [+0.3, +8.4] sig
+21-25 MP        | 335 | 10.4    | 17.3         | +6.9 [+2.5, +11.0] sig
+26+ MP          | 125 | 4.0     | 4.0          | 0.0 [-4.9, +5.1]
+No legal route  | 2   | 0.0     | 0.0          | 0.0
+
+Distance still matters in the experiment (28% to 36% near the Citadel, 4% at
+26+ MP). After the first Charter, exchanges, study and expansion still need
+travel.
+
+5.4 Class at similar distance (bands with at least 20 Cestors; win %)
+Measurement        | n   | Control | Experimental | Difference
+-------------------|-----|---------|--------------|----------------------
+0-10 MP · Face     | 199 | 53.3    | 27.1         | -26.1 [-32.8, -19.2] sig
+0-10 MP · Edge     | 60  | 40.0    | 31.7         | -8.3 [-23.3, +7.0]
+11-15 MP · Face    | 137 | 38.0    | 40.9         | +2.9 [-6.5, +12.2]
+11-15 MP · Edge    | 266 | 30.1    | 31.2         | +1.1 [-4.3, +6.6]
+11-15 MP · Corner  | 73  | 32.9    | 45.2         | +12.3 [+1.4, +23.4] sig
+16-20 MP · Face    | 21  | 19.0    | 33.3         | +14.3 [-10.0, +38.5]
+16-20 MP · Edge    | 250 | 16.0    | 14.4         | -1.6 [-6.7, +3.3]
+16-20 MP · Corner  | 132 | 22.7    | 37.1         | +14.4 [+6.4, +22.5] sig
+21-25 MP · Edge    | 110 | 9.1     | 14.5         | +5.5 [-1.0, +12.2]
+21-25 MP · Corner  | 215 | 11.6    | 19.1         | +7.4 [+1.5, +13.0] sig
+26+ MP · Edge      | 31  | 3.2     | 6.5          | +3.2 [-7.4, +14.8]
+26+ MP · Corner    | 93  | 4.3     | 3.2          | -1.1 [-6.7, +4.7]
+At equal distance in control, Corners already won about as often as Faces or
+Edges (11-15 MP: Corner 32.9 vs Face 38.0; 16-20 MP: Corner 22.7 vs Face 19.0
+and Edge 16.0).
+
+5.5 Does class still predict victory after accounting for geography and Stamp?
+Logistic regression: one observation per starting Cestor. The reference group
+is a Face with an ordinary Stamp, native to Miasak. Values are log-odds; positive
+means more likely to win. CIs come from 500 paired bootstrap resamples.
+
+Term                              | Control (95% CI)        | Experimental (95% CI)   | Difference (95% CI)
+----------------------------------|-------------------------|-------------------------|---------------------
+Edge (vs Face)                    | +0.01 [-0.32, +0.31]    | +0.29 [-0.05, +0.63]    | +0.28 [-0.10, +0.69]
+Corner (vs Face)                  | +0.45 [-0.04, +0.89]    | +1.13 [+0.68, +1.57]    | +0.68 [+0.19, +1.26]
+Potential/Essence Stamp           | +1.23 [+0.95, +1.56]    | +1.63 [+1.35, +1.95]    | +0.41 [+0.01, +0.76]
+Native Egi (vs Miasak)            | +0.05 [-0.31, +0.46]    | +0.47 [+0.10, +0.85]    | +0.42 [-0.04, +0.82]
+Native Solu (vs Miasak)           | +0.31 [-0.06, +0.67]    | +0.78 [+0.41, +1.14]    | +0.47 [-0.02, +0.94]
+Distance (per 5 MP)               | -0.71 [-0.86, -0.57]    | -0.48 [-0.62, -0.35]    | +0.24 [+0.05, +0.43]
+Intercept                         | +0.09                   | -1.48                   |
+
+Reading: in control, distance and Potential/Essence Stamp are the strong
+predictors. Class adds nothing significant once they are included. In the
+experiment, distance matters less, and Corners do better than their distance and
+Stamp predict. Class, native level and distance overlap heavily (most Faces are
+native to Miasak and close to the Citadel; every Corner is on Egi or Solu and
+far from it). Read these as adjusted associations, not separate causes.
+
+5.6 Start groups (win %)
+Measurement                     | n   | Control | Experimental | Difference
+--------------------------------|-----|---------|--------------|-----------------------
+Face ordinary Stamp             | 51  | 13.7    | 3.9          | -9.8 [-18.9, -2.2] sig
+Face Potential/Essence Stamp    | 318 | 48.7    | 36.5         | -12.3 [-18.2, -6.5] sig
+Edge ordinary Stamp             | 357 | 12.6    | 8.7          | -3.9 [-7.5, -0.3] sig
+Edge Potential/Essence Stamp    | 361 | 30.5    | 34.6         | +4.2 [-0.8, +9.4]
+Corner ordinary Stamp           | 384 | 9.6     | 15.4         | +5.7 [+2.0, +9.5] sig
+Corner Potential/Essence Stamp  | 129 | 35.7    | 51.9         | +16.3 [+7.5, +25.0] sig
+
+5.7 Starting Institution (Stamp; win %)
+Measurement   | n   | Control | Experimental | Difference
+--------------|-----|---------|--------------|------------------
+Monastery     | 384 | 38.8    | 38.3         | -0.5 [-5.3, +4.3]
+Observatory   | 424 | 38.2    | 38.0         | -0.2 [-4.4, +4.2]
+Weavery       | 89  | 15.7    | 24.7         | +9.0 [0.0, +18.4]
+Conservatory  | 85  | 15.3    | 14.1         | -1.2 [-10.5, +7.4]
+Laboratory    | 123 | 14.6    | 14.6         | 0.0 [-7.9, +8.0]
+Bench         | 238 | 9.7     | 6.7          | -2.9 [-7.3, +1.0]
+Stadium       | 138 | 8.7     | 10.1         | +1.4 [-4.6, +7.6]
+Library       | 119 | 7.6     | 8.4          | +0.8 [-6.4, +8.1]
+
+5.8 Class x Stamp (win %)
+Measurement            | n   | Control | Experimental | Difference
+-----------------------|-----|---------|--------------|------------------------
+Face · Monastery       | 153 | 52.3    | 41.2         | -11.1 [-20.6, -1.8] sig
+Face · Observatory     | 165 | 45.5    | 32.1         | -13.3 [-20.9, -5.5] sig
+Face · Bench           | 51  | 13.7    | 3.9          | -9.8 [-18.9, -2.2] sig
+Edge · Observatory     | 188 | 32.4    | 34.6         | +2.1 [-5.3, +10.2]
+Edge · Monastery       | 173 | 28.3    | 34.7         | +6.4 [-1.1, +13.8]
+Edge · Weavery         | 27  | 18.5    | 40.7         | +22.2 [+2.9, +42.9] sig
+Edge · Laboratory      | 56  | 16.1    | 5.4          | -10.7 [-22.4, 0.0]
+Edge · Conservatory    | 29  | 13.8    | 6.9          | -6.9 [-18.2, 0.0]
+Edge · Stadium         | 67  | 13.4    | 9.0          | -4.5 [-14.1, +4.8]
+Edge · Bench           | 125 | 11.2    | 6.4          | -4.8 [-11.0, +0.8]
+Edge · Library         | 53  | 7.5     | 1.9          | -5.7 [-14.6, +2.1]
+Corner · Observatory   | 71  | 36.6    | 60.6         | +23.9 [+12.5, +35.8] sig
+Corner · Monastery     | 58  | 34.5    | 41.4         | +6.9 [-5.8, +19.4]
+Corner · Laboratory    | 67  | 13.4    | 22.4         | +9.0 [-1.7, +20.8]
+Corner · Weavery       | 62  | 14.5    | 17.7         | +3.2 [-7.5, +14.3]
+Corner · Conservatory  | 56  | 16.1    | 17.9         | +1.8 [-11.4, +13.7]
+Corner · Library       | 66  | 7.6     | 13.6         | +6.1 [-4.6, +17.1]
+Corner · Stadium       | 71  | 4.2     | 11.3         | +7.0 [0.0, +14.7]
+Corner · Bench         | 62  | 3.2     | 9.7          | +6.5 [-2.0, +15.4]
+
+5.9 All 26 Archetypes (win %; sorted by control)
+Archetype (class, native, Stamp, median MP) | n  | Control | Experimental | Difference
+--------------------------------------------|----|---------|--------------|------------------------
+Prophet of Unfolding (Face, Mia, Obs, 9)    | 66 | 57.6    | 34.8         | -22.7 [-35.2, -10.3] sig
+Living Archive (Face, Mia, Mon, 9)          | 66 | 51.5    | 22.7         | -28.8 [-41.4, -16.9] sig
+Sovereign Falsehood (Face, Mia, M/O, 9)     | 53 | 50.9    | 34.0         | -17.0 [-31.5, -3.2] sig
+Hollow Saint (Face, Solu, Mon, 12)          | 62 | 50.0    | 61.3         | +11.3 [-6.9, +28.6]
+Harbinger of Unfolding (Edge, Egi, Obs, 13) | 68 | 42.6    | 33.8         | -8.8 [-22.6, +5.3]
+Sovereign of the Sump (Edge, Solu, Mon, 14) | 55 | 38.2    | 49.1         | +10.9 [-4.1, +26.5]
+Dreaming Zealot (Corner, Egi, Obs, 15)      | 71 | 36.6    | 60.6         | +23.9 [+12.5, +35.8] sig
+Tyrant Flame (Face, Egi, Obs, 11)           | 71 | 35.2    | 31.0         | -4.2 [-16.4, +8.1]
+Living Fracture (Corner, Solu, Mon, 21)     | 58 | 34.5    | 41.4         | +6.9 [-5.8, +19.4]
+Present-Locked Phantom (Edge, Egi, Obs, 14) | 65 | 30.8    | 44.6         | +13.8 [-1.4, +29.3]
+Chronicler of Dreams (Edge, Mia, Mon, 14)   | 60 | 30.0    | 35.0         | +5.0 [-9.4, +18.8]
+Architect of Mirages (Edge, Mia, Obs, 17)   | 55 | 21.8    | 23.6         | +1.8 [-10.9, +14.8]
+Echo of the Archive (Edge, Solu, Mon, 20)   | 58 | 17.2    | 20.7         | +3.4 [-8.3, +15.6]
+Ghost Who Refuses to Fade (Cor, Egi, Con,21)| 56 | 16.1    | 17.9         | +1.8 [-11.4, +13.7]
+Blind Oracle (Edge, Solu, Lab/Wea, 14.5)    | 56 | 16.1    | 21.4         | +5.4 [-8.0, +19.0]
+Abyss Eater (Corner, Solu, Wea, 15)         | 62 | 14.5    | 17.7         | +3.2 [-7.5, +14.3]
+Horizon Sleeper (Edge, Mia, Bench, 16)      | 69 | 14.5    | 7.2          | -7.2 [-16.2, +1.4]
+Clean Slate (Edge, Solu, Lib/Lab, 19)       | 50 | 14.0    | 4.0          | -10.0 [-21.3, 0.0]
+Absolute Realist (Face, Mia, Bench, 8)      | 51 | 13.7    | 3.9          | -9.8 [-18.9, -2.2] sig
+Horizon Vessel (Corner, Solu, Lab, 21)      | 67 | 13.4    | 22.4         | +9.0 [-1.7, +20.8]
+Ancestral Vanguard (Edge, Egi, Sta/Con, 20) | 61 | 13.1    | 4.9          | -8.2 [-15.9, -1.8] sig
+Mirror Sleeper (Edge, Mia, Lib/Sta, 13)     | 65 | 10.8    | 9.2          | -1.5 [-11.8, +9.0]
+Ascended Scholar (Corner, Solu, Lib, 24.5)  | 66 | 7.6     | 13.6         | +6.1 [-4.6, +17.1]
+Living Anchor of the Present (Edge,Egi,Bn,19)| 56 | 7.1    | 5.4          | -1.8 [-10.2, +6.1]
+Eternal Dynast (Corner, Egi, Stadium, 27)   | 71 | 4.2     | 11.3         | +7.0 [0.0, +14.7]
+Architect of Destiny (Corner, Egi, Bench,21)| 62 | 3.2     | 9.7          | +6.5 [-2.0, +15.4]
+
+Spread across Archetypes did not narrow (weighted SD 16.1 -> 16.6). The ranking
+was reshuffled rather than compressed: Miasak Faces and zero-production ordinary
+starts fell, while Corners and Potential/Essence Edges rose. Dreaming Zealot
+(60.6%) and Hollow Saint (61.3%) are now the strongest Archetypes.
+
+
+======================================================================
+6. GEOGRAPHICAL ACCESSIBILITY AND TRAVEL ANALYSIS
+======================================================================
+
+6.1 Shortest legal distance from the starting village to a marketplace position
+    (measured at setup; identical in both conditions)
+Group          | Cestors | Mean MP | Median | Min | Max | No legal route
+---------------|---------|---------|--------|-----|-----|---------------
+All            | 1600    | 16.7    | 16     | 3   | 50  | 2
+Face           | 369     | 10.5    | 10     | 3   | 30  | 1
+Edge           | 718     | 16.6    | 16     | 8   | 42  | 1
+Corner         | 513     | 21.3    | 22     | 11  | 50  | 0
+Native Miasak  | 485     | 12.6    | 12     | 3   | 30  | 1
+Native Egi     | 581     | 18.5    | 18     | 8   | 50  | 1
+Native Solu    | 534     | 18.5    | 18     | 8   | 39  | 0
+The median Corner is twice as far from the Citadel as the median Face (22 vs
+10 MP). Distance is the legal route over the board, including vertical passage
+and desert costs. Actual travel time also depends on movement rolls, occupied
+spaces, terrain Situations and AI routing.
+
+6.2 Travel before the first Charter (per starting Cestor)
+Measurement                                | Group  | Control | Experimental | Difference
+-------------------------------------------|--------|---------|--------------|-------------------
+MP spent on Citadel-bound moves            | All    | 15.2    | 0.0          | -15.2 sig
+                                           | Face   | 9.4     | 0.0          | -9.4
+                                           | Edge   | 14.4    | 0.0          | -14.4
+                                           | Corner | 20.4    | 0.0          | -20.4
+Rounds with a Citadel-bound move           | All    | 4.6     | 0.0          | -4.6 sig
+                                           | Face   | 3.0     | 0.0          | -3.0
+                                           | Edge   | 4.4     | 0.0          | -4.4
+                                           | Corner | 6.1     | 0.0          | -6.1
+Physical Citadel visits                    | All    | 0.80    | 0.00         | -0.79 sig
+Physical exchanges before 1st Charter      | All    | 0.89    | 0.00         | -0.89 sig
+Remote exchanges before 1st Charter        | All    | 0.00    | 1.04         | +1.04 sig
+Exchanges after 1st Charter (physical)     | All    | 4.35    | 6.74         | +2.39 (+55%) sig
+                                           | Corner | 4.23    | 8.62         | +4.40 (+104%) sig
+Starting-village departures (goes dormant) | All    | 1.32    | 0.42         | -0.90 sig
+                                           | Corner | 1.21    | 0.20         | -1.01 sig
+Lord returns to the starting village       | All    | 1.07    | 0.36         | -0.71 sig
+Rounds waiting at the marketplace          | All    | 0.00    | 0.00         | 0 (see 2.4)
+"Citadel-bound" means the Lord's planned task was a Citadel exchange or Citadel
+parking. The return trip home is counted as tending the village, so it is not
+included.
+
+6.3 First marketplace exchange of any kind (reached / median round)
+Group                  | Control           | Experimental       | Difference
+-----------------------|-------------------|--------------------|-----------
+All                    | 1399 (87.4%) / r10 | 1512 (94.5%) / r3 | -7 rounds
+Face                   | 335 (90.8%) / r7   | 345 (93.5%) / r3  | -4
+Edge                   | 601 (83.7%) / r11  | 659 (91.8%) / r4  | -7
+Corner                 | 463 (90.3%) / r10  | 508 (99.0%) / r3  | -7
+Face ordinary Stamp    | 32 (62.7%) / r15.5 | 38 (74.5%) / r9   | -6.5
+Edge ordinary Stamp    | 268 (75.1%) / r13  | 310 (86.8%) / r7  | -6
+Corner ordinary Stamp  | 340 (88.5%) / r11  | 379 (98.7%) / r3  | -8
+Corner P/E Stamp       | 123 (95.3%) / r8   | 129 (100%) / r2   | -6
+
+6.4 Marketplace capacity
+Measurement (per game)                                  | Control | Experimental | Difference
+--------------------------------------------------------|---------|--------------|------------------
+Citadel-bound Lords finding all positions occupied      | 0.13    | 0.03         | -0.10 [-0.4, +0.1]
+Physical Citadel visits, whole game                     | 5.77    | 3.38         | -2.39 (-41%) sig
+Capacity almost never blocked access: about one Lord in eight games found all
+four positions taken. The cost of the Citadel is the distance, not the
+crowding.
+
+
+======================================================================
+7. VILLAGE DORMANCY AND EARLY ECONOMIC DEVELOPMENT
+======================================================================
+
+All values are per starting Cestor and cover the period before the Cestor's
+first Municipal Charter, while the starting village is unchartered.
+  - "Dormant" means the sponsoring Lord was alive but not on the village.
+  - "Lost production" is what the Lord would have produced at its current
+    education level had it been present.
+
+7.1 Causes of non-production at the starting village
+Measurement                                  | Group      | Control | Experimental | Difference
+---------------------------------------------|------------|---------|--------------|-------------------
+Rounds observed before 1st Charter           | All        | 13.5    | 4.9          | -8.6 sig
+Dormant rounds (Lord away)                   | All        | 9.7     | 2.1          | -7.7 (-79%) sig
+...in rounds 1-10                            | All        | 6.1     | 1.9          | -4.3 sig
+Production lost to Lord absence (tokens)     | All        | 14.8    | 2.0          | -12.8 (-86%) sig
+...in rounds 1-10                            | All        | 7.5     | 1.6          | -5.9 (-79%) sig
+Zero rounds, Lord present, Initiate value 0  | All        | 0.4     | 0.3          | 0.0
+Zero rounds, Lord present, Situations        | All        | 0.0     | 0.0          | 0.0
+Rounds with no sponsoring Lord               | All        | 0.0     | 0.0          | 0.0
+Dormant rounds                               | Face       | 7.0     | 2.1          | -4.9 sig
+                                             | Edge       | 10.4    | 3.1          | -7.4 sig
+                                             | Corner     | 10.8    | 0.7          | -10.1 (-94%) sig
+Production lost to Lord absence              | Face       | 7.6     | 1.8          | -5.8 sig
+                                             | Edge       | 15.8    | 2.8          | -13.0 sig
+                                             | Corner     | 18.5    | 1.1          | -17.3 (-94%) sig
+                                             | Corner P/E | 20.0    | 0.7          | -19.4 sig
+                                             | Face ord.  | 7.5     | 3.2          | -4.3 sig
+Dormant rounds                               | Face ord.  | 11.1    | 8.1          | -3.0 sig
+                                             | Edge ord.  | 12.4    | 5.1          | -7.2 sig
+Zero rounds, Lord present, Initiate value 0  | Face ord.  | 1.5     | 1.4          | -0.1
+                                             | Edge ord.  | 1.2     | 1.3          | +0.0
+
+Why zero-production starts look different. A Face or Edge ordinary-Stamp Lord
+produces nothing at Initiate. The AI therefore sends it away to study almost
+at once, and its village is recorded as dormant, not as "present but
+producing 0". Its lost production is 0 or small, because it was producing
+nothing anyway. For these starts, dormancy is caused by the zero Initiate
+value, not by the Citadel. Remote access cannot fix that.
+
+7.2 Production (per starting Cestor)
+Measurement                         | Group  | Control | Experimental | Difference
+------------------------------------|--------|---------|--------------|----------------------
+Resources produced, rounds 1-5      | All    | 3.3     | 9.0          | +5.6 (+170%) sig
+Resources produced, rounds 1-10     | All    | 10.6    | 55.1         | +44.5 (+422%) sig
+                                    | Face   | 13.1    | 58.7         | +45.6 sig
+                                    | Edge   | 9.2     | 42.6         | +33.4 sig
+                                    | Corner | 10.7    | 69.9         | +59.2 sig
+Resources produced, whole game      | All    | 132.7   | 180.0        | +47.3 (+36%) sig
+                                    | Corner | 125.9   | 219.6        | +93.7 (+74%) sig
+Share of rounds blocked by shortage | All    | 37.0%   | 60.0%        | +23.0 pp sig
+                                    | Corner | 35.4%   | 69.4%        | +33.9 pp sig
+Most of the rounds 1-10 gain comes from Charters: a chartered Town produces
+from every foundation without a Lord. "Shortage" means the Cestor had room to
+build but held none of the missing types. It rises because Cestors chartered,
+founded and expanded much faster, and so needed more types sooner. It is not
+a sign of a poorer economy.
+
+7.3 Milestones (reached / median round)
+Measurement                  | Control            | Experimental        | Difference
+-----------------------------|--------------------|---------------------|------------
+First Charter, all           | 1259 (78.7%) / r13 | 1505 (94.1%) / r3   | -10 rounds
+First Charter, Face          | 321 (87.0%) / r10  | 335 (90.8%) / r3    | -7
+First Charter, Edge          | 535 (74.5%) / r13  | 658 (91.6%) / r4    | -9
+First Charter, Corner        | 403 (78.6%) / r15  | 512 (99.8%) / r3    | -12
+First Charter, Miasak        | 414 (85.4%) / r11  | 452 (93.2%) / r3    | -8
+First Charter, Egi           | 422 (72.6%) / r13  | 540 (92.9%) / r3    | -10
+First Charter, Solu          | 423 (79.2%) / r14  | 513 (96.1%) / r3    | -11
+First Charter, Face ord.     | 28 (54.9%) / r16   | 25 (49.0%) / r11    | -5
+First Charter, Edge ord.     | 218 (61.1%) / r15.5| 307 (86.0%) / r7    | -8.5
+First Charter, Corner ord.   | 276 (71.9%) / r16  | 383 (99.7%) / r3    | -13
+First Charter, Corner P/E    | 127 (98.4%) / r12  | 129 (100%) / r2     | -10
+First Charter, Corner·Stadium| 46 (64.8%) / r17   | 71 (100%) / r3      | -14
+First Charter, Corner·Bench  | 38 (61.3%) / r16.5 | 61 (98.4%) / r5     | -11.5
+First City, Face             | 278 (75.3%) / r15  | 284 (77.0%) / r8    | -7
+First City, Edge             | 357 (49.7%) / r17  | 475 (66.2%) / r10   | -7
+First City, Corner           | 232 (45.2%) / r18  | 402 (78.4%) / r10   | -8
+First City, Face ord.        | 20 (39.2%) / r19.5 | 11 (21.6%) / r13    | -6.5
+First City, Corner ord.      | 132 (34.4%) / r19  | 279 (72.7%) / r11   | -8
+
+Time to acquire the fourth type: the charter-readiness proxy used in Playtest
+002 does not work in this experiment. It is measured at the end of
+Development, and by then most villages have already been chartered in the same
+step, so only 14.6% of experimental Cestors register a readiness round. Use the
+first-Charter rows above instead. In control: Face median r7, Edge r10,
+Corner r10.
+
+7.4 Fate of the starting village at game end (count of Cestors)
+Group   | Chartered C/E | Still a village C/E | Ghost Village C/E | Removed C/E
+--------|---------------|---------------------|-------------------|------------
+All     | 1234 / 1501   | 309 / 84            | 1 / 1             | 56 / 14
+Face    | 317 / 335     | 44 / 31             | 0 / 0             | 8 / 3
+Edge    | 527 / 654     | 164 / 53            | 1 / 1             | 26 / 10
+Corner  | 390 / 512     | 101 / 0             | 0 / 0             | 22 / 1
+
+Card #071 removals (per game): 0.14 -> 0.04 (-75%, sig). Every one of them,
+in both conditions, removed a starting village. Abandonment, meaning the
+starting village became a Ghost Village, was negligible in both conditions
+(1 case each).
+
+
+======================================================================
+8. REMOTE MARKETPLACE UTILIZATION (EXPERIMENTAL CONDITION)
+======================================================================
+
+8.1 Who used remote access
+Group                 | n    | Used it      | Remote exch. per Cestor | Median 1st round | Eligible rounds | Suspended rnds (#104) | No benefit
+----------------------|------|--------------|-------------------------|------------------|-----------------|-----------------------|-----------
+All                   | 1600 | 1416 (88.5%) | 1.04                    | r3               | 4.0             | 0.07                  | 184 (11.5%)
+Face                  | 369  | 322 (87.3%)  | 0.93                    | r3               | 3.9             | 0.07                  | 47 (12.7%)
+Edge                  | 718  | 606 (84.4%)  | 1.00                    | r3               | 5.0             | 0.07                  | 112 (15.6%)
+Corner                | 513  | 488 (95.1%)  | 1.17                    | r3               | 2.6             | 0.07                  | 25 (4.9%)
+Native Miasak         | 485  | 428 (88.2%)  | 1.04                    | r3               | 4.6             | 0.07                  | 57 (11.8%)
+Native Egi            | 581  | 502 (86.4%)  | 1.02                    | r3               | 4.1             | 0.06                  | 79 (13.6%)
+Native Solu           | 534  | 486 (91.0%)  | 1.06                    | r3               | 3.4             | 0.07                  | 48 (9.0%)
+Face ordinary Stamp   | 51   | 34 (66.7%)   | 1.04                    | r9               | 10.8            | 0.16                  | 17 (33.3%)
+Face P/E Stamp        | 318  | 288 (90.6%)  | 0.91                    | r3               | 2.8             | 0.05                  | 30 (9.4%)
+Edge ordinary Stamp   | 357  | 285 (79.8%)  | 1.11                    | r6               | 7.1             | 0.09                  | 72 (20.2%)
+Edge P/E Stamp        | 361  | 321 (88.9%)  | 0.90                    | r3               | 2.9             | 0.05                  | 40 (11.1%)
+Corner ordinary Stamp | 384  | 366 (95.3%)  | 1.24                    | r3               | 3.1             | 0.09                  | 18 (4.7%)
+Corner P/E Stamp      | 129  | 122 (94.6%)  | 0.95                    | r2               | 1.3             | 0.01                  | 7 (5.4%)
+
+By starting Stamp (used it / remote exchanges per Cestor):
+  Weavery 100% / 1.83; Bench 85.7% / 1.53; Observatory 90.1% / 0.91;
+  Monastery 90.9% / 0.91; Library 89.1% / 0.92; Stadium 87.7% / 0.90;
+  Laboratory 82.9% / 0.84; Conservatory 74.1% / 0.74.
+Highest use by Archetype: Architect of Destiny 1.92 per Cestor (100% used);
+  Abyss Eater 1.82 (100%); Horizon Sleeper 1.74.
+Lowest use: Ancestral Vanguard 0.57 (42.6% never used); Clean Slate 0.76
+  (26.0% never used); Living Anchor of the Present (23.2% never used);
+  Absolute Realist (33.3% never used).
+
+A typical Cestor made exactly one remote exchange, in round 2 or 3, to obtain
+the fourth type it needed for its Charter. "No benefit" means the Cestor made
+no remote exchange: it either chartered without one or had nothing to trade.
+#104 suspended remote access for only 0.07 eligible rounds per Cestor.
+
+8.2 Resources surrendered and acquired remotely (per starting Cestor)
+Discipline  | Surrendered remotely | Acquired remotely
+------------|----------------------|------------------
+Governance  | 0.63                 | 0.01
+Technology  | 0.19                 | 0.81
+Essence     | 0.70                 | 0.22
+Materials   | 0.33                 | 0.00
+Culture     | 0.12                 | 0.00
+Potential   | 0.64                 | 0.00
+Athleticism | 0.22                 | 0.00
+Knowledge   | 0.19                 | 0.00
+Remote exchanges overwhelmingly bought Technology (0.81 per Cestor), the AI's
+usual fourth charter type. They were paid for with Essence, Potential and
+Governance, the outputs of Potential/Essence Stamps.
+
+8.3 Who benefits?
+  - Corners made the most use of remote access (95.1% used it; 1.17 exchanges
+    each) and gained the most (+8.4 pp).
+  - Potential/Essence producers also benefited. Corner P/E went 35.7 -> 51.9%
+    and Edge P/E 30.5 -> 34.6%. They produce surplus tokens to exchange from
+    round 1.
+  - Already dominant Faces did not benefit overall (-11.9 pp). Their old
+    advantage was proximity, and remote access gave proximity to everyone.
+  - Ordinary-Stamp Edges and Faces with zero Initiate production benefited
+    least. They used it latest (median r6 and r9) and least often, and they
+    lost win share.
+  Win % of remote users vs non-users (association only): users 26.2%,
+  non-users 15.8%.
+
+
+======================================================================
+9. EDUCATION AND SPECIAL ABILITY UTILIZATION
+======================================================================
+
+Measurement (per starting Cestor)              | Control | Experimental | Difference
+-----------------------------------------------|---------|--------------|----------------------
+Levels beyond Initiate before 1st Charter      | 0.50    | 0.41         | -0.09 (-18%) sig
+Education levels, whole game                   | 0.51    | 0.41         | -0.09 (-18%) sig
+Practitioner levels                            | 0.40    | 0.33         | -0.06 sig
+Exemplar levels                                | 0.11    | 0.08         | -0.03 sig
+Studied beyond Initiate (% of Cestors)         | 39.5    | 33.3         | -6.2 [-7.7, -4.7] sig
+...Face                                        | 27.6    | 23.0         | -4.6 sig
+...Edge                                        | 58.1    | 48.7         | -9.3 sig
+...Corner                                      | 22.0    | 19.1         | -2.9 sig
+...Face ordinary Stamp                         | 90.2    | 84.3         | -5.9 [-13.6, 0.0]
+...Edge ordinary Stamp                         | 95.5    | 82.6         | -12.9 sig
+...Corner ordinary Stamp                       | 26.8    | 22.7         | -4.2 sig
+
+Almost all education happens before the first Charter (0.50 of 0.51 levels in
+control). The experiment shortens that window from 13.5 to 4.9 rounds, and
+games are a third shorter. Staying at home did not increase study: with the
+Citadel trip gone, Lords spent their time tending villages and expanding.
+Study fell about 16 to 18% in every group. Study per round was not measured
+separately.
+
+Abilities                                       | Control | Experimental | Difference
+------------------------------------------------|---------|--------------|-------------------
+Institutional activations per game              | 3.69    | 4.14         | +0.44 (+12%) sig
+Guardian activations per game                   | 0.03    | 0.03         | +0.00
+Ability activations per game-round              | 0.19    | 0.30         | +0.11 (+60%) sig
+Distinct abilities activated per game           | 1.14    | 1.31         | +0.17 sig
+Distinct activated over 400 games (of 82)       | 27      | 25           | -2
+...institutional (of 56) / Guardian (of 26)     | 24 / 3  | 22 / 3       | -2 / 0
+Never held by any Lord or Guardian              | 36      | 39           | +3
+Held but never activated                        | 19      | 18           | -1
+Activated only in experimental: Guardian "The Last Offering"; Guardian "A Presence That Remains".
+Activated only in control: Ancestral Vanguard "For Those Who Came Before"; Guardian "A Glimpse of
+Tomorrow"; Guardian "Tomorrow Awaits"; Absolute Realist "The Transparent Bargain".
+Largest changes in total activations (C -> E): Sovereign of the Sump "Return to Potential"
+158 -> 240; Chronicler of Dreams "The Stories That Might Have Been" 267 -> 310; Abyss Eater
+"Manifestation of the Unmade" 37 -> 74; Dreaming Zealot "The Roads Yet Unmade" 91 -> 123;
+Living Archive "Memory Returned to the Void" 312 -> 272; Blind Oracle "Prepared Storehouses"
+73 -> 51.
+
+
+======================================================================
+10. GAME PROGRESSION AND LATE-GAME ACCELERATION
+======================================================================
+
+Measurement                                   | Control  | Experimental | Difference
+----------------------------------------------|----------|--------------|---------------------------
+Games reaching 10 VP                          | 400      | 400          | 0
+Unfinished games / engine errors              | 0 / 0    | 0 / 0        | 0
+Game length median / mean                     | 20/20.20 | 14/13.98     | -6 / -6.22 (-31%) sig
+Game length min / max                         | 9 / 40   | 9 / 24       | 0 / -16
+First City in game, median round              | 14       | 8            | -6
+Winner first City -> victory, median / mean   | 6 / 5.82 | 5 / 5.52     | -1 / -0.30 [-0.6, 0.0]
+Municipal Charters per game                   | 19.79    | 25.70        | +5.92 (+30%) sig
+Charters per game-round                       | 0.99     | 1.85         | +0.85 (+86%) sig
+Cities per game                               | 15.61    | 19.84        | +4.23 (+27%) sig
+Cities per game-round                         | 0.79     | 1.43         | +0.64 (+81%) sig
+Towns standing at end                         | 4.18     | 5.87         | +1.69 sig
+Villages founded (excluding starters)         | 19.27    | 24.92        | +5.65 sig
+Foundations installed per game                | 145.5    | 186.8        | +41.3 sig
+Lords conjured per game                       | 16.24    | 22.03        | +5.80 sig
+Living Lords per Cestor, averaged over rounds | 1.60     | 2.32         | +0.72 (+45%) sig
+Living Lords per Cestor at end                | 5.05     | 6.49         | +1.45 sig
+Resources produced per Cestor per round       | 6.49     | 12.48        | +6.00 (+92%) sig
+Unspent tokens at end per Cestor              | 90.9     | 122.4        | +31.5 sig
+Mean final VP, all Cestors                    | 3.9      | 5.0          | +1.1 sig
+Non-winners finishing on 0 VP                 | 61.1%    | 36.6%        | -24.5 pp sig
+
+Game length distribution (games):
+Rounds | <=12 | 13-15 | 16-18 | 19-22 | 23-28 | 29+
+C      | 13   | 47    | 85    | 140   | 100   | 15
+E      | 110  | 193   | 79    | 15    | 3     | 0
+
+Final VP distribution (% of all Cestors):
+VP | 0    | 1   | 2   | 3   | 4   | 5   | 6   | 7   | 8   | 9   | 10
+C  | 45.8 | 2.4 | 3.8 | 4.1 | 4.3 | 3.1 | 3.3 | 2.9 | 3.1 | 2.3 | 25.0
+E  | 27.4 | 2.6 | 4.2 | 6.4 | 6.3 | 6.1 | 7.1 | 5.8 | 4.4 | 4.6 | 25.0
+
+Resources by discipline (per Cestor: produced / foundations / unspent at end):
+Discipline  | Control              | Experimental
+------------|----------------------|----------------------
+Governance  | 20.81 / 5.08 / 13.59 | 29.24 / 6.40 / 18.59
+Technology  | 19.56 / 4.94 / 12.67 | 27.99 / 6.41 / 17.62
+Essence     | 18.15 / 4.52 / 11.92 | 23.80 / 5.90 / 15.55
+Materials   | 19.35 / 5.19 / 12.78 | 27.53 / 6.49 / 17.70
+Culture     | 13.99 / 4.43 / 10.23 | 18.13 / 5.76 / 13.56
+Potential   | 15.82 / 4.21 / 11.24 | 19.96 / 5.42 / 14.49
+Athleticism | 12.85 / 4.05 / 9.55  | 17.00 / 5.19 / 12.77
+Knowledge   | 12.21 / 3.95 / 8.92  | 16.33 / 5.12 / 12.15
+
+Late-game snowball. Measured from the winner's first City, the run to victory
+barely changed (5.82 -> 5.52 rounds). The acceleration is in the early game:
+the first City comes 6 rounds earlier. Races are also closer. Fewer Cestors
+finish on 0 VP (45.8% -> 27.4%), and many more finish with 3 to 9 VP.
+
+
+======================================================================
+11. COMBAT, DIPLOMACY AND STRATEGIC INTERACTION
+======================================================================
+
+Measurement (per game)          | Control | Experimental | Difference          | Per 10 rounds C -> E
+--------------------------------|---------|--------------|---------------------|---------------------
+Attacks                         | 4.14    | 4.76         | +0.62 (+15%) sig    | 1.98 -> 3.25 (+64%) sig
+Mutual attacks                  | 0.14    | 0.05         | -0.09 sig           | 0.06 -> 0.04 sig
+Lord deaths                     | 0.05    | 0.06         | +0.00               | 0.02 -> 0.04
+Negotiations (Diplomacy)        | 0.38    | 0.64         | +0.25 (+66%) sig    | 0.20 -> 0.47 (+132%) sig
+Completed private trades        | 0.34    | 0.52         | +0.18 (+52%) sig    | 0.18 -> 0.38 (+116%) sig
+Betrayals                       | 0.02    | 0.07         | +0.05 sig           | 0.01 -> 0.05 sig
+Bridges constructed             | 0.00    | 0.01         | +0.00               |
+Ghost Villages created          | 0.02    | 0.01         | -0.01               |
+Ghost Villages reclaimed        | 0.01    | 0.00         | -0.01               |
+Physical Citadel exchanges      | 20.94   | 26.96        | +6.02 (+29%) sig    |
+Remote Citadel exchanges        | 0.00    | 4.16         | +4.16               |
+
+Removing early travel did not reduce interaction. It increased it, because
+there were more Lords (+45% on average) and more settlements earlier. Fewer
+Lords crowded the Citadel early, but its use after the Charter rose by 29%.
+In absolute terms, diplomacy, trading, betrayal, bridges and Ghost Villages
+remain rare in AI play, at under one per game.
+
+
+======================================================================
+12. SITUATION CARD PERFORMANCE
+======================================================================
+
+Measurement                                  | Control | Experimental | Difference
+---------------------------------------------|---------|--------------|------------------------
+Situation Cards revealed (400 games)         | 8081    | 5593         | -2488 (shorter games)
+Revealed per game                            | 20.20   | 13.98        | -6.22
+Share of reveals with no eligible Cestor     | 22.6%   | 20.2%        | -2.4 pp
+Tokens gained directly from cards / game     | 6.71    | 5.57         | -1.14 sig
+Tokens lost directly to cards / game         | 0.94    | 1.00         | +0.05
+Extra production caused by cards / game      | 9.21    | 11.29        | +2.09 sig
+Production removed by cards / game           | 6.70    | 8.74         | +2.04 sig
+Foundations destroyed by cards / game        | 0.86    | 0.92         | +0.06
+Settlements removed by cards / game          | 0.14    | 0.04         | -0.11 sig
+Rounds with 2+ extended Situations / game    | 1.46    | 1.02         | -0.44 sig
+
+12.1 Marketplace cards and #071 (400 games each)
+Card                                | Reveals C/E | No eligible % C/E | Exchanges while active C/E | Remote (E)
+------------------------------------|-------------|-------------------|----------------------------|-----------
+#071 Objection to an Abandoned Claim| 69 / 44     | 18.8 / 68.2       | —                          | —
+#097 Great Marketplace Festival     | 59 / 41     | (no roll)         | 79 / 194                   | 64
+#098 A Merchant's Favor             | 77 / 50     | 76.6 / 16.0       | 98 / 155                   | 30
+#099 A Merchant's Generosity        | 80 / 55     | (no roll)         | 91 / 139                   | 17
+#100 The Specialized Market         | 57 / 44     | (no roll)         | 19 / 51                    | 1
+#101 The Merchant's Lottery         | 66 / 53     | 69.7 / 20.8       | 0 / 0 (immediate card)     | 0
+#102 An Unfortunate Negotiation     | 54 / 37     | 57.4 / 29.7       | 114 / 119                  | 16
+#103 A Commercial Dispute           | 65 / 46     | 98.5 / 97.8       | 11 / 0                     | 0
+#104 Smith Family Clan in Session   | 66 / 44     | (no roll)         | 0 / 0 (closure works)      | 0
+Exchanges at non-standard rates: 1-for-1 (#097) 79 -> 194; 2-for-1 (#098) 97 -> 101;
+4-for-1 (#102) 43 -> 26.
+
+Consequential changes:
+  - #098, #101 and #102 select among "marketplace-eligible" Cestors. Their
+    no-eligible rate fell from 58-77% to 16-30%, so they now nearly always find
+    someone. This is the largest effectiveness change in the deck.
+  - #097 produced more than twice as many cheap exchanges (194 vs 79), even
+    though it was revealed fewer times.
+  - #071 found no eligible Cestor far more often (18.8% -> 68.2%), because far
+    fewer villages are dormant. Its removals fell by 75%.
+  - #104 correctly blocked every physical and remote exchange while active.
+
+12.2 Other cards whose no-eligible rate moved 10 pp or more (C -> E)
+Fewer reveals finding nobody: #060 A Failed Delivery 47.4 -> 12.5;
+#112 The Great Urban Fire 51.9 -> 17.7; #109 Fortunes of Municipal Prosperity
+42.3 -> 16.0; #064 The Empty Storehouses 40.9 -> 15.2; #117 The Rising Waters
+72.8 -> 46.9; #069 The Gnomes Inspect the Settlements 45.3 -> 22.2; #023 The
+Empty Auditorium 61.5 -> 40.0; #057 The Bountiful Harvest 40.2 -> 19.6; #113 An
+Extraordinary Season 34.9 -> 16.2; #046 Structural Concerns 61.1 -> 45.8;
+#114 The Unequal Rains 24.6 -> 13.6.
+More reveals finding nobody: #110 The Village Fire 8.2 -> 47.2 (fewer
+unchartered villages); #037 A Favorable Recommendation 9.7 -> 33.3.
+Still almost never eligible in both conditions: #054, #072, #081, #087
+(100%); #030, #103 (about 98%).
+The full per-card table (120 cards) is in analysis.txt.
+
+
+======================================================================
+13. STATISTICAL ANALYSIS AND LIMITATIONS
+======================================================================
+
+Statistical approach
+  - Paired design. The same 400 seeds were used with identical setups, checked
+    by signature in 400 of 400 games.
+  - CIs come from 2,000 paired game-level bootstrap resamples (500 for the
+    regression).
+  - Win rates use starting Cestors as the denominator. Milestones report
+    reached counts. Unfinished games: none.
+  - Many comparisons were made. About 1 in 20 null comparisons will look
+    significant by chance. Treat single small-group results with caution, for
+    example Edge·Weavery (n 27) and Edge·Conservatory (n 29).
+
+Statistical versus practical significance
+  - Class-level changes are both statistically clear and practically large:
+    Face -11.9 pp, Corner +8.4 pp, Face–Corner gap -20 pp.
+  - The changes in game length (-31%) and first Charter (round 13 -> 3) are
+    large enough to alter the character of the game. That matters more for
+    design than any single win rate.
+  - The rise in betrayals (0.02 -> 0.07 per game) is statistically significant
+    but practically negligible.
+
+Overlapping variables
+  - Class, native level, distance and Stamp are linked by the Matrix and the
+    board. Faces are mostly native to Miasak and near the Citadel. Corners are
+    never on Miasak and are far from it. Potential/Essence Stamps belong to
+    particular Archetypes.
+  - The stratified tables (5.4) and the regression (5.5) separate them only
+    partly. Treat the results as strong evidence of association, combined with
+    a controlled intervention, not as fully separate causal effects.
+
+Limitations
+  - The AI is heuristic and not expert. A human Corner might plan Citadel trips
+    more efficiently, so the control penalty for distance may be overstated for
+    skilled players.
+  - The AI change in 2.6 was kept to a minimum. The AI did not otherwise adapt,
+    for example by going for faster charters on purpose.
+  - Shorter games reduce every per-game total, including education, Situation
+    reveals and exchanges. Per-round rates are given where they matter.
+  - Travel purpose is taken from the AI's planned task. Return trips are
+    counted as tending the village, and study trips are not Citadel travel.
+    "Citadel-bound MP" is therefore a lower bound on all Citadel-related
+    travel.
+  - Two starting positions had no legal route to the Citadel (no bridge). In
+    the regression they were coded as 30 MP.
+
+Measurements that are unavailable or available only as proxies
+  - Time to acquire the fourth foundation type: the readiness proxy is not
+    comparable in the experimental condition (7.3). First Charter is used
+    instead.
+  - Waiting time for ordinary eligibility: structurally one phase; no extra
+    waiting rounds occurred (2.4).
+  - Total expenditure by discipline beyond foundations and exchanges (for
+    example conjuring, movement and ability costs): not recorded. Unavailable.
+  - Education per round of play: not recorded separately. Unavailable.
+  - Human experience (pace, fun, clarity): not measurable by simulation.
+    Unavailable.
+
+
+======================================================================
+14. ANSWERS TO THE FIFTEEN RESEARCH QUESTIONS
+======================================================================
+
+Q1. Does early remote Citadel access reduce the Face–Corner win-rate gap?
+    Yes, substantially. The gap fell from 27.7 pp to 7.4 pp (change -20.3 pp,
+    CI [-27.5, -13.3]).
+
+Q2. Does it improve Corner competitiveness without changing Corner production?
+    Yes. Corners rose from 16.2% to 24.6% (+8.4 pp, CI [+4.9, +11.7]), which is
+    fair share, with Matrix production unchanged. Corner P/E rose to 51.9%.
+    Corner ordinary rose from 9.6% to 15.4%, which is still below fair share.
+
+Q3. Does it narrow the five-round difference between Face and Corner first
+    Charters?
+    It eliminates it. The median was round 10 vs 15 in control and round 3 vs
+    3 in the experiment. Corner charter reach rose from 78.6% to 99.8%.
+
+Q4. How much starting-village production is lost to travel-related dormancy?
+    In control, before its first Charter, an average Cestor's starting village
+    was dormant for 9.7 rounds and lost 14.8 tokens: Face 7.6, Edge 15.8,
+    Corner 18.5, Corner P/E 20.0. In rounds 1-10 alone it lost 7.5 tokens.
+    Explicit Citadel-bound travel took 4.6 rounds and 15.2 MP (Corner 6.1
+    rounds, 20.4 MP). The remaining dormant rounds were study trips and return
+    journeys.
+
+Q5. Does removing early marketplace travel substantially reduce that loss?
+    Yes. The loss fell to 2.0 tokens (-86%), and to 1.1 for Corners (-94%).
+    Two things combine: Lords stay home, and the pre-Charter period shrinks
+    from 13.5 to 4.9 rounds.
+
+Q6. Do geographically disadvantaged Archetypes, including Eternal Dynast and
+    Architect of Destiny, become more competitive?
+    Partly. Eternal Dynast rose from 4.2% to 11.3% and Architect of Destiny from
+    3.2% to 9.7%. Neither change is individually significant, and both remain
+    far below fair share. Dreaming Zealot (+23.9 pp) and the Corner class as a
+    whole improved significantly. The 26+ MP band did not improve (4.0% in
+    both conditions): beyond about 25 MP, later travel and weak ordinary Stamps
+    still dominate.
+
+Q7. Does remote access mainly benefit Corners, or does it also strengthen
+    dominant Faces?
+    It mainly benefits Corners, plus Potential/Essence producers in every
+    class. Faces as a class lost 11.9 pp. Faces native to Miasak, the old
+    beneficiaries of proximity, lost 20.3 pp. Hollow Saint (Face, native to
+    Solu) gained.
+
+Q8. Does the advantage of Potential/Essence starting Stamps increase or
+    decrease?
+    It increases. The regression coefficient rose from 1.23 to 1.63 (difference
+    +0.41, CI [+0.01, +0.76]). P/E Stamps make surplus tokens to exchange from
+    round 1. Ordinary-Stamp Edge and Face starts produce nothing to trade.
+
+Q9. Do zero-production ordinary Initiate starts remain disadvantaged?
+    Yes, and more than before:
+      - Face ordinary (Absolute Realist) 13.7% -> 3.9%;
+      - Edge ordinary 12.6% -> 8.7%.
+    Their dormancy comes from leaving to study (their Initiate value is 0), not
+    from Citadel travel. They used remote access last (median rounds 9 and 6).
+
+Q10. Does early remote access change participation in education?
+    It slightly reduces it. Study beyond Initiate fell from 39.5% to 33.3% of
+    Cestors (-6.2 pp, sig). The window before the Charter, where nearly all
+    study happens, is much shorter, and so are games. Staying closer to home
+    did not lead the AI to study more.
+
+Q11. Does the change accelerate the late-game economic snowball?
+    No. The winner's run from first City to victory was nearly unchanged
+    (5.82 -> 5.52 rounds). The acceleration is in the early game: first
+    Charter round 13 -> 3, first City round 14 -> 8, games -31%.
+
+Q12. Does reduced early travel decrease encounters, diplomacy or combat?
+    No. All increased per round: attacks +64%, negotiations +132% and trades
+    +116% per 10 rounds. The cause is more Lords and settlements earlier.
+    Mutual attacks fell. Absolute diplomacy remains rare.
+
+Q13. Does remote access materially alter marketplace-related Situation Card
+    effectiveness?
+    Yes:
+      - #098, #101 and #102 now almost always find eligible Cestors;
+        no-eligible rates fell from 58-77% to 16-30%;
+      - #097 more than doubled the exchanges it affected (79 -> 194);
+      - #071 became mostly ineffective (no eligible Cestor in 68.2% of
+        reveals; removals -75%);
+      - #104's closure worked as intended.
+
+Q14. Does the evidence support geographical accessibility as a major
+    contributor to starting imbalance?
+    Yes, strongly. Four pieces of evidence point the same way:
+      a. In control, distance is the strongest predictor of victory.
+      b. Class adds no significant effect once distance and Stamp are
+         accounted for.
+      c. A single controlled change to Citadel access removed about three
+         quarters of the Face–Corner gap.
+      d. Wins moved from near-Citadel Miasak Faces to distant Corners.
+    In the AI games, the Face "class advantage" is largely a proximity
+    advantage. One qualification: the tested remedy is far stronger than
+    needed. It also removes the early game.
+
+Q15. Which remaining sources of inequality should be investigated next?
+    a. Zero Initiate production for ordinary-Stamp Edge and Face starts. It is
+       now the worst remaining imbalance (Absolute Realist 3.9%).
+    b. The Potential/Essence Stamp advantage (Monastery and Observatory about
+       38% vs 7-25% for the others).
+    c. Distance after the first Charter. It still lowers the log-odds by 0.48
+       per 5 MP, and the 26+ MP band still wins 4%.
+    d. Bench, Library and Stadium Stamps, which remain weak in both conditions.
+    e. The starting resource package (2 Materials + 1 Governance). It leaves
+       exactly one type missing, which makes a single exchange decisive.
+
+
+======================================================================
+15. UNINTENDED CONSEQUENCES
+======================================================================
+
+  1. Much faster games. Mean length fell from 20.2 to 14.0 rounds; no game
+     lasted more than 24 rounds. The first Charter came in round 2-3 for most
+     Cestors. This removes most of the early exploration and building phase.
+  2. Weaker zero-production starts. Face and Edge ordinary-Stamp starts lost
+     ground (Absolute Realist 13.7 -> 3.9%), because everyone else accelerated
+     and they could not.
+  3. A larger Potential/Essence Stamp advantage (regression +1.23 -> +1.63).
+  4. A new top tier: Dreaming Zealot (60.6%) and Hollow Saint (61.3%).
+     Archetype spread did not shrink (16.1 -> 16.6 pp).
+  5. Situation Card balance shifted:
+     - market cards fire far more often;
+     - #071 and #110 have far fewer targets;
+     - fewer cards are seen per game (14 vs 20), which reduces exposure to the
+       deck.
+  6. Higher shortage rates and larger unspent treasuries (unspent tokens at end
+     90.9 -> 122.4 per Cestor): the economy outgrows players' ability to use
+     it.
+  7. More conflict per round. Attacks per 10 rounds rose 64%.
+  8. Paired games diverged more: the same Cestor won only 51.8% of paired
+     games, against 77.5% in Playtest 002. The rule changes outcomes broadly,
+     not just for Corners.
+
+
+======================================================================
+16. CONCLUSIONS AND RECOMMENDED NEXT EXPERIMENTS
+======================================================================
+
+Conclusions
+  - Geographical accessibility to the Citadel is a major contributor to the
+    starting imbalance. In AI play, distance explains most of the Face
+    advantage and most of the Corner disadvantage.
+  - The mechanism is specific:
+    - a starting Cestor is usually one exchange short of its first Charter;
+    - the Citadel is the only early source of that missing type;
+    - distant starts lose 5 to 8 rounds and about 15 to 20 tokens of
+      production fetching it.
+  - Early Remote Citadel Access is a successful diagnostic but not a candidate
+    rule as tested. It overshoots: it trivialises the first Charter, shortens
+    games by a third, and deepens the disadvantage of zero-production starts.
+  - Two inequalities are independent of geography and remain:
+    - zero Initiate production for ordinary-Stamp Edge and Face starts;
+    - the Potential/Essence Stamp advantage.
+
+Recommended next experiments (for PI review and approval)
+  A. Graduated access: each test changes one thing, against a fresh control.
+     A1. Remote access limited to one exchange per Cestor.
+     A2. Remote access at a worse rate (4 for 1) before the first Charter.
+     A3. Remote access only for starts more than 15 MP from the Citadel.
+     Aim: close most of the Face–Corner gap with a smaller change in game
+     length.
+  B. Starting-resource test: give each Cestor one token of a fourth type of
+     its choice at setup. This tests the "one exchange short" mechanism
+     directly, without any marketplace rule.
+  C. Combined test: Playtest 002's Initiate minimum together with the best
+     accessibility variant from A or B. Its aim is the zero-production
+     ordinary starts, which neither change fixes alone. Run it only after
+     A or B has been tested alone, as the specification for this test forbade
+     combining modifications here.
+  D. Potential/Essence Stamp study: compare Monastery and Observatory starts
+     with ordinary starts at matched distance, to see whether to adjust the
+     Matrix or the starting Stamp choice.
+  E. Post-Charter distance: measure physical Citadel trips after the first
+     Charter, to explain why distance still matters (26+ MP still wins 4%).
+  F. Situation deck review, given the effects above: #071, #098, #101, #102,
+     #110, and the never-eligible cards #054, #072, #081, #087, #030 and #103.
+
+Preserved in the lab (experiments/playtest-003): run.js (configuration and
+seeds 5000-5399), raw-control.json and raw-experimental.json (every game with
+setup signature, simulator version and per-Cestor measurements), run logs,
+analyze.js, analysis.txt (complete tables including all 120 cards) and this
+report. Both the remoteCitadel setting (Playtest 003) and the initiateOrdinaryMin
+setting (Playtest 002) default to the Rulebook values.
+
+All recommendations remain subject to review and approval by the principal
+investigator.
+
+END OF REPORT
