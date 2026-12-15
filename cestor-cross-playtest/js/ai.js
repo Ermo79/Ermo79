@@ -155,6 +155,12 @@
         const need = CC.RES.filter(r => w[r] > p.treasury[r]).sort((a, b) => (w[b] - p.treasury[b]) - (w[a] - p.treasury[a]))[0];
         const rate = CC.citadelRate(st, p);
         const from = need && CC.RES.filter(r => r !== need && sur[r] >= rate && CC.marketAllowed(st, p, r, need)).sort((a, b) => sur[b] - sur[a])[0];
+        if (need && !from) {
+          // measurement only (Playtest 007): an unmet need at an eligible marketplace position that is not bought —
+          // either no allowed type has `rate` tokens at all (cannot afford), or one does but those tokens are reserved (declined)
+          const anyHeld = CC.RES.some(r => r !== need && p.treasury[r] >= rate && CC.marketAllowed(st, p, r, need));
+          CC.pstat(p, anyHeld ? 'exDeclined' : 'exCannotAfford');
+        }
         if (!need || !from) break;
         if (!(l ? CC.citadelExchange(st, l, from, need) : CC.remoteExchange(st, p, from, need))) break;
       }
@@ -473,7 +479,8 @@
       for (const b of alive) {
         if (b.owner === a.owner || b.agreement || a.agreement || !CC.adjacentFp(a, b)) continue;
         const P = st.players[a.owner], Q = st.players[b.owner];
-        if (st.rand() > pers(P).trade || st.rand() > pers(Q).trade) continue;
+        // Playtest 007 measurement: the deal is evaluated before the personality rolls (it uses no randomness, so the
+        // random stream and every decision are unchanged); complementary pairs can then be counted.
         const wP = wants(st, P), wQ = wants(st, Q), sP = surplus(st, P, wP), sQ = surplus(st, Q, wQ);
         let deal = null;
         for (const r of CC.RES) for (const s of CC.RES) {
@@ -481,6 +488,8 @@
           const q = Math.min(sP[r], wQ[r] - Q.treasury[r], sQ[s], wP[s] - P.treasury[s], 3);
           if (q >= 1 && (!deal || q > deal.q)) deal = { r, s, q };
         }
+        CC.stat(st, 'adjPairs'); if (deal) CC.stat(st, 'compPairs');
+        if (st.rand() > pers(P).trade || st.rand() > pers(Q).trade) { if (deal) CC.stat(st, 'compPairsDeclined'); continue; }
         if (!deal) continue;
         a.agreement = { partner: b.id, give: { [deal.r]: deal.q }, get: { [deal.s]: deal.q } };
         b.agreement = { partner: a.id, give: { [deal.s]: deal.q }, get: { [deal.r]: deal.q } };

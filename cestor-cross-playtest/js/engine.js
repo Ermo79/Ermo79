@@ -79,7 +79,7 @@
   function shuffle(arr, rand) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
   // separate dice streams once play starts (movement, combat, situations); setup and AI choices use st.rand
   const d6 = (st, k) => 1 + Math.floor(((k && st.rng && st.rng[k]) || st.rand)() * 6);
-  const SIM_VERSION = 'playtest-lab 2026-12-15 / experiment-006';
+  const SIM_VERSION = 'playtest-lab 2026-12-15 / experiment-007';
   const cellIdx = (x, y) => y * N + x;
   const anchorIdx = (x, y) => y * NA + x;
   const nodeId = (L, x, y) => L * NA * NA + y * NA + x;
@@ -881,11 +881,12 @@
       if (!l.alive || !l.decl || l.decl.type !== 'trade' || traded.has(l.id)) continue;
       const o = st.lords.find(x => x.id === l.decl.partner);
       const ok = o && o.alive && o.decl && o.decl.type === 'trade' && o.decl.partner === l.id && adjacentFp(l, o) && termsMatch(l.decl, o.decl);
-      if (!ok) { log(st, `${lordName(st, l)}'s Trade has no matching commitment — no exchange.`, 'trade', l.owner); pstat(st.players[l.owner], 'tradesFailed'); continue; }
+      if (!ok) { log(st, `${lordName(st, l)}'s Trade has no matching commitment — no exchange.`, 'trade', l.owner); pstat(st.players[l.owner], 'tradesFailed'); pstat(st.players[l.owner], o && o.alive && o.decl && o.decl.type === 'attack' ? 'tradeFailBetrayed' : 'tradeFailNoMatch'); continue; }
       traded.add(l.id); traded.add(o.id);
       const P = st.players[l.owner], Q = st.players[o.owner];
-      if (sitAny(st, 'tradeBlocked', P) || sitAny(st, 'tradeBlocked', Q)) { log(st, `Trade between ${P.name} and ${Q.name} is canceled by a commercial dispute.`, 'trade'); continue; }
-      if (!canPay(P, l.decl.give) || !canPay(Q, o.decl.give)) { log(st, `Trade between ${P.name} and ${Q.name} fails — a treasury cannot supply its side.`, 'trade'); continue; }
+      if (sitAny(st, 'tradeBlocked', P) || sitAny(st, 'tradeBlocked', Q)) { log(st, `Trade between ${P.name} and ${Q.name} is canceled by a commercial dispute.`, 'trade'); pstat(P, 'tradeFailDispute'); pstat(Q, 'tradeFailDispute'); continue; }
+      if (!canPay(P, l.decl.give) || !canPay(Q, o.decl.give)) { log(st, `Trade between ${P.name} and ${Q.name} fails — a treasury cannot supply its side.`, 'trade'); pstat(P, 'tradeFailPay'); pstat(Q, 'tradeFailPay'); continue; }
+      (P.tradePartners = P.tradePartners || new Set()).add(Q.idx); (Q.tradePartners = Q.tradePartners || new Set()).add(P.idx); stat(st, 'tradesR_' + st.round);
       pay(P, l.decl.give); gain(Q, l.decl.give); pay(Q, o.decl.give); gain(P, o.decl.give);
       stat(st, 'trades'); pstat(P, 'trades'); pstat(Q, 'trades');
       for (const [r, q] of Object.entries(l.decl.give)) { pstat(P, 'tradeGive_' + r, q); pstat(Q, 'tradeGet_' + r, q); }
@@ -1172,7 +1173,17 @@
   function doExchange(st, p, from, to, remote) {
     const rate = citadelRate(st, p);
     if (p.treasury[from] < rate || from === to || !marketAllowed(st, p, from, to)) return false;
+    // Playtest 007 measurements: gross surrendered, received, stage, effective rate and the Situation that set it
+    const tBefore = RES.reduce((t, r) => t + p.treasury[r], 0);
     p.treasury[from] -= rate; p.treasury[to] += 1;
+    { const ord = st.rules.citadelRate, stage = p.firstCharter == null ? 'Pre' : p.firstCity == null ? 'Mid' : 'Post';
+      pstat(p, 'exGross', rate); pstat(p, 'exRecv'); pstat(p, 'exTreasBefore', tBefore); pstat(p, 'ex' + stage); pstat(p, 'exGross' + stage, rate);
+      stat(st, 'exRateN_' + rate); stat(st, 'exRateGive_' + rate, rate);
+      if (rate !== ord) {
+        let card = null; for (const s of sitHooks(st, 'rate')) if (s.card.fx.rate(st, s, p) != null) card = s.card.n;
+        pstat(p, 'exSit'); pstat(p, 'exSitGive', rate); pstat(p, 'exSitSaved', ord - rate); pstat(p, rate < ord ? 'exFavorable' : 'exPremium');
+        if (card != null) { stat(st, 'mktCardEx_' + card); stat(st, 'mktCardGive_' + card, rate); stat(st, 'mktCardSaved_' + card, ord - rate); }
+      } }
     pstat(p, 'citadelExchanges'); stat(st, 'citadelExchanges'); pstat(p, 'citGive_' + from, rate); pstat(p, 'citGet_' + to);
     // measurements (Playtest 003)
     pstat(p, remote ? 'exRemote' : 'exPhysical'); stat(st, remote ? 'exRemote' : 'exPhysical');
@@ -1423,7 +1434,8 @@
         citDist0: p.citDist0, firstExchange: p.firstExchange == null ? null : p.firstExchange, firstRemote: p.firstRemote == null ? null : p.firstRemote,
         native: archById(p.startArch).custodians[2],
         fourthType: p.fourthType == null ? null : p.fourthType, firstL2: p.firstL2 == null ? null : p.firstL2, firstL3: p.firstL3 == null ? null : p.firstL3,
-        cityRounds: (p.cityRounds || []).slice(), treasAtCharter: p.treasAtCharter == null ? null : p.treasAtCharter, treasAtCity: p.treasAtCity == null ? null : p.treasAtCity,
+        cityRounds: (p.cityRounds || []).slice(), tradePartners: p.tradePartners ? [...p.tradePartners] : [],
+        instsHeld: (() => { const h = new Set(); for (const l of livingLords(st, p)) for (const [i, v] of Object.entries(l.stamps)) if (v) h.add(i); return h.size; })(), treasAtCharter: p.treasAtCharter == null ? null : p.treasAtCharter, treasAtCity: p.treasAtCity == null ? null : p.treasAtCity,
         starterFate: (() => { const v = st.settlements.find(x => x.starter && (x.owner === p.idx || x.formerOwner === p.idx)); return !v ? 'removed' : v.kind === 'ghost' ? 'ghost' : v.chartered ? 'chartered' : 'village'; })(),
       })),
       simVersion: SIM_VERSION, rules: st.rules, setupSignature: st.setupSignature,

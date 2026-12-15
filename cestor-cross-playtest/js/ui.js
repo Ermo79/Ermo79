@@ -20,7 +20,7 @@
     ['starterChoices', 'Starting Archetype cards drawn', 'Chapter 5: draw 2, keep 1', 1, 4],
     ['foundationCost', 'Tokens per foundation', 'Chapter 10: 1 matching token (Rulebook). AI Playtest 006 tested 2 and 3 identical tokens of the foundation’s type; free foundations stay free.', 0, 6],
     ['charterTypes', 'Distinct types for a Charter', 'Chapter 10: 4 incl. Governance', 2, 8],
-    ['citadelRate', 'Citadel exchange rate (n : 1)', 'Chapter 9: 3 : 1', 1, 8],
+    ['citadelRate', 'Citadel exchange rate (n : 1)', 'Chapter 9: 3 : 1 (Rulebook). AI Playtest 007 tested 4, 6, 8 and 10 : 1; Situation rates (#097 1:1, #098 2:1, #102 4:1) stay absolute.', 1, 12],
     ['bridgeMat', 'Bridge: Materials', 'Chapter 7: 4', 0, 10],
     ['bridgeTech', 'Bridge: Technology', 'Chapter 7: 2', 0, 10],
     ['initiateOrdinaryMin', 'EXPERIMENTAL · Minimum Initiate ordinary production', 'AI Playtest 002 only. Rulebook: 0 (off). 1 = Edge/Face Initiate 0 → 1; Potential/Essence unchanged', 0, 1],
