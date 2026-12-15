@@ -1,0 +1,10 @@
+PT002 vs PT005 experimental batches (seeds 5000-5399, identical setups)
+Games with no Corner Potential/Essence starter: 281; fully identical: 281
+Games with a Corner Potential/Essence starter: 119; fully identical: 0; same winner: 107
+Start group | n | PT002 win % | PT005 win % | Difference
+Corner · P/E | 129 | 27.9 | 23.3 | -4.7
+Corner · ordinary | 384 | 8.3 | 8.6 | 0.3
+Edge · P/E | 361 | 28.0 | 28.8 | 0.8
+Edge · ordinary | 357 | 20.2 | 20.7 | 0.6
+Face · P/E | 318 | 45.3 | 44.7 | -0.6
+Face · ordinary | 51 | 29.4 | 33.3 | 3.9

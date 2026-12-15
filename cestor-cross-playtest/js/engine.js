@@ -52,6 +52,10 @@
     // Potential/Essence production of a Lord at its village (Monastery, Observatory) is reduced by this amount, never below 0.
     // Practitioner/Exemplar, municipal production, abilities, Situations, costs, Guardians and the Citadel are unchanged.
     magicInitiateReduce: 0,
+    // EXPERIMENTAL (AI Playtest 005 only; Rulebook: 0 = off). Universal Initiate Production: when > 0, every Lord at Initiate
+    // (level 1) produces exactly this base amount of its Institution's resource at its village, ordinary and Potential/Essence alike.
+    // Practitioner/Exemplar, municipal production, abilities, Situations, dormancy and eligibility are unchanged.
+    universalInitiate: 0,
     situationMode: 'deck',          // 'deck' (120 Version Three cards) | 'neutral' (no situations)
     allowCitadelCombat: true,
   };
@@ -72,7 +76,7 @@
   function shuffle(arr, rand) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
   // separate dice streams once play starts (movement, combat, situations); setup and AI choices use st.rand
   const d6 = (st, k) => 1 + Math.floor(((k && st.rng && st.rng[k]) || st.rand)() * 6);
-  const SIM_VERSION = 'playtest-lab 2026-12-15 / experiment-004';
+  const SIM_VERSION = 'playtest-lab 2026-12-15 / experiment-005';
   const cellIdx = (x, y) => y * N + x;
   const anchorIdx = (x, y) => y * NA + x;
   const nodeId = (L, x, y) => L * NA * NA + y * NA + x;
@@ -987,6 +991,8 @@
     let v = (a.wedges[inst] && a.wedges[inst].prod[lv - 1]) || 0;
     const min = st.rules.initiateOrdinaryMin || 0;
     if (lv === 1 && min > 0 && inst !== 'Monastery' && inst !== 'Observatory') v = Math.max(v, min);
+    const uni = st.rules.universalInitiate || 0;
+    if (lv === 1 && uni > 0 && a.wedges[inst]) return uni;
     const red = st.rules.magicInitiateReduce || 0;
     if (lv === 1 && red > 0 && (inst === 'Monastery' || inst === 'Observatory')) v = Math.max(0, v - red);
     return v;
@@ -1008,7 +1014,7 @@
       // Playtest 004: matrix (base) production by source type and Lord level; municipal production by resource
       if (c.chartered) for (const r of RES) { if (c.amt[r]) pstat(p, 'muni_' + r, c.amt[r]); }
       else if (c.lord) { const a = archById(c.lord.arch); for (const r of settlementTypes(c.s)) { const inst = INST_OF_RES[r], lv = c.lord.stamps[inst];
-        if (lv) { const v = lordProd(st, a, inst, lv); pstat(p, 'base_L' + lv + '_' + r, v); pstat(p, 'baseRounds_L' + lv + '_' + r); if (st.round <= 10) pstat(p, 'baseR10_L' + lv + '_' + r, v); } } }
+        if (lv) { const v = lordProd(st, a, inst, lv); pstat(p, 'base_L' + lv + '_' + r, v); pstat(p, 'baseRounds_L' + lv + '_' + r); if (st.round <= 10) pstat(p, 'baseR10_L' + lv + '_' + r, v); if (st.round <= 5) pstat(p, 'baseR5_L' + lv + '_' + r, v); } } }
     }
     let total = 0;
     for (const r of RES) { p.treasury[r] += got[r]; total += got[r]; pstat(p, 'produced_' + r, got[r]); }

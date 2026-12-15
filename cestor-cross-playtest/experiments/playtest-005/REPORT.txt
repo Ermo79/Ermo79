@@ -1,0 +1,957 @@
+CESTOR CROSS — AI PLAYTEST 005: THE UNIVERSAL INITIATE PRODUCTION EXPERIMENT
+
+Principal investigator: Jeremy M. Smith
+Date: 15 December 2026
+Simulator: playtest-lab 2026-12-15 / experiment-005
+Design: 400 control games and 400 experimental games, seeds 5000–5399, four Cestors per game, paired by seed and setup signature
+Raw data, configuration, seeds, analysis script and full analysis output: experiments/playtest-005/
+
+All recommendations remain subject to review and approval by the principal investigator.
+
+
+======================================================================
+1. EXECUTIVE SUMMARY
+======================================================================
+
+What was tested. Under the experimental setting "Universal Initiate Production", every Initiate Lord produces a base of exactly 1 token at a village it sponsors. This applies whether the Lord holds an ordinary Stamp or a Monastery/Observatory Stamp, and whatever its class. Practitioner and Exemplar values are unchanged. Nothing else changed.
+
+The headline finding. The setting did not reduce class inequality. Faces won 43.9% of the time in the control and 43.1% under the setting. Edges rose from 21.6% to 24.8%. Corners fell from 16.2% to 12.3%. The Face–Corner gap widened slightly, from 27.7 to 30.8 points; this change is not beyond sampling noise.
+
+Why. In effect, the setting is two changes:
+  (a) Ordinary Edge and Face Initiates rise from 0 to 1. This is exactly the change tested in Playtest 002.
+  (b) Corner Potential/Essence Initiates fall from 2 to 1. Every other Initiate value is already 1.
+
+A direct check confirms this. All 281 paired games with no Corner magical starter played out identically under 002 and 005: same winner, same length, and the same VP, Charter, City and production for every Cestor. All differences from 002 come from the 119 games that contain a Corner magical starter.
+
+Part (b) is the only new ingredient, and it hurt Corners. Corner magical starts fell from 35.7% to 23.3% (−12.4 points, significant); against 002 they fell 27.9% → 23.3%. Corner ordinary starts already produced 1, so they gained nothing (9.6% → 8.6%).
+
+What improved:
+  - Ordinary-Stamp starts. Face ordinary (Absolute Realist) rose from 13.7% to 33.3%, and Edge ordinary from 12.6% to 20.7%.
+  - The magical-over-ordinary advantage fell from 27.3 to 18.5 points.
+  - Stamp inequality fell from 13.8 to 9.6 points (weighted SD).
+  - Archetype inequality fell from 16.1 to 14.2.
+  - Starting-village dormancy fell from 9.7 to 8.9 rounds per Cestor.
+  - Zero-production rounds caused by a 0 Matrix value almost vanished (0.36 → 0.03 per Cestor).
+  - The opening did not slow down. Games still last a median of 20 rounds (mean 20.2 → 19.8). The first Charter came a round earlier (13 → 12), and the first City in the game stayed at round 14.
+
+What got worse or did not move:
+  - Class balance (above).
+  - Education participation collapsed back to the PT002 level: 39.5% → 21.1% of Cestors advanced beyond Initiate.
+    - Ordinary Face starts stopped studying entirely: 90.2% → 0.0%.
+    - Ordinary Edge starts fell from 95.5% to 27.2%.
+  - Geography remains the strongest predictor of victory: −0.79 log-odds per 5 movement points of distance to the Citadel, essentially unchanged.
+  - The three weakest Corner Archetypes did not move at all: Eternal Dynast 4.2%, Architect of Destiny 3.2%, Ascended Scholar 7.6%.
+
+Verdict. PT005 is, in practice, PT002 plus a Corner-specific magical reduction. It keeps 002's benefits for ordinary Face and Edge starts and adds a small, significant improvement in Stamp and magical-ordinary equality over 002. It does not combine 002's fast opening with 004's class balance. 004's class balance came from cutting Face and Edge magical Initiates to 0, and PT005 deliberately keeps them at 1. On the evidence, PT005 is not a stronger candidate than 002 for class balance, and it is clearly weaker than 004 on that measure. It is better than 004 on game length, early production and dormancy.
+
+The next priority is geography and the Corner ordinary start (see Sections 9, 16 and 19).
+
+
+======================================================================
+2. AUDIT
+======================================================================
+
+2.1 Matrix values (verified by reading the engine's lordProd function back for every Archetype and class)
+
+Effective base production per Lord at Initiate / Practitioner / Exemplar:
+
+Class · Stamp type | Matrix (control) | PT002 (setting off here) | PT004 (setting off here) | PT005 (Universal Initiate)
+Corner · ordinary  | 1 / 3 / 5        | 1 / 3 / 5                | 1 / 3 / 5                | 1 / 3 / 5
+Edge · ordinary    | 0 / 2 / 3        | 1 / 2 / 3                | 0 / 2 / 3                | 1 / 2 / 3
+Face · ordinary    | 0 / 1 / 2        | 1 / 1 / 2                | 0 / 1 / 2                | 1 / 1 / 2
+Corner · P/E       | 2 / 4 / 6        | 2 / 4 / 6                | 1 / 4 / 6                | 1 / 4 / 6
+Edge · P/E         | 1 / 3 / 4        | 1 / 3 / 4                | 0 / 3 / 4                | 1 / 3 / 4
+Face · P/E         | 1 / 2 / 3        | 1 / 2 / 3                | 0 / 2 / 3                | 1 / 2 / 3
+
+  - The control values match the Matrix exactly as specified: ordinary 1/3/5, 0/2/3, 0/1/2; P/E 2/4/6, 1/3/4, 1/2/3.
+  - Under PT005, only the Initiate column changes, and every cell reads 1. Practitioner and Exemplar values are untouched.
+  - The PT005 table is identical to PT002 except for one cell, Corner · P/E Initiate (2 → 1).
+  - For reference only (not run): turning the 002 and 004 settings on together would give Edge P/E 0/3/4 and Face P/E 0/2/3. As the specification warned, that is not universal production, which is why PT005 is a separate setting.
+
+2.2 Wedge count: 56, not 112
+
+Class  | Ordinary | Magical | Total
+Corner |        6 |       2 |     8
+Edge   |       18 |       6 |    24
+Face   |       18 |       6 |    24
+Total  |       42 |      14 |    56
+
+  - The engine holds 56 unique Archetype–Institution affiliations (Crux holds none). No Archetype holds a duplicated wedge key.
+  - Cause of the "112" in the Playtest 004 report: a reporting error in the 004 analysis script, not in the game engine.
+    - The audit loop that counted wedges ran inside a loop over the two experimental conditions (reduction off and on). Every wedge was therefore counted twice: 56 × 2 = 112.
+    - That loop also inferred class from production values rather than reading it directly.
+  - The 005 analysis counts each wedge once, by class, from the Archetype data.
+  - Production, modifiers and abilities are not duplicated:
+    - Village production is computed once per resource type present in the village. The types come from a set, so each appears once.
+    - A chartered Town or City yields 1 per foundation and does not consult the Lord at all.
+    - Production abilities (Monastery 4 and 13, Weavery 22) are added once, after the base value.
+  - No mechanics were changed to reconcile the discrepancy. Playtest 004's simulation results stand; only its wedge-count line was wrong.
+
+2.3 Implementation of the setting
+
+  - New rule `universalInitiate`, default 0 (off). It is shown in the app as "EXPERIMENTAL · Universal Initiate Production". It is passed through the command-line simulator as `--universal`.
+  - In lordProd, when the Lord is at Initiate level (level 1), the setting is on, and the Archetype has a Matrix entry for that Institution, the base value is 1. Practitioner and Exemplar levels are untouched.
+  - The value is a base, not a cap. Situation Cards apply after it, as do production abilities (Through the Cracks, Monastery 4, Weavery 22). Card effects that raise production still raise it above 1.
+  - It produces only where the control would also consult the Lord:
+    - an unchartered village;
+    - a living sponsoring Lord, present at the village;
+    - a foundation of the matching type;
+    - a Stamp at the matching Institution.
+  - Uneducated Lords, missing foundations, dormant villages, Towns and Cities are unaffected.
+  - Not changed: Law Zero, Situation prohibitions, ability bonuses, conversions and exchanges.
+  - Controls stayed off in both batches: initiateOrdinaryMin = 0, remoteCitadel = 0, magicInitiateReduce = 0. Starting-Stamp selection uses the original Matrix in both conditions. The AI sees the new values only through CC.lordProd; no strategy code was changed.
+
+2.4 Integrity checks
+
+  - Rule flags: control 0/0/0/0; experimental universalInitiate = 1 with every other experimental flag off.
+  - All 800 games ended normally: 0 engine errors and 0 unfinished games.
+  - All 400 seeds are paired. Setup signatures match 400 of 400. The experimental setups are identical to those of the 002, 003 and 004 experimental batches (400/400 each).
+  - The PT005 control is game-for-game identical to the controls of 002, 003 and 004 (400/400 each). It was run fresh rather than reused, as the specification requested.
+
+
+======================================================================
+3. METHODOLOGY
+======================================================================
+
+  - Two batches of 400 games each, seeds 5000–5399.
+  - Four AI Cestors per game, personalities shuffled per seed (Builder, Balanced, Warlord, Merchant).
+  - Situation deck mode (all 120 cards). Victory at 10 VP, round cap 400.
+  - Each seed produces the same map, the same Archetypes, the same seats and the same starting Stamps in both conditions. A difference between paired games can only come from the rule, or from randomness that diverges after the rule changes play.
+  - Denominators are starting Cestors: 1,600 per condition. Archetype sample sizes are 50–71 starting Cestors.
+  - "Reached" counts are reported alongside medians wherever an event (first Charter, City, Practitioner) does not happen for everyone.
+  - Uncertainty comes from a paired, game-level bootstrap: resample games, keep control and experimental together.
+    - 2,000 resamples for win rates and headline measures.
+    - 400 for per-Cestor means.
+    - 500 for regressions.
+  - "Beyond sampling noise" means the 95% interval excludes zero.
+  - Regression: logistic regression of victory on class, Stamp type (ordinary vs Potential/Essence), native level, and distance to the Citadel (per 5 movement points).
+  - The comparisons with 002, 003 and 004 use the stored raw data of those batches. They share the same seeds, setups and control.
+  - The full table output, 2,359 lines, is in analysis.txt. One supplementary check, comparing 005 with 002 game by game, is in equivalence-002.js and its output equivalence-002.txt.
+
+
+======================================================================
+4. CONTROL VS EXPERIMENTAL: HEADLINE RESULTS
+======================================================================
+
+Measurement (n)                                 | Control | Experimental | Difference | 95% CI         | Beyond noise?
+Face win % (369 Cestors)                        |    43.9 |         43.1 |       −0.8 | −4.3 / +2.8    | no
+Edge win % (718)                                |    21.6 |         24.8 |       +3.2 | sig.           | yes
+Corner win % (513)                              |    16.2 |         12.3 |       −3.9 | sig.           | yes
+Face − Corner gap (pp)                          |    27.7 |         30.8 |       +3.1 | −1.5 / +7.9    | no
+Edge − Corner gap (pp)                          |     5.4 |         12.5 |       +7.1 | sig.           | yes
+Class inequality, weighted SD (pp)              |    10.6 |         11.3 |       +0.7 | −1.2 / +2.6    | no
+Archetype inequality, weighted SD (pp)          |    16.1 |         14.2 |       −1.9 | −3.4 / −0.3    | yes
+Stamp inequality, weighted SD (pp)              |    13.8 |          9.6 |       −4.2 | −5.9 / −2.4    | yes
+Native-level inequality, weighted SD (pp)       |     4.3 |          6.0 |       +1.7 | −0.3 / +3.6    | no
+Magical − ordinary advantage (pp)               |    27.3 |         18.5 |       −8.8 | −12.5 / −5.3   | yes
+Mean game length (rounds, 400 games)            |   20.20 |        19.76 |      −0.44 | −0.7 / −0.2    | yes
+Median game length (rounds)                     |      20 |           20 |          0 | —              | —
+Base village production r1–10 (per Cestor)      |    3.38 |         3.64 |      +0.26 | +0.2 / +0.3    | yes
+All production r1–10 (per Cestor)               |   10.56 |        11.31 |      +0.75 | +0.5 / +1.1    | yes
+Dormant starting-village rounds (per Cestor)    |    9.74 |         8.86 |      −0.88 | −1.0 / −0.7    | yes
+Education beyond Initiate (% of Cestors)        |    39.5 |         21.1 |      −18.4 | −20.3 / −16.5  | yes
+
+Paired outcomes:
+  - 298 of 400 games (74.5%) had the same winner in both conditions.
+  - 64 of 400 games were completely unchanged: winner, length, and every Cestor's VP, Charters, Cities and production.
+  - 385 of 400 games contain at least one magical starting Stamp.
+
+
+======================================================================
+5. CLASS, ARCHETYPE, STAMP AND NATIVE LEVEL
+======================================================================
+
+5.1 Class by Stamp type
+
+Start group (n)                    | Control | Experimental | Difference | 95% CI          | Beyond noise?
+Face · ordinary (51)               |    13.7 |         33.3 |      +19.6 | +8.2 / +33.3    | yes
+Face · Potential/Essence (318)     |    48.7 |         44.7 |       −4.1 | −8.2 / −0.3     | yes
+Edge · ordinary (357)              |    12.6 |         20.7 |       +8.1 | +4.5 / +11.7    | yes
+Edge · Potential/Essence (361)     |    30.5 |         28.8 |       −1.7 | −4.9 / +1.6     | no
+Corner · ordinary (384)            |     9.6 |          8.6 |       −1.0 | −3.3 / +1.0     | no
+Corner · Potential/Essence (129)   |    35.7 |         23.3 |      −12.4 | −19.1 / −6.0    | yes
+
+Within-class magical − ordinary gap:
+  - Face: 35.0 → 11.3 points.
+  - Edge: 17.9 → 8.1.
+  - Corner: 26.0 → 14.7 (−11.4, significant).
+
+The Corner gap shrank because the magical side fell, not because the ordinary side rose.
+
+5.2 Starting Institution (Stamp)
+
+Stamp (n)           | Control | Experimental | Difference | 95% CI          | Beyond noise?
+Monastery (384)     |    38.8 |         36.2 |       −2.6 | −5.8 / +0.3     | no
+Observatory (424)   |    38.2 |         32.3 |       −5.9 | −9.2 / −2.7     | yes
+Weavery (89)        |    15.7 |         21.3 |       +5.6 | −1.2 / +12.9    | no
+Conservatory (85)   |    15.3 |         16.5 |       +1.2 | −6.0 / +8.4     | no
+Laboratory (123)    |    14.6 |         18.7 |       +4.1 | −1.8 / +10.0    | no
+Bench (238)         |     9.7 |         14.3 |       +4.6 | +0.4 / +8.9     | yes
+Stadium (138)       |     8.7 |         15.2 |       +6.5 | +0.8 / +12.2    | yes
+Library (119)       |     7.6 |         10.9 |       +3.4 | −0.9 / +8.0     | no
+
+  - The Monastery − Observatory difference went from 0.6 to 3.9 points (not beyond noise).
+  - Notable class × Stamp cells:
+    - Edge · Weavery 18.5 → 44.4 (+25.9, n = 27, significant)
+    - Face · Bench 13.7 → 33.3 (+19.6)
+    - Edge · Stadium 13.4 → 26.9 (+13.4)
+    - Corner · Monastery 34.5 → 20.7 (−13.8)
+    - Corner · Observatory 36.6 → 25.4 (−11.3)
+    - Corner · Bench 3.2 → 3.2 and Corner · Stadium 4.2 → 4.2 (no change)
+
+5.3 Native level
+
+Native level (n)  | Control | Experimental | Difference | Beyond noise?
+Miasak (485)      |    31.5 |         33.8 |       +2.3 | no
+Egi (581)         |    21.7 |         19.3 |       −2.4 | yes
+Solu (534)        |    22.7 |         23.2 |       +0.5 | no
+
+Notable cells:
+  - Edge · Solu 21.5 → 28.3 (significant).
+  - Face · Egi 35.2 → 29.6.
+  - Corner · Egi 15.4 → 11.9.
+  - Corner · Solu 17.0 → 12.6.
+
+5.4 All 26 Archetypes (starting Cestors per Archetype, identical in both conditions)
+
+Archetype                     | Class  | Start Stamp            |  n | Control | Experimental | Difference | Beyond noise?
+Blind Oracle                  | Edge   | Laboratory/Weavery     | 56 |    16.1 |         39.3 |      +23.2 | yes
+Absolute Realist              | Face   | Bench                  | 51 |    13.7 |         33.3 |      +19.6 | yes
+Mirror Sleeper                | Edge   | Library/Stadium        | 65 |    10.8 |         27.7 |      +16.9 | yes
+Ancestral Vanguard            | Edge   | Stadium/Conservatory   | 61 |    13.1 |         18.0 |       +4.9 | no
+Echo of the Archive           | Edge   | Monastery              | 58 |    17.2 |         20.7 |       +3.4 | no
+Clean Slate                   | Edge   | Library/Laboratory     | 50 |    14.0 |         16.0 |       +2.0 | no
+Sovereign Falsehood           | Face   | Monastery/Observatory  | 53 |    50.9 |         52.8 |       +1.9 | no
+Living Anchor of the Present  | Edge   | Bench                  | 56 |     7.1 |          8.9 |       +1.8 | no
+Eternal Dynast                | Corner | Stadium                | 71 |     4.2 |          4.2 |        0.0 | no
+Architect of Destiny          | Corner | Bench                  | 62 |     3.2 |          3.2 |        0.0 | no
+Ascended Scholar              | Corner | Library                | 66 |     7.6 |          7.6 |        0.0 | no
+Horizon Sleeper               | Edge   | Bench                  | 69 |    14.5 |         14.5 |        0.0 | no
+Horizon Vessel                | Corner | Laboratory             | 67 |    13.4 |         11.9 |       −1.5 | no
+Hollow Saint                  | Face   | Monastery              | 62 |    50.0 |         48.4 |       −1.6 | no
+Chronicler of Dreams          | Edge   | Monastery              | 60 |    30.0 |         28.3 |       −1.7 | no
+Ghost Who Refuses to Fade     | Corner | Conservatory           | 56 |    16.1 |         14.3 |       −1.8 | no
+Architect of Mirages          | Edge   | Observatory            | 55 |    21.8 |         20.0 |       −1.8 | no
+Sovereign of the Sump         | Edge   | Monastery              | 55 |    38.2 |         36.4 |       −1.8 | no
+Living Archive                | Face   | Monastery              | 66 |    51.5 |         48.5 |       −3.0 | no
+Present-Locked Phantom        | Edge   | Observatory            | 65 |    30.8 |         27.7 |       −3.1 | no
+Abyss Eater                   | Corner | Weavery                | 62 |    14.5 |         11.3 |       −3.2 | no
+Harbinger of Unfolding        | Edge   | Observatory            | 68 |    42.6 |         38.2 |       −4.4 | no
+Tyrant Flame                  | Face   | Observatory            | 71 |    35.2 |         29.6 |       −5.6 | no
+Prophet of Unfolding          | Face   | Observatory            | 66 |    57.6 |         47.0 |      −10.6 | no (−20.9 / 0.0)
+Dreaming Zealot               | Corner | Observatory            | 71 |    36.6 |         25.4 |      −11.3 | yes
+Living Fracture               | Corner | Monastery              | 58 |    34.5 |         20.7 |      −13.8 | yes
+
+(Crux, the 27th Archetype, holds no wedge and is not a starting Archetype; it is not in the table.)
+
+Win-rate bands (number of Archetypes):
+
+Band                    | Control | Experimental | Difference
+Below 10%               |       4 |            4 |          0
+10% to below 20%        |      10 |            6 |         −4
+20% to 30% inclusive    |       2 |            8 |         +6
+Above 30% through 40%   |       5 |            4 |         −1
+Above 40%               |       5 |            4 |         −1
+
+Strongest and weakest:
+  - Strongest (experimental): Sovereign Falsehood 52.8%, Living Archive 48.5%, Hollow Saint 48.4%.
+  - Weakest (experimental): Architect of Destiny 3.2%, Eternal Dynast 4.2%, Ascended Scholar 7.6%.
+  - Strongest (control): Prophet of Unfolding 57.6%, Living Archive 51.5%, Sovereign Falsehood 50.9%.
+  - Weakest (control): Architect of Destiny 3.2%, Eternal Dynast 4.2%, Living Anchor of the Present 7.1%.
+
+The middle band filled (2 → 8 Archetypes between 20% and 30%), but both tails kept four Archetypes each.
+
+5.5 Regression (log-odds of victory; reference = Face, ordinary Stamp, native Miasak)
+
+Term                            | Control (95% CI)      | Experimental (95% CI)  | Difference (95% CI)
+Edge vs Face                    |  0.01 (−0.32 / 0.31)  |  0.12 (−0.17 / 0.44)   |  0.10 (−0.14 / 0.41)
+Corner vs Face                  |  0.45 (−0.04 / 0.89)  | −0.12 (−0.60 / 0.30)   | −0.57 (−0.94 / −0.17)
+Potential/Essence Stamp         |  1.23 (0.95 / 1.56)   |  0.45 (0.18 / 0.78)    | −0.77 (−1.11 / −0.52)
+Native Egi                      |  0.05 (−0.31 / 0.46)  |  0.02 (−0.31 / 0.41)   | −0.03 (−0.33 / 0.27)
+Native Solu                     |  0.31 (−0.06 / 0.67)  |  0.41 (0.10 / 0.77)    |  0.10 (−0.21 / 0.41)
+Distance to Citadel, per 5 MP   | −0.71 (−0.86 / −0.57) | −0.79 (−0.95 / −0.64)  | −0.08 (−0.21 / 0.03)
+
+How to read this:
+  - Once distance is held constant, Corners were not disadvantaged in the control (+0.45). Under the setting they are slightly behind Face (−0.12). The change is significant.
+  - The magical-Stamp premium falls by more than half.
+  - Distance remains the dominant term.
+  - Without distance in the model, Corner vs Face is −0.61 in the control and −1.28 in the experimental batch.
+  - These are adjusted associations, not causes: class and distance overlap heavily.
+
+
+======================================================================
+6. EARLY ECONOMIC DEVELOPMENT
+======================================================================
+
+6.1 Base production versus everything else (per starting Cestor)
+
+"Base" means the Matrix value of village Lords before Situations and abilities.
+
+Measurement (1,600 Cestors)                           | Control | Experimental | Difference | 95% CI         | Beyond noise?
+Base village production, rounds 1–5                   |    2.38 |         2.97 |      +0.59 | +0.5 / +0.7    | yes
+Base village production, rounds 1–10                  |    3.38 |         3.64 |      +0.26 | +0.2 / +0.3    | yes
+...from Initiate Lords, r1–10                         |    2.38 |         3.15 |      +0.77 | +0.7 / +0.8    | yes
+...from Practitioner/Exemplar Lords, r1–10            |    1.00 |         0.49 |      −0.51 | −0.6 / −0.4    | yes
+All resources produced, rounds 1–5                    |     3.3 |          4.0 |       +0.7 | +0.6 / +0.8    | yes
+All resources produced, rounds 1–10                   |   10.56 |        11.31 |      +0.75 | +0.5 / +1.1    | yes
+All resources produced, whole game                    |  132.72 |       136.06 |      +3.35 | −4.4 / +10.1   | no
+Rounds with zero total production, r1–10              |    6.55 |         5.86 |      −0.69 | −0.8 / −0.6    | yes
+Zero rounds with Lord present (Matrix gives 0)        |    0.36 |         0.03 |      −0.32 | −0.4 / −0.3    | yes
+Zero rounds with Lord present (Situations removed all)|    0.03 |         0.04 |      +0.01 | 0.0 / 0.0      | no
+Rounds blocked by a resource shortage (%)             |    37.0 |         39.7 |       +2.7 | +2.1 / +3.3    | yes
+
+Interpretation:
+  - Initiate production went up by about 0.8 tokens in the first ten rounds.
+  - Half of that gain was given back, because fewer Lords went on to Practitioner and Exemplar (Section 8).
+  - Total early production rose by 7% overall; whole-game production did not measurably change.
+  - The share of rounds blocked by a shortage rose a little. More Cestors now wait for a specific missing type rather than producing nothing.
+
+6.2 By start group (base production r1–10, all production r1–10)
+
+Group (n)                      | Base r1–10 C | Base r1–10 E | All r1–10 C | All r1–10 E | All r1–10 difference (95% CI)
+Face · ordinary (51)           |         1.16 |         5.41 |         6.4 |        14.3 | +7.9 (+6.0 / +10.1)
+Face · P/E (318)               |         3.49 |         3.51 |        14.2 |        14.2 |  0.0 (−0.6 / +0.5)
+Edge · ordinary (357)          |         2.61 |         3.64 |         7.0 |         9.5 | +2.5 (+1.7 / +3.4)
+Edge · P/E (361)               |         3.35 |         3.39 |        11.3 |        11.9 | +0.7 (0.0 / +1.4)
+Corner · ordinary (384)        |         4.03 |         4.02 |         9.2 |         9.2 |  0.0 (−0.5 / +0.3)
+Corner · P/E (129)             |         4.22 |         2.79 |        15.2 |        12.8 | −2.4 (−3.7 / −1.4)
+Monastery Stamp (384)          |         3.30 |         3.09 |        12.6 |        13.0 | +0.3 (−0.2 / +0.9)
+Observatory Stamp (424)        |         3.76 |         3.57 |        13.4 |        12.9 | −0.4 (−1.1 / +0.2)
+Native Miasak (485)            |         3.49 |         3.93 |        12.5 |        14.1 | +1.6 (+1.0 / +2.2)
+Native Egi (581)               |         3.55 |         3.81 |         9.6 |         9.8 | +0.2 (−0.3 / +0.7)
+Native Solu (534)              |         3.08 |         3.19 |         9.8 |        10.4 | +0.6 (+0.2 / +1.1)
+
+By class (all production r1–10):
+  - Face 13.1 → 14.2 (+1.1).
+  - Edge 9.2 → 10.7 (+1.6).
+  - Corner 10.7 → 10.1 (−0.6, significant).
+
+6.3 Milestones (per starting Cestor)
+
+Milestone                           | Reached C       | Reached E       | Median round C | Median round E
+Fourth distinct resource type       | 1422 (88.9%)    | 1481 (92.6%)    |  9             |  9
+First Municipal Charter             | 1259 (78.7%)    | 1329 (83.1%)    | 13             | 12
+First City                          |  867 (54.2%)    |  866 (54.1%)    | 16             | 16
+First marketplace exchange          | 1399 (87.4%)    | 1459 (91.2%)    | 10             |  9
+
+The fourth distinct type is the 004 proxy for reaching the charter requirements: installed plus treasury types reach four, including Governance, in an unchartered village. From fourth type to first Charter took a median of 4 rounds in both conditions.
+
+By group (first Charter reached, median round):
+  - Face ordinary: 54.9% → 92.2%; round 16 → 10.
+  - Edge ordinary: 61.1% → 77.9%; round 15.5 → 13.
+  - Corner ordinary: 71.9% → 72.1%; round 16 → 16.
+  - Corner P/E: 98.4% → 89.9%; round 12 → 12.
+
+First City reached:
+  - Corner: 45.2% → 39.2%.
+  - Corner P/E: 77.5% → 62.0%.
+  - Face ordinary: 39.2% → 72.5%, median round 19.5 → 13.
+
+6.4 Starting-village fate at game end (1,600 Cestors)
+
+Outcome            | Control | Experimental
+Chartered          |   1,234 |        1,306
+Still a village    |     309 |          236
+Ghost Village      |       1 |            1
+Removed            |      56 |           57
+
+Abandonment and destruction were unchanged:
+  - Foundations destroyed by cards: 0.86 → 0.87 per game.
+  - Settlements removed by cards: 0.14 → 0.14 per game.
+
+6.5 Did the disadvantaged starts genuinely develop faster?
+
+Yes, but only those whose Matrix Initiate value was 0. Ordinary Face and Edge starts reached their fourth type 4–7 rounds earlier and chartered 2.5–6 rounds earlier, with large gains in production. Ordinary Corner starts, which already had an Initiate value of 1, received nothing: every development measure is unchanged. They remain the weakest group in the game.
+
+Development did not always become victory. Living Anchor of the Present:
+  - chartered starting villages: 15 → 28 of 56;
+  - median first Charter: round 18 → 15.5;
+  - win rate: 7.1% → 8.9% (not significant).
+
+
+======================================================================
+7. MAGICAL ECONOMY
+======================================================================
+
+Measurement (per starting Cestor)               | Control | Experimental | Difference | 95% CI         | Beyond noise?
+Potential produced, r1–5 (all)                  |    0.84 |         0.80 |      −0.04 | −0.1 / 0.0     | yes
+Essence produced, r1–5 (all)                    |    0.94 |         0.88 |      −0.06 | −0.1 / 0.0     | yes
+Potential produced, whole game (all)            |   15.82 |        15.88 |      +0.07 | −0.9 / +0.9    | no
+Essence produced, whole game (all)              |   18.15 |        18.67 |      +0.52 | −0.7 / +1.5    | no
+Corner P/E: Potential r1–10                     |    4.45 |         3.67 |      −0.78 | −1.0 / −0.5    | yes
+Corner P/E: Essence r1–10                       |    4.33 |         3.31 |      −1.02 | −1.4 / −0.7    | yes
+Corner P/E: all production, whole game          |  200.84 |       172.06 |     −28.78 | −52.8 / −2.6   | yes
+Face P/E: all production r1–10                  |   14.18 |        14.19 |      +0.01 | −0.6 / +0.5    | no
+Edge P/E: all production r1–10                  |   11.26 |        11.93 |      +0.67 | 0.0 / +1.4     | yes
+Potential from village Initiates, r1–10         |    0.74 |         0.69 |      −0.05 | −0.1 / 0.0     | yes
+Essence from village Initiates, r1–10           |    0.90 |         0.83 |      −0.07 | −0.1 / 0.0     | yes
+Potential from production abilities             |    0.24 |         0.24 |       0.00 | 0.0 / 0.0      | no
+Potential from conversion/movement abilities    |    0.93 |         0.83 |      −0.10 | −0.2 / 0.0     | yes
+Potential/Essence from municipal production     | 31.40   | 32.12           |      +0.72 | n.s. (each)    | no
+Rounds with a magical shortage, r1–10           |    3.58 |         3.93 |      +0.35 | +0.3 / +0.4    | yes
+Ability activations prevented by P/E cost      |    2.03 |         2.00 |      −0.03 | −0.1 / 0.0     | no
+
+Does the Corner magical advantage remain?
+  - Reduced, not removed. Corner P/E starts still win more than twice as often as Corner ordinary starts: 23.3% vs 8.6%, a gap of 14.7 points (control 26.0).
+  - The base-production cut is confined to Corner P/E and is large: 2.4 fewer tokens in the first ten rounds and about 29 fewer over the game.
+  - Their abilities are untouched:
+    - Through the Cracks yielded 6.72 → 6.67 Potential per Living Fracture Cestor.
+    - The Roads Yet Unmade was activated 91 → 85 times over 400 games.
+
+So the remaining advantage comes from abilities and from the magical types themselves, not from base production.
+
+
+======================================================================
+8. EDUCATION
+======================================================================
+
+Measurement (1,600 Cestors)                       | Control | Experimental | Difference | 95% CI           | Beyond noise?
+Cestors advancing beyond Initiate (%)             |    39.5 |         21.1 |      −18.4 | −20.3 / −16.5    | yes
+...before first Charter (%)                       |    38.9 |         20.8 |      −18.2 | −20.2 / −16.3    | yes
+Practitioner levels per Cestor                    |    0.40 |         0.21 |      −0.18 | −0.2 / −0.2      | yes
+Exemplar levels per Cestor                        |    0.11 |         0.05 |      −0.05 | −0.1 / 0.0       | yes
+Additional Initiate Stamps (new Institutions)     |    0.00 |         0.02 |      +0.02 | +0.0 / +0.0      | yes
+Education levels per game                         |    2.02 |         1.14 |      −0.88 | −1.0 / −0.8      | yes
+Dormant rounds from education travel              |    1.93 |         1.00 |      −0.93 | −1.1 / −0.8      | yes
+
+Participation by group (% advancing beyond Initiate):
+
+Group (n)                    | Control | Experimental | Difference
+Face · ordinary (51)         |    90.2 |          0.0 |      −90.2
+Face · P/E (318)             |    17.6 |         13.2 |       −4.4
+Edge · ordinary (357)        |    95.5 |         27.2 |      −68.3
+Edge · P/E (361)             |    21.1 |         21.1 |        0.0
+Corner · ordinary (384)      |    26.8 |         28.4 |       +1.6
+Corner · P/E (129)           |     7.8 |         10.9 |       +3.1
+Monastery Stamp (384)        |    15.1 |         13.5 |       −1.6
+Observatory Stamp (424)      |    19.8 |         18.9 |       −0.9
+
+Comparison across experiments (% of Cestors advancing beyond Initiate):
+  - Control 39.5
+  - PT002 20.5
+  - PT003 33.3
+  - PT004 70.4
+  - PT005 21.1
+
+Is meaningful choice restored? Not in the AI's play.
+  - The setting raises the starting value of an ordinary Initiate to 1, so the next level adds less: Edge ordinary 1 → 2 (+1 instead of +2), and Face ordinary 1 → 1 (+0).
+  - Ordinary Face education collapsed completely, to 0 of 51 Cestors. This repeats the PT002 pattern.
+  - Magical-Stamp starts were almost unaffected.
+  - Corner starts did not change.
+
+AI behaviour versus human incentive:
+  - The AI's study rule only travels to study when the next level raises production (gain > 0). Under the setting, Face ordinary Practitioner (1) equals Initiate (1), so the AI never begins the journey toward Exemplar (2) or toward the abilities that come with education.
+  - A human player might still study for Exemplar or for an ability. The 0.0% figure is therefore partly a property of the AI and should not be read as proof that human Face players would stop studying. It does show that the Matrix now offers ordinary Face Lords no immediate production reason to study.
+  - As instructed, nothing was done to compensate for the Face 1/1/2 incentive issue.
+
+Did advancing pay? (association only)
+  - Cestors who advanced won 9.2% (n = 338); those who did not won 29.2% (n = 1,262). Control: 11.6% vs 33.8%.
+  - Advancing is associated with weaker starts, which need it most. It does not show that studying causes losses.
+
+Time to first Practitioner: median round 5 in both conditions (632 → 338 Cestors reached it). Time to first Exemplar: median round 9 in both (171 → 83 Cestors).
+
+
+======================================================================
+9. GEOGRAPHY AND DORMANCY
+======================================================================
+
+9.1 Win rate by distance to the Citadel (movement points; n per band as in the analysis)
+
+Distance band | Control | Experimental | Difference | Beyond noise?
+0–10 MP       |    50.2 |         52.9 |       +2.7 | no
+11–15 MP      |    32.8 |         32.4 |       −0.4 | no
+16–20 MP      |    18.4 |         19.1 |       +0.7 | no
+21–25 MP      |    10.4 |          8.1 |       −2.3 | yes
+26+ MP        |     4.0 |          4.0 |        0.0 | no
+
+Distance band × Stamp type (win %):
+  - 0–10 MP ordinary: 16.7 → 43.3 (+26.7).
+  - 0–10 MP P/E: 60.3 → 55.8.
+  - 11–15 MP ordinary: 16.6 → 26.8.
+  - 11–15 MP P/E: 40.8 → 35.1.
+  - 21–25 MP ordinary: 6.7 → 5.4.
+  - 21–25 MP P/E: 20.0 → 14.7.
+  - Corner at 11–15 MP: 32.9 → 20.5 (significant).
+
+Mean distance: Face 10.5 MP, Edge 16.6 MP, Corner 21.3 MP.
+
+First Charter by distance × Stamp (median round, control → experimental):
+  - 0–10 ordinary: 16 → 9.
+  - 11–15 ordinary: 14 → 12.
+  - 16–20 ordinary: 15 → 14.
+  - 21–25 ordinary: 16 → 16.
+  - 26+ ordinary: 18 → 18.5.
+
+The production gain reached nearby ordinary starts and did nothing for distant ones.
+
+Adjusted regression (Section 5.5): the distance term is −0.71 in the control and −0.79 under the setting, per 5 MP. The change is not significant. Geography is still the largest single predictor of victory.
+
+9.2 Dormancy (starting village, before first Charter, per Cestor)
+
+Measurement                                   | Control | Experimental | Difference | 95% CI         | Beyond noise?
+Dormant rounds (Lord alive but away)          |    9.74 |         8.86 |      −0.88 | −1.0 / −0.7    | yes
+...education travel                           |    1.93 |         1.00 |      −0.93 | −1.1 / −0.8    | yes
+...Citadel marketplace travel/waiting         |    4.49 |         4.64 |      +0.15 | +0.1 / +0.2    | yes
+...other (claims, hunting, home)              |    3.31 |         3.21 |      −0.10 | −0.2 / 0.0     | yes
+Dormant rounds, r1–10                         |    6.14 |         5.77 |      −0.37 | −0.4 / −0.3    | yes
+Production lost to Lord absence (tokens)      |   14.77 |        12.62 |      −2.16 | −2.6 / −1.8    | yes
+
+Dormancy by group:
+  - Face ordinary: 11.14 → 4.20.
+  - Edge ordinary: 12.37 → 9.31.
+  - Corner ordinary: 11.36 → 11.39 (unchanged).
+  - Corner P/E: 8.99 → 9.16 (unchanged).
+
+The reduction comes entirely from Lords no longer leaving to study. Marketplace travel, the largest source of dormancy, rose slightly.
+
+
+======================================================================
+10. INDIVIDUAL ARCHETYPE RECOVERY AND OUTLIERS
+======================================================================
+
+Archetype (n)              | Control | PT002 | PT003 | PT004 | PT005 | 005 − C | 005 − 004
+Hollow Saint (62)          |    50.0 |  50.0 |  61.3 |   9.7 |  48.4 |    −1.6 |    +38.7
+Tyrant Flame (71)          |    35.2 |  29.6 |  31.0 |  14.1 |  29.6 |    −5.6 |    +15.5
+Dreaming Zealot (71)       |    36.6 |  35.2 |  60.6 |  52.1 |  25.4 |   −11.3 |    −26.8
+Living Fracture (58)       |    34.5 |  19.0 |  41.4 |  43.1 |  20.7 |   −13.8 |    −22.4
+Eternal Dynast (71)        |     4.2 |   4.2 |  11.3 |   9.9 |   4.2 |     0.0 |     −5.6
+Architect of Destiny (62)  |     3.2 |   1.6 |   9.7 |   8.1 |   3.2 |     0.0 |     −4.8
+Ascended Scholar (66)      |     7.6 |   7.6 |  13.6 |  12.1 |   7.6 |     0.0 |     −4.5
+Living Anchor (56)         |     7.1 |   8.9 |   5.4 |   8.9 |   8.9 |    +1.8 |      0.0
+Absolute Realist (51)      |    13.7 |  29.4 |   3.9 |  15.7 |  33.3 |   +19.6 |    +17.6
+
+Hollow Saint: recovered to its control level (48.4%) from 9.7% in PT004.
+  - PT005 keeps the Face magical Initiate at 1. PT004 had cut it to 0, which was what broke Hollow Saint.
+  - The Empty Vessel was used 163 times in the control and 159 under the setting; Potential/Essence from abilities was 2.68 → 2.61 per Cestor.
+  - Hollow Saint rarely studies: 3.2% → 4.8% advanced.
+  - The Empty Vessel lets Hollow Saint forgo movement for Potential. It keeps the Archetype strong whenever its base production is not removed.
+
+Tyrant Flame: 29.6%, identical to PT002. That is below the control (−5.6, CI −17.1 / +5.4, not significant) but well above PT004's 14.1%. The Flame of the Self was used 14 → 10 times; it is rarely affordable (22 → 32 activations prevented by cost).
+
+Dreaming Zealot: no longer disproportionately successful. It fell from 36.6% to 25.4% (significant).
+  - Its base production fell from 5.21 to 3.85 tokens in the first ten rounds; all production fell from 15.5 to 12.7.
+  - Its starting village chartered in 62 of 71 games (control 69).
+  - The Roads Yet Unmade was used 85 times (control 91), but was blocked by its 1 Potential + 1 Essence cost 759 times (control 790).
+  - Its PT003 and PT004 success (60.6%, 52.1%) came from rules that helped Corners. This rule hurts Corner magical starts.
+
+Living Fracture: fell from 34.5% to 20.7% (significant). Does Through the Cracks work independently of base production?
+  - Yes, as an income stream. It produced 6.72 Potential per Cestor in the control and 6.67 under the setting, while Living Fracture's base village production halved (4.52 → 2.24 over the game).
+  - But the ability does not explain the drop in wins. In PT002, Living Fracture's base production was untouched (Corner P/E Initiate still 2) and it still fell to 19.0%. Under PT005, with half the base production, it won 20.7%.
+  - Its decline is therefore relative. Ordinary Face and Edge rivals are stronger under both 002 and 005, while Living Fracture, a distant Corner, gains nothing.
+
+Persistently disadvantaged:
+  - Eternal Dynast, Architect of Destiny and Ascended Scholar did not change at all. These are Corner ordinary starts whose Matrix Initiate value was already 1, so the setting changes nothing for them. The only rules that ever lifted them were PT003 (Citadel access) and PT004 (which weakened their rivals).
+  - Living Anchor of the Present developed faster (Section 6.5) without winning more.
+  - Absolute Realist is the clearest beneficiary: 13.7% → 33.3%, the same mechanism as PT002 (29.4%).
+
+New outliers:
+  - Blind Oracle: 16.1% → 39.3%. It is an Edge ordinary start that used to spend most of its opening travelling to study: it advanced in 96.4% of control games. Under the setting it advanced in 17.9%, chartered at round 11 instead of 17, and its starting-village dormancy fell from 13.8 to 8.8 rounds.
+  - Mirror Sleeper: 10.8% → 27.7%, by the same mechanism.
+  - Prophet of Unfolding fell from 57.6% to 47.0% (not significant) as Face ordinary and Edge rivals improved.
+
+Abilities were not modified.
+
+
+======================================================================
+11. SPECIAL ABILITIES AND GUARDIANS
+======================================================================
+
+Measurement (per game, 400 games)                    | Control | Experimental | Difference | 95% CI        | Beyond noise?
+Institutional ability activations                    |    3.69 |         3.54 |      −0.15 | −0.4 / +0.1   | no
+...Monastery/Observatory (magical)                   |    3.35 |         3.12 |      −0.23 | −0.5 / 0.0    | yes
+...ordinary-Institution                              |    0.34 |         0.42 |      +0.08 | +0.0 / +0.1   | yes
+Guardian ability activations                         |    0.03 |         0.02 |      −0.01 | 0.0 / 0.0     | no
+Distinct abilities activated in a game               |    1.14 |         1.11 |      −0.03 | −0.1 / 0.0    | no
+Activations per game-round                           |    0.19 |         0.18 |       0.00 | 0.0 / 0.0     | no
+Paid (Potential + Essence) activations               |    0.77 |         0.69 |      −0.07 | −0.2 / 0.0    | no
+Activations prevented by unaffordable P/E cost       |    8.12 |         7.99 |      −0.12 | −0.3 / +0.1   | no
+
+Coverage over all 400 games (82 abilities)          | Control | Experimental | Difference
+Distinct abilities activated at least once          |      27 |           27 |          0
+...institutional (of 56)                            |      24 |           23 |         −1
+...Monastery/Observatory (of 14)                    |      12 |           12 |          0
+...Guardian (of 26)                                 |       3 |            4 |         +1
+Never held by any Lord or Guardian                  |      36 |           24 |        −12
+Held but never activated                            |      19 |           31 |        +12
+
+  - Activated only in the experimental batch: The Possible Made Practical (Architect of Mirages, 7 uses), The Unfulfilled Journey (Guardian), The Last Offering (Guardian).
+  - Activated only in the control: For Those Who Came Before (Ancestral Vanguard), The Authority of Tomorrow (Architect of Destiny), A Glimpse of Tomorrow (Guardian). Each had 1–2 uses.
+  - Largest changes in use:
+    - Chronicler of Dreams, The Stories That Might Have Been: 267 → 236.
+    - Living Archive, Memory Returned to the Void: 312 → 282.
+    - Sovereign Falsehood, Else Made Form: 131 → 117.
+    - Blind Oracle, Prepared Storehouses: 73 → 86.
+  - Diversity did not improve: 27 distinct abilities in both conditions.
+  - More abilities were held at some point (never-held 36 → 24) but were not used (held-not-used 19 → 31). The cause of the drop in never-held abilities was not isolated in this analysis. It coincides with fewer Practitioner levels and a few additional Initiate Stamps, and should not be over-interpreted.
+
+
+======================================================================
+12. PROGRESSION AND LATE ACCELERATION
+======================================================================
+
+Measurement                                         | Control      | Experimental | Difference | 95% CI        | Beyond noise?
+Games reaching 10 VP                                | 400 of 400   | 400 of 400   |          0 | —             | —
+Unfinished games / errors                           | 0 / 0        | 0 / 0        |          0 | —             | —
+Game length, median rounds                          |           20 |           20 |          0 | —             | —
+Game length, mean rounds                            |        20.20 |        19.76 |      −0.44 | −0.7 / −0.2   | yes
+Game length, min / max                              |       9 / 40 |       9 / 40 |          — | —             | —
+First City in the game, median round                |           14 |           14 |          0 | —             | —
+First City in the game, mean round                  |        13.92 |        13.47 |      −0.45 | −0.7 / −0.2   | yes
+First City per Cestor, median (reached)             |  16 (54.2%)  |  16 (54.1%)  |          0 | —             | —
+Winner: own first City → victory, mean              |         5.82 |         5.74 |      −0.08 | −0.3 / +0.1   | no
+Winner: own first City → victory, median            |            6 |            6 |          0 | —             | —
+Municipal Charters per game                         |        19.79 |        20.65 |      +0.86 | +0.2 / +1.5   | yes
+Cities per game                                     |        15.61 |        15.75 |      +0.14 | −0.3 / +0.6   | no
+Villages founded per game                           |        19.27 |        19.76 |      +0.49 | −0.2 / +1.1   | no
+Foundations installed per game                      |       145.48 |       149.37 |      +3.89 | −0.7 / +8.3   | no
+Lords conjured per game                             |        16.24 |        17.04 |      +0.80 | +0.2 / +1.5   | yes
+Mean final VP, all Cestors                          |          3.9 |          3.9 |        0.0 | −0.1 / +0.1   | no
+Non-winners finishing with 0 VP (%)                 |         61.1 |         61.2 |       +0.1 | −2.3 / +2.8   | no
+Unspent tokens at game end, per Cestor              |         90.9 |         93.0 |       +2.1 | −4.5 / +7.7   | no
+
+Game-length distribution (games):
+
+Length (rounds) | Control | Experimental
+≤12             |      13 |           16
+13–15           |      47 |           45
+16–18           |      85 |           86
+19–22           |     140 |          161
+23–28           |     100 |           83
+29+             |      15 |            9
+
+  - The game sits at its original length. The distribution narrowed slightly, with fewer long games.
+  - The late acceleration is unchanged: winners still need about six rounds from their own first City to victory, in line with the historic 5.5–5.8.
+  - The VP distribution is almost identical: 45.8% vs 45.9% of all Cestors finish on 0 VP.
+
+
+======================================================================
+13. STRATEGIC INTERACTION
+======================================================================
+
+Measurement                          | Control | Experimental | Difference | 95% CI        | Beyond noise?
+Attacks per game                     |    4.14 |         4.46 |      +0.31 | 0.0 / +0.6    | no
+Attacks per 10 rounds                |    1.98 |         2.18 |      +0.20 | +0.1 / +0.3   | yes
+Mutual attacks per game              |    0.14 |         0.13 |       0.00 | 0.0 / 0.0     | no
+Lord deaths per game                 |    0.05 |         0.06 |      +0.01 | 0.0 / 0.0     | no
+Negotiations per game                |    0.38 |         0.39 |      +0.01 | −0.1 / +0.1   | no
+Completed private trades per game    |    0.34 |         0.33 |      −0.01 | −0.1 / 0.0    | no
+Betrayals per game                   |    0.02 |         0.05 |      +0.03 | +0.0 / +0.1   | yes
+Citadel exchanges per game           |   20.94 |        21.25 |      +0.31 | −0.7 / +1.3   | no
+Citadel exchanges per 10 rounds      |   10.40 |        10.88 |      +0.48 | +0.0 / +0.9   | yes
+Ghost Villages created per game      |    0.02 |         0.02 |      +0.01 | 0.0 / 0.0     | no
+
+Statistical versus practical significance:
+  - Attacks per 10 rounds and betrayals moved beyond sampling noise, but the effects are small: about one extra attack every five games, and one extra betrayal every 33 games.
+  - Private trading, the clearest sign of strategic interaction between players, did not change.
+  - Earlier economic access did not produce meaningfully more interaction.
+
+
+======================================================================
+14. SITUATION CARDS
+======================================================================
+
+Measurement                                   | Control | Experimental | Difference
+Situation Cards in the deck                   |     120 |          120 |          0
+Cards revealed (400 games)                    |   8,081 |        7,904 |       −177
+Revealed per game                             |   20.20 |        19.76 |      −0.44
+Reveals with no eligible Cestor (%)           |    22.6 |         22.3 |       −0.2
+Tokens gained directly from cards (per game)  |    6.71 |         6.61 |      −0.10 (n.s.)
+Extra production caused by cards (per game)   |    9.21 |         9.48 |      +0.28 (n.s.)
+Production removed by cards (per game)        |    6.70 |         6.97 |      +0.26 (n.s.)
+Foundations destroyed by cards (per game)     |    0.86 |         0.87 |      +0.02 (n.s.)
+
+  - All 120 cards are preserved, and the deck behaves almost identically. The 177 fewer reveals reflect the slightly shorter games.
+  - Monastery cards (025–032) and Observatory cards (049–056) behaved essentially as before:
+    - #030 Distracted Meditation and #054 Clouded Heavens remain almost always without effect (98.4% and 100%).
+    - #032 An Unequal Revelation: no-effect share 28.9% → 26.1%.
+  - Marketplace cards (097–104, #071):
+    - #098 A Merchant's Favor: no effect 76.6% → 73.2%.
+    - #101 The Merchant's Lottery: 69.7% → 73.1%.
+    - #103 A Commercial Dispute: 98.5% → 100%. It remains effectively dead.
+  - Education cards (#003, #009, #026, #030, #042, #051, #054): reveal counts were unchanged, but there are now roughly half as many students to affect.
+  - Production cards: #060 A Failed Delivery had no effect less often (47.4% → 35.7%), because more ordinary Initiate villages now produce something it can interrupt.
+  - The largest change in any card's no-effect share: #037 A Favorable Recommendation, 9.7% → 19.7% (+10.0 points), consistent with fewer Lords studying.
+  - No card became newly relevant in a way that changes the game. The deck is not measurably more effective.
+
+
+======================================================================
+15. STATISTICS AND LIMITATIONS
+======================================================================
+
+Sample sizes:
+  - 400 paired games per condition.
+  - 1,600 starting Cestors per condition.
+  - Class groups of 369–718 Cestors.
+  - Archetypes of 50–71 Cestors.
+  - Some cells of 27–29 Cestors (Edge · Weavery, Edge · Conservatory).
+
+At these sizes:
+  - Archetype differences smaller than about ±10–12 points are usually inside the noise.
+  - Class differences smaller than about ±3–4 points are usually inside the noise.
+
+Multiple comparisons:
+  - This report examines several hundred comparisons. At the 95% level, roughly 1 in 20 true null effects will appear "beyond noise" by chance.
+  - Isolated borderline results should be treated as tentative:
+    - Balanced personality +3.5 points;
+    - betrayals;
+    - Edge · Laboratory;
+    - Monastery vs Observatory.
+  - The core conclusions rest on large, consistent effects:
+    - Corner magical decline;
+    - Face/Edge ordinary gains;
+    - the education drop;
+    - the exact 002 equivalence.
+
+Absence of significance is not equivalence. For example, the Face–Corner gap rose by 3.1 points with an interval of −1.5 / +7.9. A real worsening of several points cannot be excluded, but neither can no change. What can be ruled out is the large reduction this setting was meant to produce.
+
+AI limitations:
+  - The four AI personalities do not plan multi-level education, and they do not value abilities as a human might.
+  - The education collapse (Section 8) is partly an AI decision rule (gain > 0), not a pure property of the Matrix.
+  - The AI's private trading is rare in every condition, so interaction measures say little about human table talk.
+
+Unavailable measures:
+  - Starting-village dormancy for PT002: not instrumented in that batch, marked "unavailable" in the comparative table.
+  - Human motivation and perceived meaningfulness of education choices.
+  - Exact time to meet each charter requirement: the fourth-distinct-type measure is the PT004 proxy, not the rule itself.
+  - Per-Cestor first-City order beyond the median: available in the raw data but not separately tabulated.
+  - A run of the 002 and 004 settings together: deliberately not run, per instructions.
+
+Nothing in this report was estimated or filled in by hand. Every figure comes from analysis.txt or equivalence-002.txt.
+
+
+======================================================================
+16. ANSWERS TO THE 21 RESEARCH QUESTIONS
+======================================================================
+
+1. Does universal positive Initiate production reduce inequality among Faces, Edges and Corners?
+   No.
+   - Class inequality: 10.6 → 11.3 (n.s.).
+   - Face–Corner gap: 27.7 → 30.8 (n.s.).
+   - Edge–Corner gap: 5.4 → 12.5 (significant).
+   - Edges gained and Corners lost.
+
+2. Does it achieve class balance comparable to 004 without slowing the opening?
+   It keeps the opening fast: first Charter 12 vs 004's 15; median game 20 vs 23. But it does not achieve 004's balance: class wSD 11.3 vs 1.3, Face–Corner gap 30.8 vs −2.2. The paired difference from 004 is +9.9 wSD (CI +6.7 / +12.1).
+
+3. Does it reduce inequality among the eight starting Institutions?
+   Yes.
+   - Stamp wSD 13.8 → 9.6 (−4.2, CI −5.9 / −2.4), slightly better than 002 (10.2) and worse than 004 (6.6).
+   - Bench and Stadium rose significantly; Observatory fell.
+
+4. Does it further reduce inequality among the 26 Archetypes?
+   Modestly: Archetype wSD 16.1 → 14.2 (significant). That is similar to 002 (14.6) and worse than 004 (12.0).
+
+5. Do disadvantaged ordinary starts develop faster?
+   Face and Edge ordinary starts do, strongly. Corner ordinary starts do not change at all, because their Initiate value was already 1.
+
+6. Does the ordinary vs magical advantage decrease?
+   Yes: 27.3 → 18.5 points (−8.8, CI −12.5 / −5.3). It is a little smaller than under 002 (19.8; paired difference −1.3, significant), but larger than under 004 (11.3).
+
+7. Does the residual Corner magical advantage remain?
+   Yes, though reduced. Corner P/E 23.3% vs Corner ordinary 8.6%: a 14.7-point gap, down from 26.0. It now rests on abilities and the magical resource types rather than base production.
+
+8. Do Hollow Saint and Tyrant Flame recover?
+   Relative to PT004, yes:
+   - Hollow Saint 9.7 → 48.4 (control 50.0).
+   - Tyrant Flame 14.1 → 29.6 (control 35.2; the gap from the control is not significant).
+
+9. Does Dreaming Zealot remain disproportionately successful?
+   No: 25.4%, down from 36.6% in the control and from 52.1% in PT004.
+
+10. Do Eternal Dynast, Architect of Destiny, Ascended Scholar and the others become more competitive?
+   - Eternal Dynast, Architect of Destiny and Ascended Scholar: no. Their win rates are exactly unchanged (4.2, 3.2, 7.6).
+   - Living Anchor of the Present: 7.1 → 8.9 (n.s.).
+   - Absolute Realist: yes, 13.7 → 33.3.
+
+11. Are meaningful educational choices restored?
+   Not in AI play. Participation fell to 21.1% (control 39.5%), essentially PT002's 20.5%.
+
+12. Does ordinary Face education collapse again?
+   Yes, completely: 90.2% → 0.0% of 51 ordinary Face starts. This is the Face 1/1/2 incentive issue; part of it is the AI's study rule.
+
+13. Does dormancy decrease?
+   Yes, modestly: 9.74 → 8.86 rounds per Cestor (−0.88), and production lost to absence fell 14.8 → 12.6 tokens. The gain comes entirely from less education travel.
+
+14. Is geography still a major predictor?
+   Yes. −0.79 log-odds per 5 MP (control −0.71). Distant ordinary starts gained nothing.
+
+15. Is the game back to its original duration, shorter or longer?
+   Original: median 20 rounds; mean 19.8 vs 20.2 (0.4 rounds shorter, statistically but not practically significant).
+
+16. Does the first City → victory interval stay at about 6 rounds?
+   Yes: mean 5.74 (control 5.82), median 6.
+
+17. Does early economic access increase strategic interaction?
+   Barely. Attacks per 10 rounds rose 1.98 → 2.18, betrayals 0.02 → 0.05 per game, and trades did not change. The effects are practically small.
+
+18. Does ability diversity improve?
+   No. 27 distinct abilities activated in both conditions, and per-game diversity is unchanged (1.14 → 1.11).
+
+19. Is the Situation deck more effective?
+   No. No-eligible reveals 22.6% → 22.3%, card effects unchanged within noise. One card (#037) lost relevance because fewer Lords studied.
+
+20. Is this a more promising candidate than 002 and 004?
+   - Than 002: marginally different, not more promising for class balance. PT005 is PT002 plus a Corner-only magical cut. It is slightly better on Stamp and magical-ordinary equality and the same on everything else.
+   - Than 004: less promising for class balance; more promising for game pace, early production, dormancy and Hollow Saint/Tyrant Flame.
+   - It does not combine the good effects of both.
+
+21. Which remaining source of inequality should be the next priority?
+   Geography, and specifically the distant Corner ordinary start.
+   - Distance is the strongest predictor in every condition.
+   - Corner ordinary starts (384 Cestors per condition, about one in four) win under 10% whatever happens to Initiate production.
+   - Their Archetypes (Eternal Dynast, Architect of Destiny, Ascended Scholar) have moved only under rules that changed access to the Citadel (PT003) or that weakened rivals (PT004).
+   - A second priority is the education incentive for Lords whose Initiate and Practitioner values are equal (Face ordinary 1/1/2 under any Initiate floor).
+
+
+======================================================================
+17. COMPARATIVE SUMMARY: CONTROL, PT002, PT003, PT004, PT005
+======================================================================
+
+All batches use seeds 5000–5399 with identical setups, and each changes one rule from the same control. The experiments are not cumulative.
+
+Playtest 001 was an exploratory baseline. It used a different version of the simulator and is not numerically identical to the control below, so it is not included as a column.
+
+Measurement                                   | Control | PT002 | PT003 | PT004 | PT005
+Face win %                                    |    43.9 |  43.1 |  32.0 |  24.7 |  43.1
+Edge win %                                    |    21.6 |  24.1 |  21.7 |  23.8 |  24.8
+Corner win %                                  |    16.2 |  13.3 |  24.6 |  26.9 |  12.3
+Face − Corner gap (pp)                        |    27.7 |  29.8 |   7.4 |  −2.2 |  30.8
+Class inequality (wSD, pp)                    |    10.6 |  11.0 |   4.0 |   1.3 |  11.3
+Archetype inequality (wSD, pp)                |    16.1 |  14.6 |  16.6 |  12.0 |  14.2
+Stamp inequality (wSD, pp)                    |    13.8 |  10.2 |  13.8 |   6.6 |   9.6
+Magical − ordinary advantage (pp)             |    27.3 |  19.8 |  26.5 |  11.3 |  18.5
+Corner magical − Corner ordinary (pp)         |    26.0 |  19.6 |  36.6 |  28.3 |  14.7
+Median first Charter (Cestors reaching one)   |      13 |    12 |     3 |    15 |    12
+Median first City in the game                 |      14 |    14 |     8 |    17 |    14
+Median game length (rounds)                   |      20 |    20 |    14 |    23 |    20
+Mean game length (rounds)                     |    20.2 |  19.7 |  14.0 |  22.5 |  19.8
+Winner first City → victory, mean             |     5.8 |   5.7 |   5.5 |   5.8 |   5.7
+Education beyond Initiate (%)                 |    39.5 |  20.5 |  33.3 |  70.4 |  21.1
+Resources produced r1–10 per Cestor           |    10.6 |  11.5 |  55.1 |   8.4 |  11.3
+Dormant starting-village rounds per Cestor    |     9.7 |   n/a |   2.1 |  12.1 |   8.9
+Distinct abilities activated (of 82)          |      27 |    26 |    25 |    28 |    27
+Attacks per game                              |     4.1 |   4.5 |   4.8 |   4.3 |   4.5
+Private trades per game                       |     0.3 |   0.3 |   0.5 |   0.4 |   0.3
+Situation reveals with no eligible Cestor (%) |    22.6 |  22.3 |  20.2 |  23.0 |  22.3
+Non-winners finishing with 0 VP (%)           |    61.1 |  60.1 |  36.6 |  63.0 |  61.2
+
+Notes on comparability:
+  - PT002 dormancy was not instrumented ("n/a").
+  - PT003's production figure includes resources gained through remote Citadel access and is not comparable as "village production".
+
+Paired comparisons of PT005 with PT002 and PT004 (2,000 game-level resamples):
+
+Measurement                 | PT002 | PT005 | PT005 − PT002 (95% CI)    | PT004 | PT005 − PT004 (95% CI)
+Face − Corner gap           |  29.8 |  30.8 | +1.0 (−0.9 / +2.9)        |  −2.2 | +33.0 (+26.3 / +39.9)
+Class inequality (wSD)      |  11.0 |  11.3 | +0.3 (−0.4 / +1.1)        |   1.3 |  +9.9 (+6.7 / +12.1)
+Archetype inequality (wSD)  |  14.6 |  14.2 | −0.4 (−1.0 / +0.2)        |  12.0 |  +2.2 (−0.3 / +4.3)
+Stamp inequality (wSD)      |  10.2 |   9.6 | −0.6 (−1.2 / −0.1)        |   6.6 |  +2.9 (+0.7 / +4.9)
+Magical − ordinary gap      |  19.8 |  18.5 | −1.3 (−2.5 / −0.3)        |  11.3 |  +7.3 (+2.8 / +11.8)
+Mean game length            |  19.7 |  19.8 | +0.0 (0.0 / +0.1)         |  22.5 |  −2.8 (−3.1 / −2.4)
+
+Game-level relationship with PT002:
+  - All 281 games without a Corner magical starter are identical in every recorded respect.
+  - In the 119 games with one, 107 have the same winner.
+  - Win rate by start group, PT002 → PT005:
+    - Corner P/E: 27.9 → 23.3.
+    - Corner ordinary: 8.3 → 8.6.
+    - Edge P/E: 28.0 → 28.8.
+    - Edge ordinary: 20.2 → 20.7.
+    - Face P/E: 45.3 → 44.7.
+    - Face ordinary: 29.4 → 33.3.
+
+Individual Archetypes across all five conditions (win %; n identical in every condition):
+
+Archetype                     | Class  |  n | Control | PT002 | PT003 | PT004 | PT005 | 005 − C | 005 − 004
+Sovereign Falsehood           | Face   | 53 |    50.9 |  54.7 |  34.0 |  37.7 |  52.8 |    +1.9 |    +15.1
+Living Archive                | Face   | 66 |    51.5 |  47.0 |  22.7 |  33.3 |  48.5 |    −3.0 |    +15.2
+Hollow Saint                  | Face   | 62 |    50.0 |  50.0 |  61.3 |   9.7 |  48.4 |    −1.6 |    +38.7
+Prophet of Unfolding          | Face   | 66 |    57.6 |  48.5 |  34.8 |  37.9 |  47.0 |   −10.6 |     +9.1
+Blind Oracle                  | Edge   | 56 |    16.1 |  39.3 |  21.4 |  17.9 |  39.3 |   +23.2 |    +21.4
+Harbinger of Unfolding        | Edge   | 68 |    42.6 |  36.8 |  33.8 |  26.5 |  38.2 |    −4.4 |    +11.8
+Sovereign of the Sump         | Edge   | 55 |    38.2 |  34.5 |  49.1 |  27.3 |  36.4 |    −1.8 |     +9.1
+Absolute Realist              | Face   | 51 |    13.7 |  29.4 |   3.9 |  15.7 |  33.3 |   +19.6 |    +17.6
+Tyrant Flame                  | Face   | 71 |    35.2 |  29.6 |  31.0 |  14.1 |  29.6 |    −5.6 |    +15.5
+Chronicler of Dreams          | Edge   | 60 |    30.0 |  28.3 |  35.0 |  43.3 |  28.3 |    −1.7 |    −15.0
+Mirror Sleeper                | Edge   | 65 |    10.8 |  26.2 |   9.2 |  32.3 |  27.7 |   +16.9 |     −4.6
+Present-Locked Phantom        | Edge   | 65 |    30.8 |  27.7 |  44.6 |  29.2 |  27.7 |    −3.1 |     −1.5
+Dreaming Zealot               | Corner | 71 |    36.6 |  35.2 |  60.6 |  52.1 |  25.4 |   −11.3 |    −26.8
+Living Fracture               | Corner | 58 |    34.5 |  19.0 |  41.4 |  43.1 |  20.7 |   −13.8 |    −22.4
+Echo of the Archive           | Edge   | 58 |    17.2 |  19.0 |  20.7 |  15.5 |  20.7 |    +3.4 |     +5.2
+Architect of Mirages          | Edge   | 55 |    21.8 |  20.0 |  23.6 |  27.3 |  20.0 |    −1.8 |     −7.3
+Ancestral Vanguard            | Edge   | 61 |    13.1 |  16.4 |   4.9 |  16.4 |  18.0 |    +4.9 |     +1.6
+Clean Slate                   | Edge   | 50 |    14.0 |  18.0 |   4.0 |  16.0 |  16.0 |    +2.0 |      0.0
+Horizon Sleeper               | Edge   | 69 |    14.5 |  13.0 |   7.2 |  21.7 |  14.5 |     0.0 |     −7.2
+Ghost Who Refuses to Fade     | Corner | 56 |    16.1 |  14.3 |  17.9 |  30.4 |  14.3 |    −1.8 |    −16.1
+Horizon Vessel                | Corner | 67 |    13.4 |  11.9 |  22.4 |  28.4 |  11.9 |    −1.5 |    −16.4
+Abyss Eater                   | Corner | 62 |    14.5 |  11.3 |  17.7 |  32.3 |  11.3 |    −3.2 |    −21.0
+Living Anchor of the Present  | Edge   | 56 |     7.1 |   8.9 |   5.4 |   8.9 |   8.9 |    +1.8 |      0.0
+Ascended Scholar              | Corner | 66 |     7.6 |   7.6 |  13.6 |  12.1 |   7.6 |     0.0 |     −4.5
+Eternal Dynast                | Corner | 71 |     4.2 |   4.2 |  11.3 |   9.9 |   4.2 |     0.0 |     −5.6
+Architect of Destiny          | Corner | 62 |     3.2 |   1.6 |   9.7 |   8.1 |   3.2 |     0.0 |     −4.8
+
+Does PT005 combine the good effects of 002 and 004? No.
+  - It reproduces 002's good effects: ordinary Face and Edge starts, faster opening, unchanged length. It also reproduces 002's education collapse.
+  - From 004 it takes only the change to Corner magical Initiates (2 → 1), which is the part of 004 that cost Corners.
+  - 004's class balance came from setting Face and Edge magical Initiates to 0, weakening the strongest group. Universal Initiate Production keeps those values at 1 by design, so it cannot reproduce that effect.
+
+
+======================================================================
+18. UNINTENDED CONSEQUENCES
+======================================================================
+
+1. Corners got weaker. A rule framed as universal is, for Corners, a reduction: the Corner magical Initiate falls from 2 to 1, and no Corner Initiate value rises. Corner win rate fell 16.2 → 12.3 and Corner first-City attainment fell 45.2% → 39.2%.
+
+2. Ordinary education collapsed. Raising the bottom of the Matrix flattened the first step of the education ladder. Face ordinary Lords now have no production reason to become Practitioners (1 → 1), and Edge ordinary Lords have half the reason they had (+1 instead of +2). AI participation fell to 0% and 27%.
+
+3. Production shifted from Practitioners to Initiates rather than growing. Initiate output rose 0.77 tokens in the first ten rounds while Practitioner/Exemplar output fell 0.51, so net base production rose only 0.26.
+
+4. Dormancy moved rather than disappeared. Education dormancy halved, but marketplace dormancy rose slightly and remains the largest source of lost production.
+
+5. New Edge ordinary outliers. Blind Oracle (39.3%) and Mirror Sleeper (27.7%) more than doubled, now matching established magical Archetypes.
+
+6. Card #037, A Favorable Recommendation, lost relevance, with its no-effect share doubling, as a by-product of fewer students.
+
+No engine errors, stalled games or rule conflicts were observed.
+
+
+======================================================================
+19. CONCLUSIONS AND NEXT EXPERIMENTS
+======================================================================
+
+Conclusions:
+  - Universal Initiate Production removes the "0 at Initiate" dead start and helps ordinary Face and Edge starts. It narrows the magical-ordinary and Stamp gaps and keeps the game's pace and length.
+  - It does not address the Face–Corner gap. It makes Corners slightly worse, and it brings back the PT002 education collapse.
+  - Mechanically it is PT002 plus a Corner magical cut, and its results match that description game for game.
+  - The experiment confirms two things:
+    - The class gap is not caused by low Initiate production among Faces and Edges.
+    - Raising floors does not help the class that is furthest from the Citadel.
+
+Next experiments to consider (each a single-variable change against the same control, all subject to the principal investigator's approval):
+
+  a. A geography experiment aimed at distant ordinary starts. One example: a distance-scaled movement or marketplace allowance for Cestors starting beyond a set distance from the Citadel. This tests directly whether distance, rather than the Matrix, is the remaining source of the Corner gap.
+
+  b. An education-incentive experiment: a Practitioner value strictly above the Initiate value wherever an Initiate floor applies (for example, Face ordinary 1/2/2 under an Initiate floor). This tests whether the education collapse in 002 and 005 is a Matrix effect or an AI-planning effect.
+
+  c. An AI-planning check with the rules unchanged: let the AI value Exemplar levels and abilities two steps ahead. This separates AI behaviour from human incentives before any Matrix value is changed for education reasons.
+
+  d. If the PI wishes to test magical-start strength separately, a Face/Edge-only magical Initiate reduction (the part of PT004 that produced class balance), without touching Corner magical starts.
+
+No rule in the Rulebook, Game Design Bible, World Bible, Archetype Master Matrix or Situation manuscript was changed. The new setting is disabled by default, and the control and all prior experimental settings are preserved.
+
+
+AMBIGUITIES AND ERRORS (reported separately)
+
+E1. Playtest 004 wedge count. The 004 report stated 112 wedges. The correct figure is 56 (Section 2.2). The cause was a double count in the 004 analysis audit loop across its two conditions. The engine and all 004 simulation results are unaffected, so no correction to mechanics was needed or made.
+
+A1. "Every Initiate Lord". The setting gives 1 for an Initiate Stamp at any Institution where the Lord's Archetype has a Matrix entry (one of its 56 wedges). If a Lord gains an Initiate Stamp at an Institution with no Matrix entry for its Archetype, it produces 0 there, as in the control. This was rare (0.02 additional Initiate Stamps per Cestor). The specification does not say whether "universal" extends beyond the Matrix, so the narrower reading was used rather than inventing a value.
+
+A2. "Eligible to produce". The reading used: a living sponsoring Lord, present at an unchartered village, with a foundation of the matching type and a Stamp at the matching Institution — exactly the conditions under which the control consults the Matrix. Towns and Cities produce 1 per foundation regardless, as before.
+
+A3. The Face 1/1/2 incentive. Under any Initiate floor of 1, the Face ordinary Practitioner level adds no production. This was reported, not compensated for, as instructed.
+
+A4. Later Lords. The setting applies to all Initiate Lords, including conjured Lords and Lords who gain a new Initiate Stamp, not only starting Lords.
+
+A5. An AI branch for "waiting at the marketplace" exists in the simulator but is never reached by the current AI. Marketplace dormancy is counted from travel to and presence at the Citadel. This does not affect either condition differently.
+
+All recommendations remain subject to review and approval by the principal investigator.
