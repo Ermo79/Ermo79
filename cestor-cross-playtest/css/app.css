@@ -134,3 +134,24 @@ footer { text-align: center; color: #5d6190; font-size: 12px; padding: 1.2rem; }
 .board { flex: 1 1 0; min-width: 0; }
 .board canvas { width: 100%; height: auto; }
 @media (max-width: 900px) { .boards { flex-wrap: wrap; } .board { flex-basis: 100%; } }
+
+/* Situation cards */
+.sgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: .75rem; }
+.scard { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid #6d75b8; border-radius: 8px; padding: .6rem .75rem; font-size: 13px; }
+.scard.d0 { border-left-color: #c9a64a; }
+.scard.d2 { border-left-color: #59a3c9; }
+.scard.d3 { border-left-color: #b05fc4; }
+.scard header { display: flex; gap: .5rem; align-items: baseline; }
+.scard header .num { color: var(--gold2); font-variant-numeric: tabular-nums; font-size: 12px; }
+.scard h4 { margin: 0; font-size: 14px; }
+.scard .narr { font-style: italic; opacity: .8; margin: .35rem 0; }
+.scard ul { margin: .25rem 0 .25rem 1.1rem; padding: 0; }
+.scard .snote { margin-top: .35rem; font-size: 12px; color: #ffd9a8; }
+.scard .sstats { margin-top: .35rem; font-size: 12px; color: #c8f5d4; }
+td.okc { color: #c8f5d4; }
+td.badc { color: #ffb4a8; font-weight: 700; }
+#s-filter { flex: 1; max-width: 30rem; }
+#tab-sits .twocol { align-items: start; }
+#s-audit .tag { font-size: 11px; padding: 1px 8px; border-radius: 9px; margin-left: .4rem; }
+#s-audit .tag.ok { background: #1f4a2e; color: #c8f5d4; }
+#s-audit .tag.warn { background: #5a2a2a; color: #ffd0c8; }

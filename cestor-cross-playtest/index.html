@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cestor Cross — AI Playtest Lab</title>
-<meta name="claude:search" content="A playtesting lab for the board game Cestor Cross in which AI players play full games on a three-level board. Watch games phase by phase, run batch simulations with win-rate tables and ability-usage stats, browse the 26 Archetype cards, and adjust the provisional rule values. Dark indigo and gold strategy-game interface.">
+<meta name="claude:search" content="A playtesting lab for the board game Cestor Cross in which AI players play full games on a three-level board. Watch games phase by phase, run batch simulations with win-rate tables and ability-usage stats, browse the 26 Archetype cards and all 120 Situation Cards, and adjust the provisional rule values. Dark indigo and gold strategy-game interface.">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -20,6 +20,7 @@
     <button data-tab="play" class="active">Watch a game</button>
     <button data-tab="batch">Batch lab</button>
     <button data-tab="arch">Archetypes</button>
+    <button data-tab="sits">Situation Cards</button>
     <button data-tab="rules">Rules &amp; settings</button>
   </nav>
 </header>
@@ -96,6 +97,17 @@
     <div id="archgrid" class="archgrid"></div>
   </section>
 
+  <!-- ============================== SITUATIONS ============================== -->
+  <section id="tab-sits" class="tab">
+    <div class="panel" id="s-audit"></div>
+    <div class="panel">
+      <h2>The Situation deck</h2>
+      <p class="hint" id="s-note"></p>
+      <div class="toolbar"><select id="s-cat"></select><input id="s-filter" placeholder="Filter by number, title or rule text…"></div>
+    </div>
+    <div id="s-cards" class="sgrid"></div>
+  </section>
+
   <!-- ============================== RULES ============================== -->
   <section id="tab-rules" class="tab">
     <div class="panel">
@@ -112,6 +124,8 @@
 
 <script src="js/data.js"></script>
 <script src="js/engine.js"></script>
+<script src="js/situations-data.js"></script>
+<script src="js/situations.js"></script>
 <script src="js/ai.js"></script>
 <script src="js/batch.js"></script>
 <script src="js/ui.js"></script>

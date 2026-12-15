@@ -1,0 +1,845 @@
+CESTOR CROSS — The Complete Situation Card Deck — Version Three, Master Reference Edition (approved design reference; balancing and artwork pending)
+
+Category One: The Stadium
+Athleticism, physical endurance, combat and movement.
+
+Card 001. The Festival of Endurance.
+The Stadium celebrates its distinguished athletes, inspiring extraordinary feats of physical endurance throughout the pocket dimension.
+All living Lords possessing a Stadium Stamp receive double their total movement allowance after ordinary movement modifiers have been applied.
+Terrain penalties and cosmological restrictions remain in effect.
+Duration: One round.
+
+Card 002. A Period of Physical Prosperity.
+Conditions throughout the pocket dimension have encouraged physical productivity and industriousness.
+Every Lord and settlement ordinarily producing Athleticism receives one additional Athleticism token during resource production in each affected round.
+Duration: Two rounds.
+
+Card 003. An Exhausting Tournament.
+An unusually demanding tournament has left the Stadium’s students physically exhausted.
+All Lords enrolled at the Stadium receive no educational progress while this circumstance remains active.
+Previously earned Stamps remain unaffected.
+Duration: Two rounds.
+
+Card 004. The Champion’s Example.
+A distinguished athlete has demonstrated extraordinary skill in physical combat.
+All Cestors possessing at least one living Lord with a Stadium Stamp roll their dice.
+The highest-rolling Cestor selects one eligible Lord to receive an additional three-point Attack modifier.
+Duration: One round.
+
+Card 005. The Champion’s Purse.
+The Stadium has awarded a generous prize in recognition of athletic achievement.
+All Cestors possessing at least one living Lord with a Stadium Stamp roll their dice.
+The highest-rolling Cestor immediately receives four Athleticism tokens from the communal supply.
+Duration: Immediate.
+
+Card 006. Pulled Muscles.
+Even the finest athletes occasionally overestimate their physical capabilities.
+All Cestors possessing at least one living Lord with a Stadium Stamp roll their dice.
+The lowest-rolling Cestor selects one eligible Lord. That Lord loses all positive Stadium-related movement modifiers.
+Its ordinary movement allowance remains available.
+Duration: One round.
+
+Card 007. The Stadium Falls Silent.
+The Stadium has temporarily suspended the practice of its advanced physical disciplines.
+No Lord possessing a Stadium Stamp may exercise its unique Stadium special ability.
+Ordinary movement, combat and resource production remain available.
+Duration: One round.
+
+Card 008. The Exhibition Games.
+The Stadium has organized a competition in which some participants distinguish themselves while others suffer embarrassing defeats.
+All Cestors possessing at least one living Lord with a Stadium Stamp roll their dice.
+The highest-rolling Cestor selects one eligible Lord to receive three additional movement points.
+The lowest-rolling Cestor selects one eligible Lord to receive a two-point movement penalty, to a minimum of zero.
+Duration: One round.
+
+Category Two: The Library
+Knowledge, preservation, scholarship and defense.
+
+Card 009. The Golden Age of Reason.
+An extraordinary period of intellectual discovery has swept through the Pelagic Stacks.
+All Lords enrolled at the Library receive double their ordinary educational progress during each affected round.
+Duration: Two rounds.
+
+Card 010. Rediscovered Manuscripts.
+Previously forgotten manuscripts have revealed valuable knowledge to Masiak civilization.
+Every Lord and settlement ordinarily producing Knowledge receives one additional Knowledge token during resource production in each affected round.
+Duration: Three rounds.
+
+Card 011. Wisdom of the Ancestors.
+The teachings preserved by generations of scholars offer valuable instruction in self-preservation.
+All living Lords possessing a Library Stamp receive an additional one-point Defense modifier.
+Duration: One round.
+
+Card 012. The Scholarly Debate.
+The Library recognizes an exceptional contribution to the understanding of defensive strategies.
+All Cestors possessing at least one living Lord with a Library Stamp roll their dice.
+The highest-rolling Cestor selects one eligible Lord to receive an additional three-point Defense modifier.
+Duration: One round.
+
+Card 013. A Rare Manuscript.
+A particularly valuable manuscript has been discovered within the Library’s extensive collection.
+All Cestors possessing at least one living Lord with a Library Stamp roll their dice.
+The highest-rolling Cestor immediately receives four Knowledge tokens.
+Duration: Immediate.
+
+Card 014. The Misplaced Manuscript.
+An important manuscript has been misplaced somewhere within the enormous collection of the Pelagic Stacks.
+All Cestors possessing at least one living Lord with a Library Stamp roll their dice.
+The lowest-rolling Cestor selects one eligible Lord that may not exercise its unique Library special ability.
+Ordinary Defense modifiers remain unaffected.
+Duration: One round.
+
+Card 015. The Great Silence.
+The acquisition and dissemination of Knowledge have unexpectedly come to a standstill.
+No Cestor may produce Knowledge through any Lord or settlement.
+Knowledge tokens already held in Cestor treasuries may still be spent or traded. Installed Knowledge foundations remain intact.
+Duration: One round.
+
+Card 016. The Disputed Discovery.
+A scholarly disagreement has brought distinction to some researchers and embarrassment to others.
+All Cestors possessing at least one living Lord with a Library Stamp roll their dice.
+The highest-rolling Cestor immediately receives three Knowledge tokens.
+The lowest-rolling Cestor must immediately return up to two Knowledge tokens from their treasury to the communal supply.
+Duration: Immediate.
+
+Category Three: The Conservatory
+Culture, literature, music, performance and creative achievement.
+
+Card 017. The Cultural Renaissance.
+An extraordinary period of artistic achievement has emerged throughout Masiak civilization.
+Double all Culture production from eligible Lords and independently productive municipalities during each affected round.
+Duration: Two rounds.
+
+Card 018. Eight Centuries of Harmony.
+The Radiant Conservatory celebrates its eight-hundredth anniversary.
+Every living Lord possessing a Conservatory Stamp receives one additional Culture token from its eligible resource production.
+Independent municipal production remains unchanged.
+Duration: One round.
+
+Card 019. A Masterpiece Unveiled.
+A remarkable artistic achievement has captured the admiration of the Masiak people.
+All Cestors possessing at least one living Lord with a Conservatory Stamp roll their dice.
+The highest-rolling Cestor immediately receives four Culture tokens.
+Duration: Immediate.
+
+Card 020. The Traveling Exhibition.
+Artists from the Conservatory are exchanging their works for goods throughout the pocket dimension.
+Each Cestor may exchange two Culture tokens from their treasury for one resource token of another type.
+This exchange may be performed once per Cestor without visiting the Citadel.
+Duration: One round.
+
+Card 021. The Patron of the Arts.
+An admirer of the Conservatory’s creative disciplines has offered to support the cultural development of a Masiak community.
+All Cestors possessing at least one settlement with two available legal development cells roll their dice.
+The highest-rolling Cestor may immediately install two Culture foundations from the communal supply at one eligible settlement without paying their ordinary construction costs.
+Both foundations become permanent infrastructure.
+Duration: Immediate, with permanent development.
+
+Card 022. Creative Exhaustion.
+Inspiration has temporarily abandoned even the most accomplished artists of the Conservatory.
+No Lord possessing a Conservatory Stamp may exercise its unique Conservatory special ability while this circumstance remains active.
+Previously earned Stamps and ordinary resource production remain unaffected.
+Duration: Three rounds.
+
+Card 023. The Empty Auditorium.
+Public interest in one community’s artistic performances has unexpectedly declined.
+All Cestors ordinarily producing Culture roll their dice.
+The lowest-rolling Cestor receives no Culture production from any of their Lords or settlements.
+Previously accumulated Culture may still be spent or traded. Installed Culture foundations remain intact.
+Duration: One round.
+
+Card 024. The Critics Have Spoken.
+The Conservatory’s critics have rendered their judgments. Some artists celebrate while others reconsider their chosen professions.
+All Cestors possessing at least one living Lord with a Conservatory Stamp roll their dice.
+The highest-rolling Cestor immediately receives three Culture tokens.
+The lowest-rolling Cestor must immediately return up to two Culture tokens from their treasury to the communal supply.
+Duration: Immediate.
+
+Category Four: The Monastery
+Potential, contemplation, prayer and the Void.
+
+Card 025. The Abundant Void.
+The Void has become unusually receptive to the contemplative practices of the Monastery.
+Double all Potential production from eligible Lords and independently productive municipalities during each affected round.
+Duration: Three rounds.
+
+Card 026. The Day of Stillness.
+The Monastery observes a period of uninterrupted reflection.
+All Lords enrolled at the Monastery receive one additional round of educational progress.
+Duration: One round.
+
+Card 027. An Answered Prayer.
+The contemplative practices of the Monastery have yielded unexpected abundance.
+All Cestors possessing at least one living Lord with a Monastery Stamp roll their dice.
+The highest-rolling Cestor immediately receives four Potential tokens.
+Duration: Immediate.
+
+Card 028. The Vow of Silence.
+The Monastery invites its former students to undertake an extended period of personal reflection.
+During each affected round’s Movement phase, any living Lord possessing a Monastery Stamp may voluntarily forfeit its entire available movement allowance in exchange for two Potential tokens.
+Lords without an available movement allowance cannot receive this benefit.
+Duration: Two rounds.
+
+Card 029. An Unexpected Revelation.
+A particularly fortunate Masiak has discovered an extraordinary abundance of Potential.
+All Cestors possessing at least one living Lord with a Monastery Stamp and an unlocked Monastery special ability roll their dice.
+The highest-rolling Cestor selects one eligible Lord.
+That Lord may exercise its unique Monastery special ability once during the current round without paying its ordinary resource activation cost.
+All other ability requirements remain in effect.
+Duration: One round.
+
+Card 030. Distracted Meditation.
+An unfortunate disturbance has interrupted the contemplative studies of a student.
+All Cestors possessing at least one Lord currently enrolled at the Monastery roll their dice.
+The lowest-rolling Cestor selects one eligible Lord.
+That Lord receives no educational progress this round.
+Previously earned Stamps remain unaffected.
+Duration: One round.
+
+Card 031. The Silence of the Void.
+The Void has become unusually inaccessible to the Masiak.
+No Cestor may produce Potential through any Lord or settlement.
+Previously accumulated Potential remains available for spending, trade and magical use. Installed Potential foundations remain intact.
+Duration: One round.
+
+Card 032. An Unequal Revelation.
+The Void has revealed its abundance to some contemplative students more generously than others.
+All Cestors possessing at least one living Lord with a Monastery Stamp roll their dice.
+The highest-rolling Cestor immediately receives three Potential tokens.
+The lowest-rolling Cestor must immediately return up to two Potential tokens from their treasury to the communal supply.
+Duration: Immediate.
+
+Category Five: The Bench
+Governance, law, authority and diplomacy.
+
+Card 033. The Grand Assembly.
+Distinguished statesmen have gathered at Marbleward Bench to celebrate the art of diplomacy.
+All living Lords possessing a Bench Stamp receive an additional two-point Diplomacy modifier.
+Duration: One round.
+
+Card 034. An Age of Cooperation.
+Political stability and successful negotiations have encouraged governmental development throughout Masiak civilization.
+Every Lord and settlement ordinarily producing Governance receives one additional Governance token during resource production in each affected round.
+Duration: Two rounds.
+
+Card 035. The Distinguished Statesman.
+The Bench recognizes an extraordinary achievement in the practice of diplomacy.
+All Cestors possessing at least one living Lord with a Bench Stamp roll their dice.
+The highest-rolling Cestor selects one eligible Lord to receive an additional three-point Diplomacy modifier.
+Duration: One round.
+
+Card 036. The Emergency Session.
+An unexpected governmental assembly requires the attention of the Bench’s former students.
+During the Movement phase, any living Lord possessing a Bench Stamp may voluntarily forfeit its entire available movement allowance in exchange for two Governance tokens.
+Lords without an available movement allowance cannot receive this benefit.
+Duration: One round.
+
+Card 037. A Favorable Recommendation.
+The Bench has submitted a favorable recommendation concerning the establishment of a new Masiak municipality.
+All Cestors possessing at least one village with an available legal development cell roll their dice.
+The highest-rolling Cestor may immediately install one Governance foundation from the communal supply at an eligible village without paying its ordinary construction cost.
+If this satisfies the requirements for a Municipal Charter, the Cestor may petition the Gnomes and publicly declare the municipality’s name.
+The installed Governance foundation becomes permanent infrastructure.
+Duration: Immediate, with permanent development.
+
+Card 038. Parliamentary Deadlock.
+An unfortunate disagreement has entangled one of the Bench’s former students.
+All Cestors possessing at least one living Lord with a Bench Stamp roll their dice.
+The lowest-rolling Cestor selects one eligible Lord.
+That Lord may not exercise its unique Bench special ability while this circumstance remains active.
+Ordinary diplomatic responses remain available.
+Duration: Two rounds.
+
+Card 039. A Breakdown in Negotiations.
+Diplomatic relations throughout the pocket dimension have deteriorated unexpectedly.
+No Cestor may exercise a diplomatic response to a declared attack.
+A Lord that previously declared Trade and is subsequently attacked must resolve the confrontation using ordinary Defense instead of Diplomacy.
+Mutually agreed resource exchanges remain available.
+Duration: One round.
+
+Card 040. The Political Scandal.
+A controversy at Marbleward Bench has elevated the reputations of some statesmen while diminishing those of others.
+All Cestors possessing at least one living Lord with a Bench Stamp roll their dice.
+The highest-rolling Cestor immediately receives three Governance tokens.
+The lowest-rolling Cestor must immediately return up to two Governance tokens from their treasury to the communal supply.
+Duration: Immediate.
+
+Category Six: The Laboratory
+Technology, scientific discovery, engineering and experimentation.
+
+Card 041. The Engineering Revolution.
+A remarkable discovery at Cinderbench Manifold has dramatically reduced the cost of bridge construction.
+Every Cestor may construct a two-by-two bridge section for two Materials and one Technology token instead of the ordinary four Materials and two Technology.
+Ordinary geographical and construction requirements remain in effect.
+Bridges constructed under these favorable conditions become permanent infrastructure.
+Duration: Two rounds.
+
+Card 042. A Scientific Breakthrough.
+Researchers at the Laboratory have achieved an unexpected scientific breakthrough.
+All Lords enrolled at the Laboratory receive one additional round of educational progress.
+Duration: One round.
+
+Card 043. The Successful Experiment.
+A series of successful experiments has accelerated the practical application of Technology.
+Every living Lord possessing a Laboratory Stamp receives one additional Technology token from its eligible resource production during each affected round.
+Independent municipal production remains unchanged.
+Duration: Three rounds.
+
+Card 044. Experimental Engineering.
+The Laboratory has discovered an alternative method of bridge construction and has awarded its findings to a fortunate Masiak civilization.
+All Cestors roll their dice.
+The highest-rolling Cestor may construct one bridge section for two Materials and two Technology tokens instead of the ordinary four Materials and two Technology.
+Ordinary geographical and construction requirements remain in effect.
+The completed bridge becomes permanent infrastructure.
+Duration: One round.
+
+Card 045. The Research Grant.
+The Laboratory has awarded a generous grant in recognition of scientific achievement.
+All Cestors possessing at least one living Lord with a Laboratory Stamp roll their dice.
+The highest-rolling Cestor immediately receives four Technology tokens.
+Duration: Immediate.
+
+Card 046. Structural Concerns.
+Laboratory engineers have discovered a potential weakness in the bridge construction methods of one Masiak civilization.
+All Cestors possessing at least four Materials and two Technology tokens in their treasuries roll their dice.
+The lowest-rolling Cestor may not construct any new bridge sections.
+Existing bridges remain intact and may be crossed normally.
+Duration: One round.
+
+Card 047. The Great Experimental Failure.
+An ambitious scientific experiment has failed spectacularly, disrupting technological productivity throughout the pocket dimension.
+No Cestor may produce Technology through any Lord or settlement.
+Previously accumulated Technology may still be spent or traded. Installed Technology foundations and bridges remain intact.
+Duration: One round.
+
+Card 048. The Fortunes of Discovery.
+Scientific experimentation has produced a remarkable success for one civilization and a costly failure for another.
+All Cestors possessing at least one living Lord with a Laboratory Stamp roll their dice.
+The highest-rolling Cestor immediately receives three Technology tokens.
+The lowest-rolling Cestor must immediately return up to two Technology tokens from their treasury to the communal supply.
+Duration: Immediate.
+
+Category Seven: The Observatory
+Essence, magic, celestial observation and supernatural phenomena.
+
+Card 049. The Celestial Alignment.
+An extraordinary alignment has created remarkably favorable conditions for the refinement of Potential into Essence.
+Double all Essence production from eligible Lords and independently productive municipalities during each affected round.
+Duration: Two rounds.
+
+Card 050. Favorable Stars.
+The Observatory has identified unusually favorable conditions for the practice of magic.
+All Observatory spells possessing a numerical potency value receive a one-point increase to their primary effect.
+Casting requirements, resource costs, range and duration remain unchanged.
+Duration: One round.
+
+Card 051. A Night of Revelation.
+Students at the Observatory have witnessed a phenomenon of extraordinary magical significance. Its implications require an extended period of study.
+All Lords enrolled at the Observatory receive one additional round of educational progress during each affected round.
+Duration: Three rounds.
+
+Card 052. The Wandering Star.
+An unusual celestial phenomenon has revealed an unexpected source of refined Essence.
+All Cestors possessing at least one living Lord with an Observatory Stamp roll their dice.
+The highest-rolling Cestor immediately receives four Essence tokens.
+Duration: Immediate.
+
+Card 053. The Gift of the Heavens.
+An extraordinary alignment has strengthened the magical capabilities of one fortunate practitioner.
+All Cestors possessing at least one living Lord with an Observatory Stamp and an unlocked spell roll their dice.
+The highest-rolling Cestor selects one eligible Lord.
+That Lord may cast its unique Observatory spell once without paying its ordinary resource activation cost.
+All other spell requirements remain in effect.
+Duration: One round.
+
+Card 054. Clouded Heavens.
+Unfavorable observational conditions have interrupted the magical education of a student.
+All Cestors possessing at least one Lord currently enrolled at the Observatory roll their dice.
+The lowest-rolling Cestor selects one eligible Lord.
+That Lord receives no educational progress this round. Previously earned Stamps remain unaffected.
+Duration: One round.
+
+Card 055. The Darkened Sky.
+The Observatory has determined that current celestial conditions are unsuitable for the practice of magic.
+No Cestor may cast an Observatory spell through any Lord.
+Previously earned Observatory Stamps and existing Essence resources remain unaffected.
+Duration: One round.
+
+Card 056. The Uneven Alignment.
+Celestial conditions have favored one practitioner of magic while weakening another.
+All Cestors possessing at least one living Lord with an unlocked Observatory spell having a numerical potency value roll their dice.
+The highest-rolling Cestor selects one eligible Lord whose spell receives a two-point increase to its primary numerical effect.
+The lowest-rolling Cestor selects one eligible Lord whose spell receives a one-point reduction to its primary numerical effect, to a minimum of zero.
+Spells without numerical effects remain unaffected.
+Duration: One round.
+
+Category Eight: The Weavery
+Materials, agriculture, industry, commerce and physical prosperity.
+
+Card 057. The Bountiful Harvest.
+One Masiak civilization has experienced extraordinary agricultural and industrial prosperity.
+All Cestors ordinarily producing Materials roll their dice.
+The highest-rolling Cestor doubles all Materials production from their eligible Lords and independently productive settlements during each affected round.
+Duration: Two rounds.
+
+Card 058. The Festival of Threads.
+The Weavery celebrates the interconnected industries that sustain Masiak civilization.
+Every living Lord possessing a Weavery Stamp receives one additional Materials token from its eligible resource production.
+Independent municipal production remains unchanged.
+Duration: One round.
+
+Card 059. An Industrious Season.
+The workshops and agricultural communities of established municipalities have experienced an unusually productive season.
+Every Cestor possessing at least one chartered town or city immediately receives two Materials tokens from the communal supply.
+Duration: Immediate.
+
+Card 060. A Failed Delivery.
+A significant shipment of goods has failed to reach its intended destination. The disruption has compromised subsequent deliveries as well.
+All Cestors ordinarily producing Materials roll their dice.
+The lowest-rolling Cestor receives no Materials production from any of their Lords or settlements while this circumstance remains active.
+Previously accumulated Materials may still be spent or traded. Installed foundations remain intact.
+Duration: Three rounds.
+
+Card 061. Unequal Prosperity.
+Some Masiak communities have experienced unexpected material abundance, while others have suffered shortages.
+All Cestors roll their dice.
+The highest-rolling Cestor immediately receives four Materials tokens.
+The lowest-rolling Cestor must immediately return up to two Materials tokens from their treasury to the communal supply.
+Duration: Immediate.
+
+Card 062. Surplus Goods.
+An abundance of manufactured goods has encouraged unusual opportunities for economic exchange throughout the pocket dimension.
+Every Cestor may exchange two Materials tokens from their treasury for one resource token of another type.
+This exchange may be performed once per Cestor without visiting the Citadel.
+Duration: One round.
+
+Card 063. The Broken Distribution Chain.
+A disruption in the Weavery’s distribution network has interrupted the transportation of physical goods throughout Masiak civilization.
+No Cestor may produce Materials through any Lord, village, town or city.
+Previously accumulated Materials may still be spent, traded or used for construction.
+Installed Materials foundations remain intact.
+Duration: One round.
+
+Card 064. The Empty Storehouses.
+Unexpected spoilage has devastated the material inventories of an unfortunate Masiak civilization.
+All Cestors possessing at least two unspent Materials tokens roll their dice.
+The lowest-rolling Cestor must immediately return half of their unspent Materials tokens to the communal supply, rounded down.
+Installed Materials foundations and previously constructed bridges remain unaffected.
+Duration: Immediate, with permanent resource loss.
+
+Category Nine: The Gnomes
+Territorial sovereignty, stewardship, permission and the relationship between the Gnomes and the Masiak.
+
+Card 065. The Generosity of the Gnomes.
+The Gnomes have expressed their approval of the development of a particular Masiak civilization within their pocket dimension.
+All Cestors possessing at least one settlement with two available legal development cells roll their dice.
+The highest-rolling Cestor may immediately install two different foundational tokens of their choice from the communal supply at one eligible settlement without paying construction costs.
+Normal placement and Municipal Charter requirements remain in effect.
+Both foundations become permanent infrastructure.
+Duration: Immediate, with permanent development.
+
+Card 066. A Gift from the Landowners.
+In a gesture of friendship, the Gnomes have presented gifts to the Masiak who inhabit their pocket dimension.
+Every Cestor immediately receives one resource token of their choice from the communal supply.
+Duration: Immediate.
+
+Card 067. A Charter of Friendship.
+The Gnomes have encouraged the establishment of new Masiak municipalities.
+Every Cestor possessing at least one village without a Governance foundation and with an available legal development cell may immediately install one free Governance foundation at one such village.
+If this satisfies the requirements for township, the Cestor may petition the Gnomes and publicly declare the municipality’s name.
+The Governance foundation becomes permanent infrastructure.
+Duration: Immediate, with permanent development.
+
+Card 068. The Gnomes Request an Offering.
+The Gnomes have invited the Masiak to recognize their stewardship of the pocket dimension through a customary exchange.
+During each affected round, every Cestor possessing at least one chartered town or city may voluntarily return two resource tokens of their choice to the communal supply in exchange for one Governance and one Knowledge token.
+This exchange may be performed once per eligible Cestor per round.
+Duration: Two rounds.
+
+Card 069. The Gnomes Inspect the Settlements.
+The Gnomes have undertaken an inspection of Masiak municipalities. Their opinions concerning the quality of municipal stewardship vary considerably.
+All Cestors possessing at least one chartered town or city roll their dice.
+The highest-rolling Cestor immediately receives three resource tokens of their choice.
+The lowest-rolling Cestor must immediately return up to two resource tokens of their choice from their treasury to the communal supply.
+Duration: Immediate.
+
+Card 070. The Gnomes Are Not Amused.
+The Gnomes have expressed considerable dissatisfaction with the rate of Masiak territorial expansion.
+Until the Gnomes reconsider their position, no Cestor may establish a new village or reclaim a Ghost Village.
+All pending Claim declarations are canceled without establishing sponsorship. Subsequent claims cannot be completed while this circumstance remains active.
+Existing settlements may continue producing resources, petitioning for Municipal Charters and developing normally.
+Duration: Three rounds.
+
+Card 071. An Objection to an Abandoned Claim.
+The Gnomes have discovered unattended Masiak villages and object to the occupation of their land without an appropriate resident sponsor.
+All Cestors possessing at least one dormant Lord-sponsored village roll their dice.
+The lowest-rolling Cestor must select one eligible village and permanently remove its settlement marker and all foundational tokens belonging exclusively to that village.
+City-sponsored villages and chartered municipalities are exempt.
+The vacated land becomes available for future claims under ordinary gameplay rules.
+Duration: Immediate, with permanent destruction of the existing settlement.
+
+Card 072. The Land Is Reclaimed.
+The Gnomes have determined that an abandoned Ghost Village should be returned to their stewardship.
+All Cestors who formerly sponsored at least one existing Ghost Village roll their dice.
+The lowest-rolling Cestor must select one such Ghost Village and permanently remove its settlement marker and all foundational tokens belonging exclusively to it.
+The village’s original two-by-two footprint becomes protected Gnome territory.
+No Cestor may claim, occupy or develop those four cells for the remainder of the game.
+Duration: Immediate, with a permanent territorial restriction lasting until the conclusion of the game.
+
+Category Ten: Cosmological Circumstances and Human Interference
+The axes, the Mist, the nature of existence and the occasionally inconvenient presence of humanity.
+
+Card 073. Harmony of the Axes.
+The cosmological relationships of the pocket dimension have entered an unusually harmonious state.
+All living Lords receive two additional movement points and a one-point Defense bonus.
+Ordinary cosmological restrictions remain in effect.
+Duration: One round.
+
+Card 074. The Mist Recedes.
+The Mist of the lower level has become unusually transparent.
+All penalties associated with insufficient Mist Vision are suspended for Lords occupying or traveling through the lower level.
+The cosmological restrictions governing access to the lower level remain in effect.
+Duration: Two rounds.
+
+Card 075. The Strength of the Self.
+The cosmological influence of Egi has become unusually pronounced within one of its Archetypes.
+All Cestors possessing at least one living Egi-aligned Lord roll their dice.
+The highest-rolling Cestor selects one eligible Lord to receive an additional three-point Attack modifier.
+Duration: One round.
+
+Card 076. The Weight of the Clay Vessel.
+The burden of carrying the clay vessels has become particularly exhausting for the Solu. Even the most devoted must occasionally acknowledge that their arms are tired.
+All living Solu-aligned Lords receive a two-point movement penalty, to a minimum movement allowance of zero.
+Duration: One round.
+
+Card 077. An Unexpected Human Visitor.
+The arrival of a human has created unexpected opportunities and considerable inconveniences for the Masiak.
+All Cestors roll their dice.
+The highest-rolling Cestor immediately receives three resource tokens of their choice.
+All living Lords belonging to the lowest-rolling Cestor receive a two-point movement penalty, to a minimum of zero.
+The resources are awarded only once.
+Duration: One round.
+
+Card 078. The Thickening Mist.
+An unusually dense concentration of Mist has descended upon the path of an unfortunate traveler.
+All Cestors possessing at least one living Lord without Mist Vision currently occupying the lower level roll their dice.
+The lowest-rolling Cestor selects one eligible Lord.
+That Lord receives an additional two-point Attack penalty whenever it occupies the lower level while this circumstance remains active.
+Ordinary Mist-related penalties remain in effect.
+Duration: Three rounds.
+
+Card 079. Human Interference.
+The Hall has redirected the services of the Axisseer to accommodate the affairs of its human visitors, inconveniencing a Masiak civilization.
+All Cestors possessing at least one living Lord roll their dice.
+The lowest-rolling Cestor’s Lords may not use Axisseer transportation.
+Ordinary horizontal and vertical movement remains available.
+Duration: One round.
+
+Card 080. Cosmological Turbulence.
+An unusual disturbance within the cosmological structure of the pocket dimension has disrupted the availability of both Potential and Essence.
+No Cestor may produce Potential or Essence through any Lord or settlement.
+Previously accumulated resources of both types remain available for spending, trade and magical use.
+Installed Potential and Essence foundations remain intact.
+Duration: One round.
+
+Category Eleven: Lords, Combat and Diplomacy
+Confrontation, mortality, cooperation and the continuing influence of the Guardians.
+
+Card 081. A Guardian’s Intervention.
+The influence of those who have passed from Life Essence into Vigil Essence has become unusually powerful.
+All Cestors possessing a Guardian and at least one eligible living Lord roll their dice.
+The highest-rolling Cestor may exercise their Guardian’s ability on up to two eligible living Lords instead of the ordinary single Lord.
+All other requirements of the Guardian ability remain unchanged.
+Duration: One round.
+
+Card 082. Courage in Adversity.
+Those closest to the end of their lives have discovered an extraordinary determination to survive.
+All living Lords possessing three or fewer Life Essence points receive an additional two-point Defense modifier whenever they meet this condition.
+No Life Essence points are restored.
+Duration: Two rounds.
+
+Card 083. A Spirit of Cooperation.
+An unusually cooperative spirit has descended upon the educated diplomats of Masiak civilization.
+All living Lords possessing a Bench Stamp receive an additional two-point modifier when exercising a diplomatic response to an attack.
+Duration: One round.
+
+Card 084. Peace Falls Upon the Land.
+An extraordinary sense of peace has descended throughout the pocket dimension.
+All pending Attack declarations are immediately canceled without rolling for combat.
+No combat may occur during the remainder of the round.
+Lords whose attacks have been canceled may not substitute another declaration.
+Duration: One round.
+
+Card 085. The Advantage of Initiative.
+Fortune has favored certain combatants while leaving others at a disadvantage.
+All Cestors possessing at least one living Lord roll their dice.
+The highest-rolling Cestor selects one of their Lords to receive a three-point Attack bonus.
+The lowest-rolling Cestor selects one of their Lords to receive a two-point Attack penalty.
+Duration: One round.
+
+Card 086. A Moment of Hesitation.
+An unexplained uncertainty has affected the reactions of an otherwise accomplished combatant.
+All Cestors possessing at least one living Lord with an unlocked Counterattack ability roll their dice.
+The lowest-rolling Cestor selects one eligible Lord.
+That Lord may not exercise its Counterattack ability.
+Ordinary Attack, Defense and Diplomacy remain available.
+Duration: One round.
+
+Card 087. The Guardians Fall Silent.
+The connection between Life Essence and Vigil Essence has temporarily weakened for an unfortunate Masiak civilization.
+All Cestors possessing a Guardian roll their dice.
+The lowest-rolling Cestor may not receive assistance from any Guardian while this circumstance remains active.
+The restriction remains with the selected Cestor even if their Guardian is replaced during the circumstance.
+The Guardian resumes its ordinary function when the circumstance expires.
+Duration: Two rounds.
+
+Card 088. An Age of Hostility.
+An unusual atmosphere of aggression has intensified confrontations throughout the pocket dimension.
+Every successful combat attack that inflicts damage causes one additional point of Life Essence damage.
+This additional damage cannot be inflicted by an otherwise unsuccessful attack.
+Life Essence lost through combat is not automatically restored when the circumstance expires.
+Duration: One round.
+
+Category Twelve: Movement and Transportation
+Travel, geographical accessibility, vertical passage and the Axisseer.
+
+Card 089. The Swiftest of Days.
+Conditions throughout the pocket dimension have become extraordinarily favorable for travel.
+All living Lords receive four additional movement points.
+Ordinary terrain penalties and cosmological restrictions remain in effect.
+Duration: One round.
+
+Card 090. An Unexpected Detour.
+An unfortunate traveler has discovered that the intended route is considerably less convenient than anticipated.
+All Cestors possessing at least one living Lord roll their dice.
+The lowest-rolling Cestor selects one of their Lords.
+That Lord receives a three-point movement penalty, to a minimum movement allowance of zero.
+Duration: One round.
+
+Card 091. Efficient Transportation.
+The passageways of the Citadel have become unusually efficient for one fortunate group of travelers.
+All Cestors possessing at least one living Lord roll their dice.
+The highest-rolling Cestor’s Lords may ascend or descend between levels through the Citadel without spending movement points.
+Lords must still physically reach the appropriate entrance, and all cosmological restrictions remain in effect.
+Duration: One round.
+
+Card 092. An Extended Journey.
+The operators of the Axisseer have refined their transportation procedures.
+All Lords using the Axisseer may continue moving after arriving at their destination, provided they possess unused movement points from their current movement allowance.
+Ordinary transportation requirements and cosmological restrictions remain in effect.
+Duration: One round.
+
+Card 093. The Race Across the Realm.
+Conditions have created extraordinary opportunities for some travelers while hindering others.
+All Cestors possessing at least one living Lord roll their dice.
+All living Lords belonging to the highest-rolling Cestor receive three additional movement points.
+All living Lords belonging to the lowest-rolling Cestor receive a two-point movement penalty, to a minimum of zero.
+Duration: One round.
+
+Card 094. A Traveler’s Provisions.
+A fortunate group of Masiak travelers has been presented with supplies to support its journeys throughout the pocket dimension.
+All Cestors possessing at least one living Lord roll their dice.
+The highest-rolling Cestor immediately receives three Athleticism tokens from the communal supply.
+Duration: Immediate.
+
+Card 095. The Shifting Sands.
+Unusual disturbances have made the deserts of the pocket dimension especially difficult to traverse.
+All Lords traveling through desert terrain must spend three movement points per cell instead of the ordinary two while this circumstance remains active.
+Other terrain remains unaffected.
+Duration: Two rounds.
+
+Card 096. The Axisseer Requires Maintenance.
+The complicated mechanisms of the Axisseer require an extended period of maintenance.
+No Cestor may use Axisseer transportation while this circumstance remains active.
+The Citadel marketplace and ordinary passage between levels remain available.
+Duration: Two rounds.
+
+Category Thirteen: Commerce and the Citadel
+The marketplace, commercial exchanges, merchants and the occasionally inconvenient affairs of the Smith family.
+
+Card 097. The Great Marketplace Festival.
+The Citadel is celebrating an extraordinary period of commercial prosperity.
+The marketplace exchange rate is reduced to one resource token for one resource token of another type for all Cestors.
+Ordinary marketplace eligibility and visitation requirements remain in effect.
+Cestors may perform as many exchanges as their available resources permit.
+Duration: One round.
+
+Card 098. A Merchant’s Favor.
+The merchants of the Citadel have extended favorable exchange rates to one fortunate customer.
+All Cestors possessing at least one Lord currently eligible to conduct business at the marketplace roll their dice.
+The highest-rolling Cestor may exchange two identical resource tokens for one resource token of another type instead of the ordinary three.
+The Cestor may perform as many qualifying exchanges as their available resources permit.
+All other Cestors retain the ordinary marketplace exchange rate.
+Duration: One round.
+
+Card 099. A Merchant’s Generosity.
+The merchants of the Citadel have decided to reward their customers.
+Every Cestor completing at least one ordinary marketplace exchange receives one additional resource token of their choice from the communal supply.
+This benefit may be received only once per Cestor.
+Duration: One round.
+
+Card 100. The Specialized Market.
+Certain merchants have temporarily concentrated their commercial activities upon Knowledge and Materials.
+Cestors whose Lords are eligible to conduct marketplace exchanges when this Situation Card is revealed may only complete exchanges involving either Knowledge or Materials as the resource surrendered or the resource received.
+All other marketplace rules remain unchanged.
+Duration: One round.
+
+Card 101. The Merchant’s Lottery.
+The merchants of the Citadel have organized a lottery for their visiting customers. One customer will leave considerably wealthier, while another will leave regretting the experience.
+All Cestors possessing at least one Lord currently eligible to conduct business at the marketplace roll their dice.
+The highest-rolling Cestor immediately receives four resource tokens of their choice.
+The lowest-rolling Cestor must immediately return up to two resource tokens of their choice from their treasury to the communal supply.
+Duration: Immediate.
+
+Card 102. An Unfortunate Negotiation.
+The merchants of the Citadel have taken particular exception to the negotiating practices of an unfortunate Cestor.
+All Cestors possessing at least one Lord currently eligible to conduct business at the marketplace roll their dice.
+Whenever the lowest-rolling Cestor chooses to conduct a marketplace exchange, that Cestor must surrender four identical resource tokens for one resource token of another type instead of the ordinary three.
+The unfavorable exchange rate remains applicable to the selected Cestor throughout the circumstance, regardless of which Lord conducts the exchange.
+All other Cestors retain the ordinary marketplace exchange rate.
+Duration: Two rounds.
+
+Card 103. A Commercial Dispute.
+A disagreement concerning the terms of private commercial exchanges has disrupted the trading opportunities of one Masiak civilization.
+After the pending declarations are revealed, all Cestors with at least one mutually matched Trade declaration roll their dice.
+The lowest-rolling Cestor may not conduct private resource exchanges with other Cestors.
+Any pending mutual Trade declarations involving that Cestor are canceled without exchanging resources.
+The Citadel marketplace and diplomatic responses to attacks remain available.
+Duration: One round.
+
+Card 104. The Smith Family Clan Is in Session.
+The Smith family has convened for an extended gathering. The affairs of the universe will have to wait. It’s a family matter.
+All Citadel commercial services and Axisseer transportation are suspended while this circumstance remains active.
+Lords may still enter, leave, pass between levels and occupy available marketplace positions in anticipation of services resuming.
+Duration: Two rounds.
+
+Category Fourteen: Civilization and Municipal Development
+Villages, towns, cities, metropolitan regions, construction and municipal prosperity.
+
+Card 105. The Metropolitan Renaissance.
+Interconnected municipalities throughout the pocket dimension are experiencing a remarkable period of economic cooperation.
+Every foundational token shared by two independently productive municipalities generates one additional resource token beyond its ordinary combined production during each affected round.
+Each qualifying shared foundation receives this additional benefit only once per round.
+Duration: Three rounds.
+
+Card 106. Favorable Construction Conditions.
+The weather of the pocket dimension has created extraordinary conditions for construction and development.
+Ordinary construction waiting periods, where applicable, are waived for projects undertaken during the current round.
+All required resources must still be paid, and all geographical placement restrictions remain in effect.
+This circumstance does not accelerate education or Lord conjuration.
+Duration: One round.
+
+Card 107. A Flourishing Community.
+The industriousness of the Masiak has encouraged unexpected development within a fortunate community.
+All Cestors possessing at least one settlement with two available legal development cells roll their dice.
+The highest-rolling Cestor may immediately install two foundational tokens of their choice from the communal supply at one eligible settlement without paying their ordinary construction costs.
+The two foundations may be of the same or different types.
+Ordinary placement and Municipal Charter requirements remain in effect.
+Both foundations become permanent infrastructure.
+Duration: Immediate, with permanent development.
+
+Card 108. An Era of Specialization.
+Masiak municipalities have achieved exceptional productivity within their chosen economic disciplines.
+Every Cestor possessing at least one independently productive municipality may select one of their towns or cities and one resource type that it ordinarily produces.
+Double that municipality’s production of the selected resource.
+Production of its other resources remains unchanged.
+Duration: One round.
+
+Card 109. The Fortunes of Municipal Prosperity.
+Population growth has encouraged exceptional productivity in one Masiak civilization while creating an economic burden for another.
+All Cestors possessing at least one chartered town or city roll their dice.
+The highest-rolling Cestor immediately receives four resource tokens of their choice.
+The lowest-rolling Cestor must immediately return up to three resource tokens of their choice from their treasury to the communal supply.
+Duration: Immediate.
+
+Card 110. The Village Fire.
+A fire has broken out in an unfortunate Masiak village.
+All Cestors possessing at least one sponsored village with installed foundational tokens roll their dice.
+The lowest-rolling Cestor must select one eligible village and permanently remove two of its installed foundational tokens from the board.
+If fewer than two foundations are installed, remove all available foundations.
+The village itself survives.
+If a destroyed foundation is shared with an adjacent city, that city also loses the production associated with the foundation.
+Destroyed foundations may be replaced through future investment.
+Duration: Immediate, with permanent infrastructure destruction.
+
+Card 111. Construction Suspended.
+An extended period of unfavorable conditions has interrupted construction throughout the pocket dimension.
+No Cestor may install new foundational infrastructure or construct new bridge sections while this circumstance remains active.
+Existing settlements and bridges continue operating normally.
+Previously installed foundations remain intact.
+Duration: Two rounds.
+
+Card 112. The Great Urban Fire.
+A devastating fire has spread throughout one of the established municipalities of Masiak civilization.
+All Cestors possessing at least one town or city with installed foundational infrastructure roll their dice.
+The lowest-rolling Cestor must select one eligible municipality and permanently remove four of its installed foundational tokens from the board.
+If fewer than four foundations are available, remove all remaining foundations.
+The municipal core itself survives.
+If a destroyed foundation was shared with another municipality, that municipality also loses its associated production.
+Destroyed foundations may be replaced through future investment.
+Duration: Immediate, with permanent infrastructure destruction.
+
+Category Fifteen: Geography and Environmental Circumstances
+Weather, rivers, lakes, deserts, natural disasters and the unpredictable conditions of the pocket dimension.
+
+Card 113. An Extraordinary Season.
+Environmental conditions have created exceptional prosperity for one fortunate Masiak civilization.
+All Cestors possessing at least one independently productive town or city roll their dice.
+The highest-rolling Cestor’s independently productive towns and cities each generate two additional resource tokens of their sponsor’s choice.
+The additional resources must correspond to foundational disciplines already producing resources within each municipality.
+Both additional tokens may be of the same type.
+Duration: One round.
+
+Card 114. The Unequal Rains.
+Rain has fallen unevenly throughout the pocket dimension. Some agricultural communities have prospered, while others have received little relief.
+All Cestors ordinarily producing Materials roll their dice.
+Every settlement belonging to the highest-rolling Cestor that ordinarily produces Materials generates one additional Materials token during each affected round.
+Every settlement belonging to the lowest-rolling Cestor that ordinarily produces Materials generates one fewer Materials token during each affected round, to a minimum of zero.
+Previously accumulated resources and installed foundations remain unaffected.
+Duration: Two rounds.
+
+Card 115. The Cooling Winds.
+Unusually cool winds have made travel across the deserts of the pocket dimension considerably more comfortable.
+All Lords traveling through desert terrain spend one movement point per cell instead of the ordinary two.
+Other terrain remains unaffected.
+Duration: One round.
+
+Card 116. A Peculiarly Uneventful Day.
+The Institutions are operating normally. The Gnomes appear content. The Citadel is open. No unusual disturbances have been reported. Even the humans are behaving themselves.
+Nothing extraordinary happens.
+Proceed with the round under ordinary gameplay rules.
+Any previously active extended Situation Cards remain in effect until their stated durations expire.
+Duration: Immediate. This card introduces no additional circumstance.
+
+Card 117. The Rising Waters.
+Rising rivers and lakes have temporarily disrupted the economic activity of an unfortunate Masiak civilization.
+All Cestors possessing at least one productive settlement with a foundational token or settlement core sharing an edge with a river or lake roll their dice.
+The lowest-rolling Cestor must reduce the production of every qualifying settlement by two resource tokens, to a minimum of zero.
+The affected Cestor chooses which ordinarily produced resources are lost.
+No foundational infrastructure is permanently destroyed.
+Duration: One round.
+
+Card 118. The Scorching Sun.
+An exceptionally hot day has made travel through the deserts of the pocket dimension particularly exhausting for an unfortunate Masiak traveler.
+All Cestors possessing at least one living Lord occupying a desert cell roll their dice.
+The lowest-rolling Cestor selects one eligible Lord.
+That Lord receives a three-point movement penalty, to a minimum movement allowance of zero.
+Ordinary desert movement costs remain in effect.
+Duration: One round.
+
+Card 119. The Great Drought.
+A severe and prolonged drought has swept throughout the pocket dimension, disrupting agriculture and material production across Masiak civilization.
+No Cestor may produce Materials through any Lord, village, town or city while this circumstance remains active.
+Materials tokens already held in Cestor treasuries may still be spent, traded or used for construction.
+Installed Materials foundations remain intact.
+Cestors who do not ordinarily produce Materials suffer no loss of production.
+Duration: Three rounds.
+
+Card 120. The Great Flood.
+The waters of the pocket dimension have risen beyond their banks, inundating neighboring agricultural communities, workshops and municipal infrastructure.
+Immediately and permanently remove from the board every installed foundational token sharing an edge with a river or lake cell, regardless of whether that water is bridged.
+All Cestors and all settlement classifications are affected.
+Shared foundations are destroyed for every municipality they serve.
+Settlement cores, Lords and bridges remain unaffected.
+Destroyed foundations may be replaced through future investment once ordinary development resumes.
+Duration: Immediate, with permanent infrastructure destruction.

@@ -64,6 +64,14 @@
       allAbilities.push('Guardian · ' + a.guardianName);
     }
     const never = allAbilities.filter(k => !abil[k]);
+    // Situation cards: reveals, how often nobody was eligible, and whether the favoured / penalised Cestor went on to win
+    const sit = {};
+    for (const r of ok) for (const [n, v] of Object.entries(r.sitStats || {})) {
+      const t = sit[n] = sit[n] || { reveals: 0, noEligible: 0, high: 0, highWon: 0, low: 0, lowWon: 0 };
+      t.reveals += v.reveals; t.noEligible += v.noEligible;
+      for (const i of v.highs || []) { t.high++; if (r.winner === i) t.highWon++; }
+      for (const i of v.lows || []) { t.low++; if (r.winner === i) t.lowWon++; }
+    }
     const totals = {};
     for (const r of ok) for (const [k, v] of Object.entries(r.stats)) totals[k] = (totals[k] || 0) + v;
     return {
@@ -81,6 +89,7 @@
       perGame: Object.fromEntries(Object.entries(totals).map(([k, v]) => [k, Math.round(10 * v / Math.max(1, ok.length)) / 10])),
       snowball: { median: median(won.map(r => r.rounds - r.players[r.winner].firstCity)), avg: avg(won.map(r => r.rounds - r.players[r.winner].firstCity)) },
       firstCityRound: { median: median(ok.map(r => Math.min(...r.players.map(p => p.firstCity == null ? 1e9 : p.firstCity))).filter(x => x < 1e9)) },
+      situations: sit,
       vpMaxAvg: avg(ok.map(r => Math.max(...r.players.map(p => p.vp)))),
     };
   };

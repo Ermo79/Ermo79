@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-/* Headless batch runner:  node cli/simulate.js --games 50 --players 4 --vp 10 --sit neutral
+/* Headless batch runner:  node cli/simulate.js --games 50 --players 4 --vp 10 --sit deck --sits
    Single verbose game:     node cli/simulate.js --games 1 --log --seed 42 */
 const path = require('path');
-for (const f of ['data.js', 'engine.js', 'ai.js', 'batch.js']) require(path.join(__dirname, '..', 'js', f));
+for (const f of ['data.js', 'engine.js', 'situations-data.js', 'situations.js', 'ai.js', 'batch.js']) require(path.join(__dirname, '..', 'js', f));
 const CC = globalThis.CC;
 const args = process.argv.slice(2); const opt = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true); };
 const games = +opt('games', 20), players = +opt('players', 4), seed = +opt('seed', 1000);
-const rules = { vpTarget: +opt('vp', 10), maxRounds: +opt('max', 400), situationMode: opt('sit', 'neutral') };
+const rules = { vpTarget: +opt('vp', 10), maxRounds: +opt('max', 400), situationMode: opt('sit', 'deck') };
 const pers = opt('pers', 'Balanced,Builder,Warlord,Merchant').split(',');
 if (opt('log', false)) {
   const st = CC.newGame(CC.makeConfig({ players, seed, log: true, rules, personalities: pers, starterPolicy: opt('starter', 'smart') }));
@@ -27,3 +27,8 @@ show('By class', A.byClass); show('By personality', A.byPersonality); show('By s
 if (opt('arch', false)) { show('By archetype', A.byArchetype); show('By start institution', A.byStartInst); }
 console.log('\nPer-game totals', A.perGame);
 console.log('\nNever-used abilities:', A.neverUsed.length, A.neverUsed.slice(0, 60));
+if (opt('sits', false) && A.situations) {
+  const rows = Object.entries(A.situations).map(([n, v]) => ({ n: +n, title: CC.SITUATION_DECK.find(c => c.n === +n).title, reveals: v.reveals,
+    'none%': v.reveals ? Math.round(100 * v.noEligible / v.reveals) : 0, 'favWin%': v.high ? Math.round(100 * v.highWon / v.high) : '', 'penWin%': v.low ? Math.round(100 * v.lowWon / v.low) : '' }));
+  console.log('\nSituation cards'); console.table(rows.sort((a, b) => a.n - b.n));
+}

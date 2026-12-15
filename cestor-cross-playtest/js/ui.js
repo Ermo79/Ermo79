@@ -26,9 +26,11 @@
   ];
   const defaults = () => ({
     vpTarget: 10, maxRounds: 400, eduI: 1, eduII: 2, eduIII: 3, startMat: 2, startGov: 1, starterChoices: 2,
-    foundationCost: 1, charterTypes: 4, citadelRate: 3, bridgeMat: 4, bridgeTech: 2, situationMode: 'neutral', allowCitadelCombat: true,
+    foundationCost: 1, charterTypes: 4, citadelRate: 3, bridgeMat: 4, bridgeTech: 2, situationMode: 'deck', allowCitadelCombat: true, v: 2,
   });
   let settings = defaults(); try { Object.assign(settings, JSON.parse(localStorage.getItem('cc-settings') || '{}')); } catch (e) {}
+  // settings saved before the real deck existed defaulted to neutral slips: move them onto the 120-card deck
+  if (settings.v !== 2 || !['deck', 'neutral'].includes(settings.situationMode)) { settings.situationMode = 'deck'; settings.v = 2; }
   function rulesFromSettings() {
     const s = settings;
     return {
@@ -272,8 +274,8 @@
   function renderStatus() {
     const s = $('#g-status');
     const ph = CC.PHASES.map(p => `<span class="${st.phase === p ? 'on' : ''}">${CC.PHASE_LABEL[p]}</span>`).join('');
-    const sits = st.activeSits.map(a => `${a.card.name} (${a.remaining})`).join(', ');
-    s.innerHTML = `<b>Round ${st.round}</b><span class="phase">${ph}</span><span class="sit">${st.lastSituation ? 'Situation: ' + esc(st.lastSituation.name) : ''}${sits ? ' · active: ' + esc(sits) : ''}</span><span class="meta">Seed ${st.seed} · board generated in ${st.board.attempts} attempt(s)</span>` +
+    const sits = st.activeSits.map(a => `${a.card.title} (${a.remaining} rnd)`).join(', ');
+    s.innerHTML = `<b>Round ${st.round}</b><span class="phase">${ph}</span><span class="sit">${st.lastSituation ? 'Situation: ' + esc((st.lastSituation.n ? '#' + st.lastSituation.n + ' ' : '') + st.lastSituation.title) : ''}${sits ? ' · active: ' + esc(sits) : ''}</span><span class="meta">Seed ${st.seed} · board generated in ${st.board.attempts} attempt(s)</span>` +
       (st.over ? `<span class="winner">${st.winner != null ? '🏆 ' + st.players[st.winner].name + ' wins in round ' + st.round : 'Stopped at the round cap — no winner'}</span>` : '');
   }
   function renderLog() {
@@ -347,6 +349,15 @@
     if (pos.length) out.push(tag('turn order') + 'Win % by position after the First Cestor: ' + pos.map(r => `${r.key} ${f1(r.winPct)}%`).join(' · ') + '.');
     out.push(tag('interaction') + `Per game: ${A.perGame.attacks || 0} attacks, ${A.perGame.deaths || 0} Lord deaths, ${A.perGame.trades || 0} completed trades, ${A.perGame.betrayals || 0} betrayals, ${A.perGame.citadelExchanges || 0} Citadel exchanges, ${A.perGame.bridges || 0} bridges.`);
     if ((A.perGame.attacks || 0) < 5) out.push(tag('low conflict', 'warn') + 'Combat is rare: Lords seldom end adjacent because the board is large relative to a d6 move, and games end quickly. Many combat abilities and Guardians never trigger.');
+    if (A.situations && Object.keys(A.situations).length) {
+      const S = Object.entries(A.situations).map(([n, v]) => Object.assign({ n: +n, card: CC.SITUATION_DECK.find(c => c.n === +n) }, v));
+      const rev = S.reduce((t, x) => t + x.reveals, 0), none = S.reduce((t, x) => t + x.noEligible, 0);
+      out.push(tag('situations') + `${f1(rev / Math.max(1, A.games - A.errors.length))} Situation Cards revealed per game. ${f1(100 * none / Math.max(1, rev))}% of reveals found no eligible Cestor and did nothing. Destruction per game: ${A.perGame.foundationsDestroyed || 0} foundations, ${A.perGame.settlementsRemoved || 0} settlements.`);
+      const dead = S.filter(x => x.reveals >= 3 && x.noEligible / x.reveals >= 0.75).sort((a, b) => b.noEligible / b.reveals - a.noEligible / a.reveals);
+      if (dead.length) out.push(tag('dead cards', 'warn') + `Usually nobody qualifies for: ${dead.slice(0, 8).map(x => `#${x.n} ${esc(x.card.title)} (${Math.round(100 * x.noEligible / x.reveals)}%)`).join(', ')}${dead.length > 8 ? ` and ${dead.length - 8} more` : ''}. Their conditions (a Stamp, an enrolment, a Ghost Village) are rare under this AI.`);
+      const swing = S.filter(x => x.high >= 8).map(x => Object.assign(x, { hw: 100 * x.highWon / x.high })).sort((a, b) => b.hw - a.hw).slice(0, 3);
+      if (swing.length) out.push(tag('swing') + `Highest win rate after being favoured by a card (baseline ${f1(100 / lastPlayers)}%): ${swing.map(x => `#${x.n} ${esc(x.card.title)} ${f1(x.hw)}% of ${x.high}`).join(' · ')}. Small samples: run 200+ games before reading much into it.`);
+    }
     out.push(tag('coverage') + `${A.neverUsed.length} of 82 abilities/Guardians never triggered in this batch (listed below). Use “Random” starting card choice and more games to widen coverage.`);
     return '<ul class="findings">' + out.map(x => `<li>${x}</li>`).join('') + '</ul>';
   }
@@ -362,6 +373,7 @@
     html += `<div class="twocol"><div class="panel"><h3>Ability activations</h3><div class="scroll"><table class="data"><tr><th>Ability</th><th>Uses</th></tr>${A.abilityUse.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${v} <span class="bar" style="width:${60 * v / maxU}px"></span></td></tr>`).join('')}</table></div></div>
       <div class="panel"><h3>Never triggered (${A.neverUsed.length})</h3><div class="scroll"><ul>${A.neverUsed.map(k => `<li>${esc(k)}</li>`).join('')}</ul></div></div></div>`;
     box.innerHTML = html;
+    lastSituations = A.situations; lastPlayers = results[0] ? results[0].players.length : 4; renderSituations();
   }
   function toCSV(R) {
     const head = ['seed', 'rounds', 'capped', 'winner', 'seat', 'position', 'personality', 'startArchetype', 'class', 'startInstitution', 'vp', 'towns', 'firstCharter', 'firstCity', 'produced', 'deaths', 'kills', 'attacks', 'trades', 'citadelExchanges'];
@@ -398,6 +410,43 @@
     $('#a-filter').oninput = e => { const q = e.target.value.toLowerCase(); cards.forEach(c => c.style.display = c.dataset.search.includes(q) ? '' : 'none'); };
   }
 
+  // ============================================================ SITUATIONS TAB
+  let lastSituations = null, lastPlayers = 4;
+  const DUR = ['Immediate', 'One round', 'Two rounds', 'Three rounds'];
+  function initSituations() {
+    const D = CC.SITUATION_DECK || [];
+    const cats = [...new Set(D.map(c => c.category))];
+    const row = c => { const cs = D.filter(x => x.category === c); return { c, n: cs.length, ext: cs.filter(x => x.duration >= 2).length, rnd: cs.filter(x => x.randomized).length, imm: cs.filter(x => x.duration === 0).length, one: cs.filter(x => x.duration === 1).length }; };
+    const rows = cats.map(row);
+    const ok = (v, want) => `<td class="num ${v === want ? 'okc' : 'badc'}">${v}</td>`;
+    const byDur = [0, 1, 2, 3].map(d => D.filter(c => c.duration === d).length);
+    const want = [30, 60, 20, 10];
+    const pass = rows.every(r => r.n === 8 && r.ext === 2 && r.rnd === 4) && byDur.every((v, i) => v === want[i]) && D.length === 120;
+    $('#s-audit').innerHTML = `<h3>Deck audit ${pass ? '<span class="tag ok">passes</span>' : '<span class="tag warn">check</span>'}</h3>
+      <p class="hint">Targets for each category: 8 cards, 2 extended (two or three rounds) and 4 decided by dice. Whole deck: 30 immediate, 60 one-round, 20 two-round and 10 three-round cards. Counted from the card text as transcribed.</p>
+      <div class="twocol"><div class="scroll"><table class="data"><tr><th>Category</th><th>Cards</th><th>Extended</th><th>Dice</th><th>Immediate</th><th>One round</th></tr>
+      ${rows.map(r => `<tr><td>${esc(r.c)}</td>${ok(r.n, 8)}${ok(r.ext, 2)}${ok(r.rnd, 4)}<td class="num">${r.imm}</td><td class="num">${r.one}</td></tr>`).join('')}</table></div>
+      <div><table class="data"><tr><th>Duration</th><th>Cards</th><th>Target</th></tr>${byDur.map((v, i) => `<tr><td>${DUR[i]}</td>${ok(v, want[i])}<td class="num">${want[i]}</td></tr>`).join('')}<tr><td><b>Total</b></td>${ok(D.length, 120)}<td class="num">120</td></tr></table>
+      <p class="hint">Each card's text is applied through engine hooks (production, movement, education, combat, the Citadel, construction). The simulator notes beside a card mark interpretations and the cards that depend on systems the Playtest Edition does not include.</p></div></div>`;
+    const sel = $('#s-cat'); sel.innerHTML = '<option value="">All categories</option>' + cats.map(c => `<option>${esc(c)}</option>`).join('');
+    sel.onchange = renderSituations; $('#s-filter').oninput = renderSituations;
+    renderSituations();
+  }
+  function renderSituations() {
+    const D = CC.SITUATION_DECK || []; const q = ($('#s-filter').value || '').toLowerCase(), cat = $('#s-cat').value;
+    const S = lastSituations || {};
+    const games = Object.values(S).reduce((t, v) => t + v.reveals, 0);
+    $('#s-note').textContent = lastSituations ? `Statistics from the last batch (${games} reveals). Favoured or penalised win % compares with a baseline of ${f1(100 / lastPlayers)}%.` : 'Run a batch in the Batch lab to add how often each card fired, how often nobody was eligible, and how often its favoured or penalised Cestor won.';
+    $('#s-cards').innerHTML = D.filter(c => (!cat || c.category === cat) && (!q || (c.n + ' ' + c.title + ' ' + c.rules.join(' ') + ' ' + c.narrative).toLowerCase().includes(q))).map(c => {
+      const s = S[c.n]; const fx = c.fx || {};
+      const stats = s ? `<div class="sstats">Revealed ${s.reveals}×${fx.roll ? ` · nobody eligible ${s.reveals ? Math.round(100 * s.noEligible / s.reveals) : 0}%` : ''}${s.high ? ` · favoured Cestor won ${Math.round(100 * s.highWon / s.high)}% of ${s.high}` : ''}${s.low ? ` · penalised Cestor won ${Math.round(100 * s.lowWon / s.low)}% of ${s.low}` : ''}</div>` : '';
+      return `<div class="scard d${c.duration}"><header><span class="num">#${String(c.n).padStart(3, '0')}</span><h4>${esc(c.title)}</h4></header>
+        <div class="meta">${esc(c.category)} · ${esc(c.durationText)}${c.randomized ? ' · 🎲 dice' : ''}</div>
+        <p class="narr">${esc(c.narrative)}</p><ul>${c.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
+        ${fx.note ? `<div class="snote">Simulator: ${esc(fx.note)}</div>` : ''}${stats}</div>`;
+    }).join('') || '<p class="hint">No card matches.</p>';
+  }
+
   // ============================================================ RULES TAB
   function initRules() {
     const form = $('#rules-form'); form.innerHTML = '';
@@ -406,7 +455,7 @@
       lab.querySelector('input').onchange = e => { settings[k] = +e.target.value; saveSettings(); };
       form.appendChild(lab);
     }
-    const sit = el('label', {}, `<span>Situation deck<small>The genuine 120-card deck is not available</small></span><select><option value="neutral">Neutral test slips only</option><option value="stress">TEST stress cards (not canon)</option></select>`);
+    const sit = el('label', {}, `<span>Situation deck<small>Version Three, Master Reference Edition</small></span><select><option value="deck">All 120 Situation Cards</option><option value="neutral">None (neutral slips, for a baseline)</option></select>`);
     sit.querySelector('select').value = settings.situationMode; sit.querySelector('select').onchange = e => { settings.situationMode = e.target.value; saveSettings(); };
     form.appendChild(sit);
     const cit = el('label', {}, `<span>Allow attacks at the Citadel<small>Rulebook is silent; Citadel is “neutral”</small></span><input type="checkbox" ${settings.allowCitadelCombat ? 'checked' : ''}>`);
@@ -430,10 +479,19 @@
       <li>A Lord that declared Trade answers any incoming Attack with Diplomacy even if its trade partner did not commit.</li>
       <li>Abilities apply automatically when their condition is met, once per Lord per round. Abilities with a cost (Potential + Essence, Materials) are spent by the AI when it judges them worthwhile.</li>
       <li>Combat at the Citadel is allowed unless you switch it off above. The Axisseer is unavailable, as the rulebook directs.</li>
-      <li>The TEST stress deck (fog, weariness, mire, drought, broken distribution, Citadel closure, Gnome audit, truce, flood, levy, windfall) exists only to exercise abilities that react to Situations. It is <b>not</b> part of the 120-card deck and invents no canon.</li></ul>
+</ul>
+      <h3>Situation Cards</h3><ul>
+      <li>The deck is the 120-card Version Three. One card is revealed each Circumstance phase; when the draw pile runs out, the discards are reshuffled and cards still in effect stay out. Extended cards last until the end of the round in which their duration runs out. Where two active cards conflict, the newer one wins.</li>
+      <li>Dice: every eligible Cestor rolls a d6 and ties re-roll. The highest and lowest are different Cestors. If only one Cestor is eligible, it receives the favourable result alone; on a penalty-only card it is the lowest by default. If none is eligible, the card does nothing.</li>
+      <li>“Ordinarily producing” means producing that resource this round before any Situation is applied. Additions are applied first, then doublings, then bans.</li>
+      <li>Double educational progress (cards 009, 026, 042, 051) adds one extra step of progress, and a Lord still completes only one level per Development.</li>
+      <li>Card 021 grants two Culture foundations. The second is always a duplicate that permanently fills one of the eight cells a City needs, so the AI declines it.</li>
+      <li>Cards that name the Axisseer, Mist Vision, metropolitan shared foundations or construction waiting periods have no effect, or only partial effect, because those systems are not in the Playtest Edition (cards 074, 079, 092, 096, 104, 105, 106). On 078, every Lord on Solu counts as lacking Mist Vision.</li>
+      <li>Fires and floods leave a Town its charter and a City its rank and Victory Point. When a card destroys foundations, the AI gives up duplicates first. Card 072 turns the removed Ghost Village's footprint into permanent Gnome territory, which nobody may enter, claim or develop.</li>
+      <li>The Situations tab lists every card, how the simulator applies it, and, after a batch, how often each card fired and how often its favoured or penalised Cestor went on to win.</li></ul>
       <h3>The AI Cestors</h3><ul>${Object.entries(CC.AI.PERSONALITIES).map(([k, v]) => `<li><b>${k}</b>: ${v.desc}</li>`).join('')}</ul>`;
   }
 
   // ------------------------------------------------------------ boot
-  initRules(); initArch(); initBatch(); initPlay();
+  initRules(); initArch(); initSituations(); initBatch(); initPlay();
 })();

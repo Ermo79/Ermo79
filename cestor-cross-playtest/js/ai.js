@@ -42,7 +42,8 @@
   // ------------------------------------------------------------- economy model
   function ownSettlements(st, p) { return st.settlements.filter(s => s.owner === p.idx && s.kind !== 'ghost'); }
   function missing(s) { const t = CC.settlementTypes(s); return CC.RES.filter(r => !t.has(r)); }
-  function ringRoom(st, s) { return CC.ringCells(s.x, s.y).filter(([x, y]) => CC.foundationCellOk(st, s.L, x, y, s)).length; }
+  const ringRoom = (st, s) => CC.ringRoom(st, s);
+  const SPELL = { Potential: 1, Essence: 1 };
 
   // How many tokens of each resource the Cestor intends to install soon.
   function wants(st, p) {
@@ -68,7 +69,7 @@
   function purchasable(st, p) {
     const w = wants(st, p), sur = surplus(st, p, w);
     const unmet = CC.RES.reduce((t, r) => t + Math.max(0, w[r] - p.treasury[r]), 0);
-    const buys = CC.RES.reduce((t, r) => t + Math.max(0, Math.floor(sur[r] / st.rules.citadelRate)), 0);
+    const buys = CC.RES.reduce((t, r) => t + Math.max(0, Math.floor(sur[r] / CC.citadelRate(st, p))), 0);
     return { buys: Math.min(buys, unmet), unmet };
   }
   AI.cheapestResource = function (st, p) {
@@ -118,7 +119,7 @@
         if (done) CC.markUse(st, l, 'Weavery', `${done} tokens → Materials`);
       }
       // Else Made Form: spend 1 Potential + 1 Essence -> v Essence
-      if (CC.canUse(l, 4, 'Observatory') && t.Potential >= 1 && t.Essence >= 1 && sur().Potential >= 1) { t.Potential--; t.Essence--; const v = CC.abilityVal(l, 'Observatory'); t.Essence += v; CC.markUse(st, l, 'Observatory', `→ ${v} Essence`); }
+      if (CC.canUse(l, 4, 'Observatory') && CC.canPayAbility(st, p, l, 'Observatory', SPELL) && sur().Potential >= 1) { CC.payAbility(st, p, l, 'Observatory', SPELL); const v = CC.abilityVal(l, 'Observatory'); t.Essence += v; CC.markUse(st, l, 'Observatory', `→ ${v} Essence`); }
       // Manifestation of the Unmade: free Materials foundation where present
       if (CC.canUse(l, 14, 'Weavery')) {
         const s = ownSettlements(st, p).find(s => s.L === l.L && CC.overlaps(s.x, s.y, l.x, l.y) && !CC.settlementTypes(s).has('Materials') && CC.canInstall(st, p, s));
@@ -135,10 +136,10 @@
         if (done) CC.markUse(st, l, 'Weavery', `${done} Materials → other tokens`);
       }
       // Restoration of the Possible: heal self or adjacent friendly
-      if (CC.canUse(l, 18, 'Observatory') && t.Potential >= 1 && t.Essence >= 1 && sur().Potential >= 0 && sur().Essence >= 0) {
+      if (CC.canUse(l, 18, 'Observatory') && CC.canPayAbility(st, p, l, 'Observatory', SPELL) && sur().Potential >= 0 && sur().Essence >= 0) {
         const v = CC.abilityVal(l, 'Observatory');
         const tgt = [l, ...CC.friendsAdjacent(st, l)].filter(x => x.life <= 10 - Math.ceil(v / 2)).sort((a, b) => a.life - b.life)[0];
-        if (tgt) { t.Potential--; t.Essence--; const h = Math.min(v, 10 - tgt.life); tgt.life += h; CC.markUse(st, l, 'Observatory', `heals ${CC.lordName(st, tgt)} +${h}`); CC.pstat(p, 'healed', h); }
+        if (tgt) { CC.payAbility(st, p, l, 'Observatory', SPELL); const h = Math.min(v, 10 - tgt.life); tgt.life += h; CC.markUse(st, l, 'Observatory', `heals ${CC.lordName(st, tgt)} +${h}`); CC.pstat(p, 'healed', h); }
       }
     }
   };
@@ -150,9 +151,10 @@
       while (guard++ < 30) {
         const w = wants(st, p), sur = surplus(st, p, w);
         const need = CC.RES.filter(r => w[r] > p.treasury[r]).sort((a, b) => (w[b] - p.treasury[b]) - (w[a] - p.treasury[a]))[0];
-        const from = CC.RES.filter(r => sur[r] >= st.rules.citadelRate).sort((a, b) => sur[b] - sur[a])[0];
+        const rate = CC.citadelRate(st, p);
+        const from = need && CC.RES.filter(r => r !== need && sur[r] >= rate && CC.marketAllowed(st, p, r, need)).sort((a, b) => sur[b] - sur[a])[0];
         if (!need || !from) break;
-        CC.citadelExchange(st, l, from, need);
+        if (!CC.citadelExchange(st, l, from, need)) break;
       }
     }
   };
@@ -320,7 +322,10 @@
       const here = CC.nodeId(l.L, l.x, l.y);
       if (targets.includes(here) || task.stay) {
         // Empty Vessel: forgo movement for Potential when staying put
-        if (CC.canUse(l, 6, 'Monastery')) { const v = CC.abilityVal(l, 'Monastery'); p.treasury.Potential += v; CC.markUse(st, l, 'Monastery', `forgoes movement for ${v} Potential`); }
+        const vessel = CC.canUse(l, 6, 'Monastery') ? CC.abilityVal(l, 'Monastery') : 0;
+        const vow = base > 0 ? CC.sitHooks(st, 'forfeit').map(s => [s, s.card.fx.forfeit]).find(([, f]) => (l.stamps[f.inst] || 0) > 0) : null;
+        if (vow && vow[1].n >= vessel) { p.treasury[vow[1].res] += vow[1].n; CC.pstat(p, 'situationForfeits'); CC.log(st, `${CC.lordName(st, l)} forfeits its movement for ${vow[1].n} ${vow[1].res} (${CC.sitName(vow[0])}).`, 'situation', p.idx); }
+        else if (vessel) { p.treasury.Potential += vessel; CC.markUse(st, l, 'Monastery', `forgoes movement for ${vessel} Potential`); }
         continue;
       }
       let goal = nearest(pr, targets), usePr = pr;
@@ -335,12 +340,12 @@
       }
       let mp = base;
       const sur = surplus(st, p);
-      if (goal.d > mp && CC.canUse(l, 12, 'Observatory') && p.treasury.Potential >= 1 && p.treasury.Essence >= 1 && sur.Potential >= 0 && sur.Essence >= 0) {
-        p.treasury.Potential--; p.treasury.Essence--; const v = CC.abilityVal(l, 'Observatory'); mp += v; CC.markUse(st, l, 'Observatory', `+${v} movement (paid 1 Potential + 1 Essence)`);
+      if (goal.d > mp && CC.canUse(l, 12, 'Observatory') && CC.canPayAbility(st, p, l, 'Observatory', SPELL) && sur.Potential >= 0 && sur.Essence >= 0) {
+        CC.payAbility(st, p, l, 'Observatory', SPELL); const v = CC.abilityVal(l, 'Observatory'); mp += v; CC.markUse(st, l, 'Observatory', `+${v} movement (paid 1 Potential + 1 Essence)`);
       }
       if (goal.d > mp) {
         const h = CC.friendsAdjacent(st, l).find(f => CC.canUse(f, 20, 'Observatory'));
-        if (h && p.treasury.Potential >= 1 && p.treasury.Essence >= 1 && sur.Potential >= 1) { p.treasury.Potential--; p.treasury.Essence--; const v = CC.abilityVal(h, 'Observatory'); mp += v; CC.markUse(st, h, 'Observatory', `gives ${CC.lordName(st, l)} +${v} movement`); }
+        if (h && CC.canPayAbility(st, p, h, 'Observatory', SPELL) && sur.Potential >= 1) { CC.payAbility(st, p, h, 'Observatory', SPELL); const v = CC.abilityVal(h, 'Observatory'); mp += v; CC.markUse(st, h, 'Observatory', `gives ${CC.lordName(st, l)} +${v} movement`); }
       }
       const path = CC.pathTo(usePr, goal.id);
       const res = CC.moveAlong(st, l, path, mp);
@@ -351,6 +356,101 @@
         if (idx > 0) l.bridgePlan = { L: CC.nodeL(path[idx]), x: CC.nodeX(path[idx]), y: CC.nodeY(path[idx]) };
       }
       if (res.moved) CC.log(st, `${CC.lordName(st, l)} moves ${res.spent}/${mp} → ${CC.coordCode(CC.lordMacro(l))}${notes.length ? ' (' + notes.join(', ') + ')' : ''}. Task: ${task.label}.`, 'move', p.idx);
+    }
+  };
+
+
+  // ------------------------------------------------------------- Situation card decisions
+  const lordValue = l => Object.values(l.stamps).reduce((t, v) => t + v, 0) * 2 + l.life / 5 + (l.task && l.task.type === 'hunt' ? 3 : 0);
+  AI.pickLordForSituation = function (st, p, cands, good) {
+    if (!cands.length) return null;
+    const sorted = cands.slice().sort((a, b) => lordValue(b) - lordValue(a));
+    return (good ? sorted[0] : sorted[sorted.length - 1]).id;
+  };
+  // n resources the Cestor most wants (optionally limited to `types`)
+  AI.chooseGains = function (st, p, n, types) {
+    const w = wants(st, p), have = Object.assign({}, p.treasury), out = [];
+    const pool = (types && types.length ? types : CC.RES).slice();
+    if (!pool.length) return out;
+    for (let k = 0; k < n; k++) {
+      const r = pool.slice().sort((a, b) => (w[b] - have[b]) - (w[a] - have[a]) || have[a] - have[b])[0];
+      out.push(r); have[r]++;
+    }
+    return out;
+  };
+  // up to n tokens the Cestor minds losing least, drawn from `amt` (defaults to the treasury)
+  AI.chooseLosses = function (st, p, n, amt) {
+    const src = Object.assign({}, amt || p.treasury), w = wants(st, p), out = [];
+    for (let k = 0; k < n; k++) {
+      const opts = CC.RES.filter(r => src[r] > 0);
+      if (!opts.length) break;
+      const r = opts.sort((a, b) => ((src[b] + (amt ? p.treasury[b] : 0)) - w[b]) - ((src[a] + (amt ? p.treasury[a] : 0)) - w[a]))[0];
+      out.push(r); src[r]--;
+    }
+    return out;
+  };
+  AI.chooseSacrifice = function (st, list) {
+    return list.slice().sort((a, b) => (a.chartered - b.chartered) || (a.foundations.length - b.foundations.length))[0];
+  };
+  AI.chooseSpecialization = function (st, p) {
+    let best = null;
+    const w = wants(st, p);
+    for (const c of CC.rawProduction(st, p)) {
+      if (!c.chartered) continue;
+      for (const r of CC.RES) if (c.amt[r] > 0) {
+        const v = c.amt[r] * 10 + (w[r] - p.treasury[r]);
+        if (!best || v > best.v) best = { id: c.s.id, name: c.s.name, res: r, v };
+      }
+    }
+    return best;
+  };
+  // free foundations granted by a card (21, 37, 65, 67, 107). types: fixed list, or null = Cestor's choice
+  AI.situationFoundations = function (st, p, cardN, types, count, distinct) {
+    if (!p) return;
+    const sets = ownSettlements(st, p).filter(s => s.kind !== 'city');
+    const want = types ? types.length : count;
+    if (types && types.length > 1 && types.every(r => r === types[0])) {
+      // e.g. two Culture foundations: the second is always a duplicate that fills one of the eight ring cells a City needs
+      CC.log(st, `  ${p.name} declines: duplicate ${types[0]} foundations would block a future City.`, 'situation', p.idx);
+      CC.pstat(p, 'situationDeclined'); return;
+    }
+    let best = null;
+    for (const s of sets) {
+      const miss = missing(s), room = ringRoom(st, s);
+      if (room < want) continue;
+      if (cardN === 67 && (s.kind !== 'village' || CC.settlementTypes(s).has('Governance'))) continue;
+      if (cardN === 37 && s.kind !== 'village') continue;
+      const pickList = types ? types.filter(r => miss.includes(r)) : miss.sort((a, b) => (b === 'Governance') - (a === 'Governance') || p.treasury[a] - p.treasury[b]).slice(0, want);
+      if (pickList.length < want) continue;
+      const score = CC.settlementTypes(s).size + (s.chartered ? 3 : 0) + (miss.includes('Governance') ? 2 : 0);
+      if (!best || score > best.score) best = { s, pickList, score };
+    }
+    if (!best) { CC.log(st, `  ${p.name} has no settlement where the free foundations would help, and declines.`, 'situation', p.idx); CC.pstat(p, 'situationDeclined'); return; }
+    for (const r of best.pickList) CC.installFoundation(st, p, best.s, r, 'situation');
+    CC.pstat(p, 'situationFoundations', best.pickList.length);
+    if (CC.charterEligible(st, best.s)) CC.petitionCharter(st, p, best.s, townName(st));
+  };
+  // once-per-Cestor exchanges an active card offers (020, 062) and the Gnomes' offering (068)
+  AI.devSituations = function (st, p) {
+    for (const s of CC.sitHooks(st, 'offer')) {
+      const o = s.card.fx.offer; s.data.used = s.data.used || {};
+      if (s.data.used[p.idx]) continue;
+      const w = wants(st, p), sur = surplus(st, p, w);
+      const need = CC.RES.filter(r => r !== o.from && w[r] > p.treasury[r]).sort((a, b) => (w[b] - p.treasury[b]) - (w[a] - p.treasury[a]))[0];
+      if (need && sur[o.from] >= o.n && CC.situationOffer(st, p, o.from, o.n, need, CC.sitName(s))) s.data.used[p.idx] = 1;
+    }
+    for (const s of CC.sitHooks(st, 'gnomeOffering')) {
+      if (!st.settlements.some(x => x.owner === p.idx && x.chartered)) continue;
+      s.data.used = s.data.used || {}; const key = st.round + ':' + p.idx;
+      if (s.data.used[key]) continue;
+      const w = wants(st, p), sur = surplus(st, p, w);
+      const gain = (w.Governance > p.treasury.Governance ? 1 : 0) + (w.Knowledge > p.treasury.Knowledge ? 1 : 0);
+      const give = CC.RES.filter(r => r !== 'Governance' && r !== 'Knowledge' && sur[r] >= 1).sort((a, b) => sur[b] - sur[a]);
+      const list = give[0] && sur[give[0]] >= 2 ? [give[0], give[0]] : give.slice(0, 2);
+      if (gain < 1 || list.length < 2) continue;
+      list.forEach(r => p.treasury[r]--); p.treasury.Governance++; p.treasury.Knowledge++; s.data.used[key] = 1;
+      CC.pstat(p, 'situationOffers');
+      CC.log(st, `${p.name} offers the Gnomes ${CC.fmtList(list)} for 1 Governance and 1 Knowledge (${CC.sitName(s)}).`, 'situation', p.idx);
     }
   };
 
@@ -404,7 +504,7 @@
       const foes = st.lords.filter(o => o.alive && o.owner !== p.idx && CC.adjacentFp(o, l));
       const atCitadel = l.L === 1 && Math.abs(l.x - 12) <= 3 && Math.abs(l.y - 12) <= 3;
       let attack = null;
-      if (foes.length && !CC.sitFlag(st, 'noAttack') && (st.rules.allowCitadelCombat || !atCitadel)) {
+      if (foes.length && !CC.sitAny(st, 'noAttack') && (st.rules.allowCitadelCombat || !atCitadel)) {
         const prey = l.task && l.task.type === 'hunt' ? foes.find(f => f.id === l.task.prey) : null;
         const ranked = foes.map(f => ({ f, e: attackEstimate(st, l, f) + (f.sponsorOf != null ? 1 : 0) + (f.life <= 3 ? 2 : 0) })).sort((a, b) => b.e - a.e);
         const best = prey ? { f: prey, e: attackEstimate(st, l, prey) } : ranked[0];
