@@ -1,0 +1,43 @@
+edushift 2 {"occChecks":67100,"enrollments_Practitioner":1006,"span_Practitioner_3":974,"completedLate_Practitioner":983,"enrollments_Exemplar":365,"span_Exemplar_4":335,"completedLate_Exemplar":340,"gapToNextLevel_6":18,"blockedDevelopments":16,"span_Practitioner_4":5,"gapToNextLevel_3":40,"gapToNextLevel_2":50,"span_Practitioner_2":11,"completedOnSchedule_Practitioner":11,"gapToNextLevel_5":24,"span_Practitioner_5":4,"gapToNextLevel_9":41,"gapToNextLevel_1":130,"enrollments_Initiate":51,"span_Initiate_2":43,"completedLate_Initiate":43,"declWhileEnrolled_attack":11,"gapToNextLevel_4":30,"gapToNextLevel_7":10,"abilityUsedWhileEnrolled_movement":52,"gapToNextLevel_8":6,"span_Exemplar_6":3,"abilityUsedInCompletionDevelopment_Practitioner":2,"span_Initiate_1":1,"completedOnSchedule_Initiate":1,"completedInEnrollmentDevelopment_Initiate":1,"span_Exemplar_5":2,"bonusDevelopments":2,"span_Exemplar_3":5,"span_Exemplar_2":2,"completedEarly_Exemplar":2,"completedOnSchedule_Exemplar":3,"abilityUsedInCompletionDevelopment_Initiate":1}
+{
+ "Practitioner": {
+  "seed": 5000,
+  "lord": "Red's Clean Slate#3",
+  "inst": "Library",
+  "enrolled": 8,
+  "completed": 10,
+  "need": 2,
+  "bonus": 0,
+  "blocked": 0
+ },
+ "Exemplar": {
+  "seed": 5000,
+  "lord": "Red's Clean Slate#3",
+  "inst": "Library",
+  "enrolled": 16,
+  "completed": 19,
+  "need": 3,
+  "bonus": 0,
+  "blocked": 0
+ },
+ "Initiate": {
+  "seed": 5019,
+  "lord": "Red's Dreaming Zealot#9",
+  "inst": "Observatory",
+  "enrolled": 7,
+  "completed": 8,
+  "need": 1,
+  "bonus": 0,
+  "blocked": 0
+ },
+ "Exemplar_early": {
+  "seed": 5187,
+  "lord": "Green's Dreaming Zealot#5",
+  "inst": "Observatory",
+  "enrolled": 9,
+  "completed": 10,
+  "need": 3,
+  "bonus": 0,
+  "blocked": 0
+ }
+}

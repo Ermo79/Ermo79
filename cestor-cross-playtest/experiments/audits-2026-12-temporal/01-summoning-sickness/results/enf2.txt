@@ -1,0 +1,5 @@
+enforce 2 {"prodChecks":45604,"devFoundationsBuilt":45981,"devCharters":6291,"devCities":4693,"nb_lords":5372,"nb_spawn_onTownOrCity":3146,"enf_moveBlocked":5372,"nb_lordsAtDeclaration":5372,"freeFoundSit_in_circumstance":613,"nb_spawn_open":2219,"trackedVillages":0,"trackedCities":0,"trackedWinnerCities":0,"nb_decl_claim":62,"enf_declReset":82,"nb_claimFailed":62,"nb_spawn_onVillage":7,"nb_decl_attack":20,"nb_attackResolved":20,"passive_newbornTargeted":22}
+  seed 5006: round 21: newly conjured Yellow's Harbinger of Unfolding#13 submits a claim declaration in Declaration of its first round (resolved round 22)
+  seed 5015: round 19: newly conjured Red's Dreaming Zealot#26 submits a attack declaration in Declaration of its first round (resolved round 20)
+  seed 5018: round 24: newly conjured Red's Living Anchor of the Present#23 submits a claim declaration in Declaration of its first round (resolved round 25)
+  seed 5084: round 31: newly conjured Green's Chronicler of Dreams#34 submits a attack declaration in Declaration of its first round (resolved round 32)

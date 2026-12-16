@@ -1,0 +1,185 @@
+CESTOR CROSS — TEMPORAL MECHANICS AUDIT (remaining mechanics)
+Principal Investigator: Jeremy M. Smith
+Authorized by the PI's Formal Rulings and Audit Authorization (December 15, 2026), section 4.
+Status: findings for PI review. No simulator or design file was modified.
+
+Method
+- Code read against the Rulebook (Playtest Edition 0.1) and the approved rulings.
+- Runtime invariant checks with temporal-audit.js, read-only wrappers on the unmodified
+  engine. The checks ran after every phase of 800 games: 400 at the PT007 A1 configuration
+  (cost 1) and 400 at B1 (cost 2), seeds 5000–5399, giving 46,886 + 66,722 phase checks.
+- Results are in results/temp-1.txt and results/temp-2.txt.
+
+======================================================================
+SUMMARY
+======================================================================
+None of the mechanics listed in section 4 of the authorization shows a counting or
+expiry error. Every invariant held in all 800 games (0 violations).
+
+Errors to correct in Generation II:
+  E1  Conjuration credits the round it starts in. Corrected by Ruling R1.
+  E2  Summoning sickness is absent. Corrected by Ruling 2.
+  E3  Latent study-abandonment gap. Never triggered, but contrary to the Rulebook.
+E1 and E2 match Rulebook 0.1 as written. They count as errors only against the approved
+rulings (see the education audit, §0).
+
+Open design questions: Q1–Q4 (education), Q5 (when a new Lord is placed within
+Development), and T1 (Conservatory Defense grant within Resolution).
+
+======================================================================
+MECHANIC-BY-MECHANIC FINDINGS
+======================================================================
+1. Institutional enrollment and educational advancement
+   See 03-education/REPORT.txt.
+   - No counting error relative to the Rulebook. The Rulebook says the enrollment
+     Development counts.
+   - Whether Ruling R1's principle applies to education is open question Q1.
+   - Latent gap E3: advanceEducation (engine.js:1098) checks that a student is on its slot
+     only at the next Development. A Lord that left its slot and came back before then
+     would keep its progress. The Rulebook says "A studying Lord that moves away abandons
+     its unfinished study." Observed 0 times; the AI never moves students.
+
+2. Situation card durations
+   Rulebook: a 1-round card is active in its draw round; a 2-round card in the draw round
+   and the next; a 3-round card for three rounds including the draw round. Remaining
+   duration is decreased after Declaration.
+   Code:
+     - circumstance(), engine.js:774/800: the card is activated in Circumstance with
+       remaining = duration. A duration-0 card resolves immediately and goes to the discard.
+     - afterDeclaration(), engine.js:1411–1415: remaining is decreased and expired cards
+       are moved to the discard.
+   Measured:
+     - Every expired card was active for exactly its duration: 4,545 cards (cost 1) and
+       6,514 (cost 2).
+     - No card was active past its window: 0 of 37,247 and 52,506 checks.
+   COMPLIANT.
+
+3. Extended Circumstance expiration
+   - An expired card is removed before the next Circumstance (after Declaration). ✓
+   - When the deck reshuffles, cards still in effect stay out (engine.js:767–770); the
+     Rulebook says "keep active cards separate". ✓
+   - Card hooks are read only from activeSits, so an expired card has no further effect.
+   - Under the Rulebook, a card drawn in Circumstance R governs Resolution R, which resolves
+     declarations made in R−1. ("Read the new card before resolving declarations from the
+     previous round.") ✓
+   COMPLIANT.
+
+4. Marketplace arrival and exchange eligibility
+   Rulebook: a Lord may exchange only if it "occupied a marketplace slot before the current
+   round began and remains there."
+   Code:
+     - moveAlong sets marketSince to the current round when a Lord arrives at a slot, and
+       clears it when the Lord leaves (engine.js:1394).
+     - citadelEligible requires marketSince < round (engine.js:1154–1156).
+     - Lords change position only through moveAlong (engine.js:1393).
+   Measured: 8,375 and 15,584 exchange calls, with 0 made before the waiting round and 0
+   made while ineligible. A Lord arriving in Movement R first trades in Development R+1.
+   COMPLIANT.
+
+5. Declaration and Resolution timing
+   Code:
+     - Declarations are made in Declaration R (engine.js:1405) and resolved in Resolution R+1,
+       after the new Situation is revealed. All are cleared at the end of Resolution
+       (engine.js:901).
+     - A Lord that dies has its declaration cancelled (killLord, engine.js:639).
+     - Round 1 has no preceding declarations.
+   Measured: 8,081 and 11,387 Resolution batches. 0 declarations survived Resolution, and
+   0 were present during Movement or Negotiation.
+   COMPLIANT.
+   Note for Generation II: Ruling 2 requires a resting Lord to be recorded as Pass in
+   Declaration.
+
+6. Institutional and Guardian ability frequency
+   Rulebook: one activation per eligible ability per Lord per round, and one Guardian
+   activation per Cestor per round.
+   Code:
+     - l.used is cleared when a new round begins (stepPhase, engine.js:744) and checked by
+       canUse (engine.js:468).
+     - Guardian uses are tracked per round, with any Situation-raised limit
+       (guardianReady/useGuardian, engine.js:496–507).
+   Measured: 1,476 and 1,493 ability activations with 0 repeats within a round, and 0
+   Guardian uses over the limit.
+   COMPLIANT.
+   A "round" begins at Circumstance. An ability used in Declaration R and again in
+   Resolution R+1 falls in two different rounds. This follows the Rulebook's definition of
+   the round.
+
+7. Temporary movement and production modifiers
+     moveDebuff  Bound to the Moment, applied in Resolution, "upcoming movement".
+                 Used by that round's Movement, then cleared (engine.js:1311).
+     extraMove   Diplomacy response with Emptiness, applied in Resolution. Same window.
+     tempDefense Conservatory grant in Resolution. Used in the next combat, then cleared at
+                 the end of Resolution (engine.js:574, 901).
+     Situation movement and production modifiers apply only while the card is active (§2).
+   Measured: 0 cases of moveDebuff or extraMove surviving Movement, and 0 of tempDefense
+   surviving Resolution.
+   COMPLIANT.
+   T1 (design interpretation): the Conservatory Defense grant, made during Resolution, helps
+   only combats resolved later in the same Resolution, so the result depends on resolution
+   order. The Rulebook does not say which combats it should cover.
+
+8. Production and victory timing (Ruling 3)
+     Circumstance foundations produce in that round's Development — yes: produce() reads the
+       board at 3a. Situation foundations: 294 / 601 cases.
+     Villages founded in Resolution produce that round if otherwise eligible — yes
+       (rawProduction, engine.js:998).
+     Foundations installed in Development produce next round — yes: 3e follows 3a, with
+       0 mismatches in 74,672 checks (01 audit).
+     Charters and Cities produce no additional municipal output until next round — yes.
+     City VP is immediate — yes (checkCity, engine.js:1257).
+     Ten VP ends the game immediately — yes: st.over is set at once and development()
+       returns (engine.js:948).
+   COMPLIANT with Ruling 3. No change needed.
+
+9. Other mechanics governed by elapsed rounds or phase transitions
+     Conjuration counter          E1 (Ruling R1)
+     Summoning sickness           E2 (Ruling 2). Starting Lords are created with born = 0
+                                  in all 3,200 observed, so the predicate born < round
+                                  exempts them automatically, as Ruling 2 requires.
+     Waiting manifestations       Retried at every Development and keep their capacity slot.  ✓
+     Charter capacity             Rulings R2 and R3 match the current code.  ✓
+     Template reuse               Ruling R4 matches the current code.  ✓
+     Circumstance Stone           Passes after Declaration (Rulebook "advance … and pass the
+                                  Circumstance Stone").  ✓
+     Round cap                    Analysis cap only (maxRounds 400; no PT007 game reached it).
+     Conjured-Lord placement      Q5, below.
+
+======================================================================
+CONSOLIDATED CORRECTION LIST FOR GENERATION II (awaiting final go-ahead)
+======================================================================
+E1  Conjuration: no progress in the Development in which conjuration starts. A Lord started
+    in Development R materializes in Development R+d (Corner 1, Edge 2, Face 3).
+E2  Summoning sickness, enforced in the engine for every Cestor:
+    - add the predicate active(l) = l.born < st.round;
+    - a resting Lord gets 0 MP, is not evaluated for Guardian bonuses, is excluded from
+      Negotiation, has its declaration forced to Pass, and cannot enroll, exchange, use
+      abilities, sponsor or claim;
+    - add defensive guards in each engine entry point;
+    - passive presence (occupancy, capacity, targeting, Situation effects) is unchanged.
+E3  Study abandonment: when a student leaves its slot in Movement, abandon the study at once.
+Plus: bump simVersion to Generation II, verify the behaviour independently, establish a new
+control baseline, and revalidate PT007 candidates 1·8, 1·10 and 2·6 (Section 7 of the
+authorization).
+
+DESIGN QUESTIONS STILL OPEN
+Q1  Does R1's principle (the starting round does not count) also apply to education?
+    The Rulebook currently says the enrollment Development counts.
+Q2  The Rulebook says Chapter 8 counts the enrollment Development, but the Quick Reference
+    says "1/2/3 additional Development intervals". Which governs?
+Q3  May an enrolled student declare, negotiate, or use abilities that need no movement?
+Q4  How should Situation education cards work?
+    - Is "double" progress equal to +1?
+    - Do bonuses apply in the enrollment Development?
+    - Is surplus progress lost?
+    - Does a block override a bonus?
+    - Do #30 and #54 pick only Lords already enrolled when the card is revealed?
+    The simulator currently does all of the above.
+Q5  When in Development does a new Lord appear: step 2 (now: after production and
+    education, before abilities, the Citadel and construction) or the end of Development?
+    Under Ruling 2 the difference matters only for occupancy during construction.
+T1  Which combats does the Conservatory Defense grant cover during Resolution?
+
+Recommendation: implement E1–E3 as soon as authorized; they do not depend on Q1–Q5 or T1.
+If Q1 is answered before implementation, apply education timing in the same version.
+Otherwise keep the current education timing, which follows the Rulebook, and record it as
+a Generation II convention.

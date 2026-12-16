@@ -1,0 +1,33 @@
+edushift,fulldur,sick 1 {"occChecks":52490,"enrollments_Practitioner":634,"span_Practitioner_3":619,"completedLate_Practitioner":626,"enrollments_Exemplar":175,"span_Exemplar_4":166,"completedLate_Exemplar":166,"gapToNextLevel_1":66,"blockedDevelopments":8,"span_Practitioner_5":4,"gapToNextLevel_4":17,"gapToNextLevel_2":25,"gapToNextLevel_3":31,"declWhileEnrolled_attack":5,"gapToNextLevel_6":12,"enrollments_Initiate":3,"span_Initiate_2":2,"completedLate_Initiate":2,"span_Practitioner_2":3,"completedOnSchedule_Practitioner":3,"gapToNextLevel_5":12,"abilityUsedWhileEnrolled_movement":4,"span_Exemplar_3":1,"completedOnSchedule_Exemplar":1,"span_Practitioner_4":3,"gapToNextLevel_7":2,"gapToNextLevel_8":2}
+{
+ "Practitioner": {
+  "seed": 5000,
+  "lord": "Red's Clean Slate#3",
+  "inst": "Library",
+  "enrolled": 5,
+  "completed": 7,
+  "need": 2,
+  "bonus": 0,
+  "blocked": 0
+ },
+ "Exemplar": {
+  "seed": 5001,
+  "lord": "Red's Blind Oracle#5",
+  "inst": "Laboratory",
+  "enrolled": 8,
+  "completed": 11,
+  "need": 3,
+  "bonus": 0,
+  "blocked": 0
+ },
+ "Initiate": {
+  "seed": 5062,
+  "lord": "Blue's Architect of Destiny#29",
+  "inst": "Bench",
+  "enrolled": 31,
+  "completed": 32,
+  "need": 1,
+  "bonus": 0,
+  "blocked": 0
+ }
+}

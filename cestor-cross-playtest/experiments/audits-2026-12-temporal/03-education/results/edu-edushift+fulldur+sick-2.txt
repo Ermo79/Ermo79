@@ -1,0 +1,43 @@
+edushift,fulldur,sick 2 {"occChecks":70346,"enrollments_Practitioner":999,"span_Practitioner_3":975,"completedLate_Practitioner":985,"enrollments_Exemplar":365,"span_Exemplar_4":342,"completedLate_Exemplar":347,"gapToNextLevel_1":124,"blockedDevelopments":17,"span_Practitioner_4":6,"gapToNextLevel_2":55,"span_Practitioner_2":10,"completedOnSchedule_Practitioner":10,"span_Practitioner_5":4,"gapToNextLevel_9":41,"gapToNextLevel_3":39,"gapToNextLevel_4":37,"gapToNextLevel_5":24,"declWhileEnrolled_attack":11,"gapToNextLevel_7":13,"gapToNextLevel_6":17,"abilityUsedWhileEnrolled_movement":59,"abilityUsedInCompletionDevelopment_Practitioner":3,"gapToNextLevel_8":6,"enrollments_Initiate":14,"span_Initiate_2":12,"completedLate_Initiate":12,"span_Exemplar_6":3,"span_Exemplar_2":3,"completedEarly_Exemplar":3,"span_Exemplar_5":2,"bonusDevelopments":3,"span_Exemplar_3":6,"completedOnSchedule_Exemplar":3,"agreementWhileEnrolled":1,"declWhileEnrolled_trade":1}
+{
+ "Practitioner": {
+  "seed": 5000,
+  "lord": "Red's Clean Slate#3",
+  "inst": "Library",
+  "enrolled": 8,
+  "completed": 10,
+  "need": 2,
+  "bonus": 0,
+  "blocked": 0
+ },
+ "Exemplar": {
+  "seed": 5000,
+  "lord": "Red's Clean Slate#3",
+  "inst": "Library",
+  "enrolled": 11,
+  "completed": 14,
+  "need": 3,
+  "bonus": 0,
+  "blocked": 0
+ },
+ "Initiate": {
+  "seed": 5091,
+  "lord": "Red's Eternal Dynast#11",
+  "inst": "Stadium",
+  "enrolled": 35,
+  "completed": 36,
+  "need": 1,
+  "bonus": 0,
+  "blocked": 0
+ },
+ "Exemplar_early": {
+  "seed": 5127,
+  "lord": "Yellow's Tyrant Flame#7",
+  "inst": "Observatory",
+  "enrolled": 18,
+  "completed": 19,
+  "need": 3,
+  "bonus": 0,
+  "blocked": 0
+ }
+}

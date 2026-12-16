@@ -1,0 +1,2 @@
+cost 1 {"phaseChecks":46886,"declResolvedBatches":8081,"sitActiveChecks":37247,"sitSpan_exact":4545,"citadelCalls":8375,"abilityActivations":1476}
+starter born rounds {"0":1600}

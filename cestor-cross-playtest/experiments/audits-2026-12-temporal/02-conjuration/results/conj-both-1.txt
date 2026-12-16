@@ -1,0 +1,2 @@
+both 1 {"capChecks":208448,"started_Corner":4864,"startPhase_development":7380,"maxPending":10,"appear_in_development":5013,"delay_Corner_1":3013,"started_Face":829,"delay_Face_3":689,"started_Edge":1687,"delay_Edge_2":1311,"startedUsingCapacityGainedThisRound":99}
+{"Corner":[{"seed":5000,"owner":"Blue","name":"Blue's Ghost Who Refuses to Fade#9","started":4,"born":5}],"Edge":[{"seed":5000,"owner":"Yellow","name":"Yellow's Present-Locked Phantom#19","started":13,"born":15}],"Face":[{"seed":5000,"owner":"Yellow","name":"Yellow's Living Archive#13","started":9,"born":12}]}

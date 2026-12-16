@@ -1,0 +1,243 @@
+CESTOR CROSS — SUPPLEMENTAL CONJURATION AUDIT
+Principal Investigator: Jeremy M. Smith
+Status: findings for PI review. No simulator, Rulebook, Matrix, GDB or design file was modified.
+Every measurement used read-only runtime wrappers on the unmodified engine (scratchpad
+conj-audit.js). Each run was 400 games with the PT007 A1 configuration (Citadel 3:1, foundation
+cost 1) or the B1 configuration (3:1, cost 2), seeds 5000–5399. Observe mode reproduced PT007
+game for game: 400/400 (A1) and 400/400 (B1).
+
+======================================================================
+SUMMARY
+======================================================================
+Durations are correct in the data: all 26 playable Archetypes match the PI's values (Corner 1,
+Edge 2, Face 3). The engine does not wait for those durations to elapse.
+
+D1  The start round is counted as a completed round. startConjure and advanceConjuration run in
+    the same Development step, so the counter goes down by 1 in the round conjuration begins.
+      Corner → materializes in the same Development it was begun (0 rounds elapsed).
+      Edge → next round. Face → 2 rounds later.
+    Every conjured Lord arrives exactly one round early: 5,372/5,372 at cost 1 and
+    5,225/5,225 at cost 2.
+D2  Summoning sickness is not enforced (see the prior audit). A materialized Lord moves,
+    negotiates and declares in its appearance round.
+D1 + D2 together: under the PI's rule, every conjured Lord takes its first action TWO rounds too
+early.
+
+Correct as implemented: capacity limits; pending conjurations reserving capacity; charters
+granted in Development (3e) not enabling conjuration in that same Development; no duration
+modifiers; identical rules for every Cestor.
+Rulings needed: Situation-granted charters in Circumstance enable conjuration in the same
+round; a dead Lord's slot is freed immediately; how to count the round in which conjuration
+begins.
+
+======================================================================
+REFERENCE: HOW THE CODE WORKS
+======================================================================
+data.js           generated from Master Matrix v2: `cls` and `conjure` on each Archetype.
+engine.js:311     archDeck excludes Crux (#27, conjure = null).
+engine.js:344     capacity(p) = 1 + chartered settlements owned.
+engine.js:934–951 development():
+                    3a produce
+                    3b devEducation/advanceEducation; then for each player
+                       AI.devConjure(st,p) IMMEDIATELY followed by advanceConjuration(st,p)  (line 940)
+                    3c abilities & Situation offers; 3d Citadel; 3e construction & chartering.
+engine.js:1120    startConjure: refuses if living + pending ≥ capacity; pushes
+                  {remaining: a.conjure, started: round}.
+engine.js:1128    advanceConjuration: `if (remaining > 0) remaining--; if (remaining > 0) continue;`
+                  then spawnSite → makeLord (born = round). If no legal site exists, the entry
+                  waits and keeps its reserved slot.
+ai.js:102–108     AI.devConjure fills every free slot. It always picks the template with the
+                  shortest conjuration time.
+engine.js:638     killLord: the Lord stops counting immediately, so its slot frees at once.
+ai.js:447         Situation free foundations can trigger petitionCharter outside Development.
+situations-data.js:1533  Card text states that no circumstance accelerates conjuration. No code
+                  modifies `remaining`.
+
+======================================================================
+FINDINGS BY ITEM
+======================================================================
+1. Correct duration for each of the 26 Archetypes: YES.
+   Checked against coordinate geometry (Face = one non-zero axis, Edge = two, Corner = three):
+     Face   #1–6    conjure 3   6/6 correct
+     Corner #7–14   conjure 1   8/8 correct
+     Edge   #15–26  conjure 2  12/12 correct
+     Crux   #27     null; not playable, excluded from the deck.
+
+2. Full duration elapses before materialization: NO (D1).
+   Measured gap from start round to appearance round:
+                 Matrix   observed (cost 1 | cost 2)
+     Corner        1      0 in 3,369/3,369 | 3,210/3,210
+     Edge          2      1 in 1,364/1,364 | 1,375/1,375
+     Face          3      2 in   639/639   |   640/640
+   There were no other values: no early, late or delayed placements in 800 games.
+
+3. Counting of the start round: the start round is counted as a full round, although
+   conjuration begins in 3b, after that round's production. For a Corner, no time elapses at
+   all. This audit reads "complete its entire prescribed conjuration period" as: a duration-d
+   Lord begun in Development R materializes in Development R+d. PLEASE CONFIRM this reading.
+   The lifecycle tables below use it.
+
+4. Capacity limits respected: YES.
+   The invariant (living Lords + pending conjurations ≤ capacity) was checked after every phase
+   of every game: 187,544 checks (cost 1) and 266,888 (cost 2), 0 violations. Several
+   conjurations may run at once; up to 7 were pending simultaneously. Capacity cannot fall below
+   current use in this engine: Situations #71/#72 remove only dormant or Ghost Villages, never a
+   chartered settlement.
+
+5. Pending conjurations reserve capacity: YES. They count in startConjure (engine.js:1122) and
+   AI.devConjure (ai.js:104). An entry waiting for a legal placement keeps its slot.
+
+6. Newly granted charters enabling premature conjuration:
+   • Charters granted in Development (3e) cannot be used for conjuration until 3b of the next
+     round. Correct.
+   • RULING NEEDED: a Situation that grants free foundations in Circumstance can complete a
+     charter (ai.js:447). The new capacity is then used for conjuration in the same round's
+     Development: 96 conjurations (cost 1) and 131 (cost 2), out of about 6,500 in 400 games.
+
+7. Newly materialized Lords inactive for their appearance round: NO (D2; see the prior audit).
+   About 95% move in their appearance round, about 3.3 MP on average, and they negotiate and
+   declare claims, attacks and trades. Corner Lords are worst affected, because they appear in
+   the very Development in which they were begun and can act in that same round.
+
+8. Is summoning sickness counted inside the duration? Not explicitly: the engine has no sickness
+   mechanic. Warning: if only one defect is corrected, the result will look as if sickness were
+   counted inside the duration.
+     Rule (PI):            begin R → materialize R+d → first action R+d+1
+     Current code:         begin R → materialize R+d−1 → first action R+d−1
+     Fix D2 only:          first action R+d   (one round short)
+     Fix D1 only:          first action R+d   (one round short)
+   Both corrections are needed to obtain R+d+1.
+
+9. Human and AI Cestors follow identical restrictions: yes, trivially. The simulator has no
+   human-controlled Cestor. The browser UI only steps phases or rounds, runs to the end and
+   selects Lords for inspection (ui.js:77–83, 256). Every decision goes through CC.AI.
+   Recommendation: enforce any correction in the engine, not the AI, so that a future human
+   mode inherits it.
+
+10. Same-phase processing that shortens or bypasses durations:
+   a. YES. devConjure and advanceConjuration run in the same 3b step (engine.js:940). This is
+      the cause of D1.
+   b. RULING NEEDED. A charter granted in Circumstance funds conjuration in the same round (item 6).
+   c. RULING NEEDED. A Lord killed in Resolution frees its slot, and a replacement can be begun
+      in that same round's Development.
+   d. Not found: no ability or Situation alters `remaining`; there is no cross-player ordering
+      effect; and there is no double advance (advanceConjuration is called once per round).
+
+======================================================================
+ROUND-BY-ROUND LIFECYCLES (seed 5000, PT007 A1 configuration)
+======================================================================
+CORNER — Blue's Ghost Who Refuses to Fade #9 (duration 1), begun round 4
+ Round | Current engine                                 | PI rule
+ R4    | Dev 3b: begun; counter 1→0; MATERIALIZES       | Dev 3b: begun (0/1 complete)
+       | Movement: moves 1 MP (observed)                |   —
+       | Negotiation/Declaration: may act               |   —
+ R5    | fully active                                   | Dev 3b: 1/1 complete → MATERIALIZES;
+       |                                                |   inactive for the rest of R5
+ R6    | fully active                                   | first round of eligibility
+ → The Lord acts from R4 rather than R6: 2 rounds early.
+
+EDGE — Yellow's Present-Locked Phantom #20 (duration 2), begun round 13
+ R13   | Dev 3b: begun; counter 2→1                     | begun (0/2)
+ R14   | Dev 3b: counter 1→0; MATERIALIZES; may move,   | 1/2 complete
+       |   negotiate, declare                           |
+ R15   | fully active                                   | 2/2 → MATERIALIZES; inactive
+ R16   | fully active                                   | first round of eligibility
+ → The Lord acts from R14 rather than R16: 2 rounds early.
+
+FACE — Yellow's Living Archive #13 (duration 3), begun round 9
+ R9    | Dev 3b: begun; counter 3→2                     | begun (0/3)
+ R10   | counter 2→1                                    | 1/3
+ R11   | counter 1→0; MATERIALIZES; moves 5 MP          | 2/3
+       |   (observed, previous audit)                   |
+ R12   | fully active                                   | 3/3 → MATERIALIZES; inactive
+ R13   | fully active                                   | first round of eligibility
+ → The Lord acts from R11 rather than R13: 2 rounds early.
+
+To reproduce: node conj-audit.js observe 1 400 (the `lifecycle` field records the first Lord
+of each class). Under the full-duration counterfactual, the same three Lords appear in R5, R15
+and R12.
+
+======================================================================
+COUNTERFACTUAL IMPACT (exploratory only; not authorized playtests)
+======================================================================
+Arms: fulldur = D1 corrected (the start round does not count); sick = D2 corrected; both =
+the PI's rule. The AI was not made aware of either rule.
+
+COST 1                        observe   fulldur    sick     both
+Mean rounds                    20.20     21.39     21.35    22.38
+  paired Δ (95% CI)              —      +1.19±.18 +1.15±.17 +2.18±.20
+First Charter (any)             8.79      8.79      8.79     8.79
+Winner 1st→10th City            5.82      6.65      6.79     7.51
+Winner 5th→10th City            2.97      3.57      3.50     3.98   (+34%)
+Lords conjured / game          16.2      14.4      17.1     15.1
+Zero-VP non-winners            61.1%     56.7%     55.3%    52.5%
+Win % by starting class C/E/F  16/22/44  17/21/43  17/21/44 18/20/45
+Face−Corner gap (pp)           27.7      25.7      26.9     27.2
+
+COST 2                        observe   fulldur    sick     both
+Mean rounds                    28.47     29.25     29.50    30.18
+  paired Δ (95% CI)              —      +0.79±.20 +1.03±.20 +1.72±.21
+First Charter (any)            14.70     14.70     14.70    14.70
+Winner 1st→10th City            6.61      7.19      7.43     8.10
+Winner 5th→10th City            3.03      3.36      3.47     3.96   (+31%)
+Lords conjured / game          15.7      13.2      15.8     13.4
+Zero-VP non-winners            73.8%     72.3%     69.6%    68.7%
+Win % by starting class C/E/F  21/21/38  22/21/37  22/21/38 22/22/36
+Face−Corner gap (pp)           16.9      15.2      15.8     13.5
+
+Conjured-Lord mix (cost 1): Corner 62.7%, Edge 25.4%, Face 11.9% (observe) and 60.1 / 26.2 /
+13.7% (both). Corners are only 8 of the 26 Archetypes (31%), so they are heavily
+over-represented.
+
+======================================================================
+EFFECTS ON PREVIOUS PLAYTESTS (PT001–PT007)
+======================================================================
+Both defects have been present since the first engine commit (1645bf4), so all seven playtests
+are affected.
+
+Municipal acceleration: substantial.
+  • Together, the two defects shorten games by about 2 rounds (1.7–2.2) and compress the
+    winner's 5th→10th City interval by about 1 round. The reported ~3-round interval would be
+    about 4 rounds under the PI's rule.
+  • The bias is entirely post-Charter. First-Charter timing is unchanged in every arm, so
+    early-game findings (PT002–PT005 Initiate and remote-Citadel results) are not affected.
+  • The late-game tempo, zero-VP and municipal-interval conclusions of PT005–PT007 are
+    overstated in absolute terms. Comparisons between conditions are probably still valid in
+    direction, because every arm shared the defects. Magnitudes should be re-measured.
+  • Even with both corrections, games remain decisive: 52–69% of non-winners finish with zero
+    VP. The PT008 snowball question is narrowed, not resolved.
+
+Class balance: no material effect detected.
+  • Starting-class win rates change by 2 percentage points or less in every arm. That is within
+    sampling error (about ±3 pp per class at n≈400 games). The Face–Corner gap persists (13.5–27.7 pp).
+  • Prior class-balance findings (PT001, PT006, PT007) stand.
+  • In mechanism, D1 favours Corners most: their 1-round wait drops to zero. The AI also always
+    conjures the fastest template it holds, so Corner Lords make up about 62% of all conjured
+    Lords. Correcting D1 moves the conjured mix toward Edge and Face (+3 pp and +2 pp) but does
+    not change which starting class wins.
+
+======================================================================
+DISCREPANCIES AND ITEMS FOR PI DECISION
+======================================================================
+DISCREPANCIES (relative to the clarified rules)
+  D1  The conjuration start round counts toward the duration. Every Lord materializes one round
+      early, and Corners materialize in the round they are begun. (engine.js:940, 1128–1131)
+  D2  No summoning sickness. (prior audit; ai.js:315, 474, 517)
+
+RULINGS REQUESTED
+  R1  Confirm the start-round convention: begun in Development R → materializes in Development R+d.
+  R2  Can a charter granted by a Situation in Circumstance fund conjuration in that same round?
+  R3  Is a slot freed by a death available in the same round?
+  R4  For information only, not a proposed change: conjuration templates are reusable (a template
+      is not used up), and the AI always picks the shortest duration. Please confirm that
+      repeated conjuration of the same Archetype is intended.
+
+CORRECTIVE IMPLEMENTATION (pending authorization; not applied)
+  • Do not advance a conjuration in its start round. Equivalently, materialize when
+    round − started ≥ duration. Keep the check in 3b, so Lords appear in Development.
+  • Add summoning sickness as an engine-level predicate (born < round), as proposed in the
+    prior audit.
+  • Implement R1–R3 as ruled, bump simVersion and re-establish the control baseline before PT008.
+
+Files (scratchpad): conj-audit.js, conj-cmp.js, conj-{observe,fulldur,sick,both}-c{1,2}.json.
+Nothing has been committed.

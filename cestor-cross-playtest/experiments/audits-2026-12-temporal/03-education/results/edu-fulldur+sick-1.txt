@@ -1,0 +1,33 @@
+fulldur,sick 1 {"occChecks":52112,"enrollments_Practitioner":633,"span_Practitioner_2":622,"completedOnSchedule_Practitioner":622,"enrollments_Exemplar":178,"span_Exemplar_3":176,"completedOnSchedule_Exemplar":176,"gapToNextLevel_2":34,"gapToNextLevel_4":14,"gapToNextLevel_1":80,"gapToNextLevel_7":5,"gapToNextLevel_9":3,"declWhileEnrolled_attack":2,"gapToNextLevel_5":8,"gapToNextLevel_3":19,"gapToNextLevel_6":11,"span_Practitioner_1":4,"completedEarly_Practitioner":4,"completedInEnrollmentDevelopment_Practitioner":4,"enrollments_Initiate":1,"blockedDevelopments":6,"span_Practitioner_4":3,"completedLate_Practitioner":6,"gapToNextLevel_8":2,"abilityUsedWhileEnrolled_movement":4,"span_Practitioner_3":3}
+{
+ "Practitioner": {
+  "seed": 5000,
+  "lord": "Red's Clean Slate#3",
+  "inst": "Library",
+  "enrolled": 5,
+  "completed": 6,
+  "need": 2,
+  "bonus": 0,
+  "blocked": 0
+ },
+ "Exemplar": {
+  "seed": 5000,
+  "lord": "Red's Clean Slate#3",
+  "inst": "Library",
+  "enrolled": 8,
+  "completed": 10,
+  "need": 3,
+  "bonus": 0,
+  "blocked": 0
+ },
+ "Practitioner_early": {
+  "seed": 5068,
+  "lord": "Yellow's Clean Slate#5",
+  "inst": "Library",
+  "enrolled": 3,
+  "completed": 3,
+  "need": 2,
+  "bonus": 0,
+  "blocked": 0
+ }
+}

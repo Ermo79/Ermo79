@@ -1,0 +1,5 @@
+enforce 1 {"prodChecks":32560,"devFoundationsBuilt":50686,"devCharters":6885,"devCities":5408,"nb_lords":5737,"nb_spawn_onTownOrCity":3090,"enf_moveBlocked":5737,"nb_lordsAtDeclaration":5737,"freeFoundSit_in_circumstance":302,"nb_spawn_open":2645,"trackedVillages":0,"trackedCities":0,"trackedWinnerCities":0,"nb_decl_attack":11,"enf_declReset":107,"nb_attackResolved":11,"nb_decl_claim":96,"nb_claimFailed":96,"passive_newbornTargeted":25,"nb_spawn_onVillage":2}
+  seed 5005: round 22: newly conjured Red's Present-Locked Phantom#73 submits a attack declaration in Declaration of its first round (resolved round 23)
+  seed 5006: round 17: newly conjured Yellow's Echo of the Archive#16 submits a claim declaration in Declaration of its first round (resolved round 18)
+  seed 5013: round 20: newly conjured Yellow's Blind Oracle#25 submits a claim declaration in Declaration of its first round (resolved round 21)
+  seed 5076: round 22: newly conjured Blue's Ascended Scholar#49 submits a attack declaration in Declaration of its first round (resolved round 23)

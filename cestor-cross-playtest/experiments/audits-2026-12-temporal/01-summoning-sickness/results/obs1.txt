@@ -1,0 +1,13 @@
+observe 1 {"prodChecks":30724,"devFoundationsBuilt":48170,"devCharters":6570,"devCities":5102,"nb_lords":5372,"nb_spawn_onTownOrCity":3322,"nb_moved":5133,"nb_moveMP":16788,"nb_lordsAtDeclaration":5372,"freeFoundSit_in_circumstance":294,"nb_spawn_open":2048,"nb_decl_claim":1290,"nb_claimSucceeded":1236,"nb_claimedVillageFoundationsSameRound":5069,"nb_claimedVillageChartered":776,"passive_newbornTargeted":24,"trackedVillages":811,"trackedCities":626,"trackedWinnerCities":442,"nb_decl_attack":24,"nb_attackResolved":24,"nb_claimFailed":54,"nb_agreement":11,"nb_decl_trade":8,"nb_tradeResolved":8,"nb_spawn_onVillage":2,"nb_guardianUsed":3}
+  seed 5000: round 4: Blue's Ghost Who Refuses to Fade#9 appears in Development and moves 1 MP in Movement of the same round (task: Hunting Yellow's Living Archive#5)
+  seed 5000: round 7: Blue's Ghost Who Refuses to Fade#11 appears in Development and moves 5 MP in Movement of the same round (task: Founding a village at 0SU)
+  seed 5000: round 11: Yellow's Living Archive#13 appears in Development and moves 5 MP in Movement of the same round (task: Founding a village at WS0)
+  seed 5000: round 12: newly conjured Blue's Architect of Destiny#15 submits a claim declaration in Declaration of its first round (resolved round 13)
+  seed 5000: round 13: the claim declared by Blue's Architect of Destiny#15 in its first round founds a village
+  seed 5000: round 14: newly conjured Blue's Architect of Destiny#21 submits a claim declaration in Declaration of its first round (resolved round 15)
+  seed 5000: round 15: the claim declared by Blue's Architect of Destiny#21 in its first round founds a village
+  seed 5016: round 15: newly conjured Red's Tyrant Flame#18 submits a attack declaration in Declaration of its first round (resolved round 16)
+  seed 5041: round 18: newly conjured Green's Tyrant Flame#29 submits a attack declaration in Declaration of its first round (resolved round 19)
+  seed 5052: round 4: newly conjured Yellow's Ghost Who Refuses to Fade#11 concludes a non-binding trade agreement in Negotiation of its first round
+  seed 5052: round 4: newly conjured Yellow's Ghost Who Refuses to Fade#11 submits a trade declaration in Declaration of its first round (resolved round 5)
+  seed 5069: round 18: newly conjured Yellow's Hollow Saint#17 concludes a non-binding trade agreement in Negotiation of its first round

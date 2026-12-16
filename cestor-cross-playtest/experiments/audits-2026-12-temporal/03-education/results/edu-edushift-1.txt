@@ -1,0 +1,33 @@
+edushift 1 {"occChecks":47072,"enrollments_Practitioner":633,"span_Practitioner_3":616,"completedLate_Practitioner":623,"enrollments_Exemplar":170,"span_Exemplar_4":160,"completedLate_Exemplar":160,"gapToNextLevel_5":12,"gapToNextLevel_1":70,"blockedDevelopments":8,"span_Practitioner_5":4,"gapToNextLevel_2":25,"gapToNextLevel_3":27,"gapToNextLevel_4":14,"agreementWhileEnrolled":2,"declWhileEnrolled_trade":2,"declWhileEnrolled_attack":3,"gapToNextLevel_6":12,"span_Practitioner_2":3,"completedOnSchedule_Practitioner":3,"abilityUsedWhileEnrolled_movement":4,"enrollments_Initiate":4,"span_Initiate_2":3,"completedLate_Initiate":3,"span_Exemplar_3":2,"completedOnSchedule_Exemplar":1,"span_Practitioner_4":3,"gapToNextLevel_7":2,"bonusDevelopments":1}
+{
+ "Practitioner": {
+  "seed": 5000,
+  "lord": "Red's Clean Slate#3",
+  "inst": "Library",
+  "enrolled": 5,
+  "completed": 7,
+  "need": 2,
+  "bonus": 0,
+  "blocked": 0
+ },
+ "Exemplar": {
+  "seed": 5000,
+  "lord": "Red's Clean Slate#3",
+  "inst": "Library",
+  "enrolled": 12,
+  "completed": 15,
+  "need": 3,
+  "bonus": 0,
+  "blocked": 0
+ },
+ "Initiate": {
+  "seed": 5144,
+  "lord": "Blue's Horizon Vessel#20",
+  "inst": "Laboratory",
+  "enrolled": 19,
+  "completed": 20,
+  "need": 1,
+  "bonus": 0,
+  "blocked": 0
+ }
+}

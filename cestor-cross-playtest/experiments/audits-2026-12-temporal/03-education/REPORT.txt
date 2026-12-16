@@ -1,0 +1,313 @@
+CESTOR CROSS — SUPPLEMENTAL EDUCATIONAL TIMING AUDIT
+Principal Investigator: Jeremy M. Smith
+Status: findings for PI review. No simulator, Rulebook, Matrix, GDB, World Bible or Situation
+manuscript file was modified. All measurements used read-only runtime wrappers on the
+unmodified engine (scratchpad edu-audit.js). Each run was 400 games with the PT007 A1
+configuration (Citadel 3:1, cost 1) or B1 configuration (3:1, cost 2), seeds 5000–5399.
+Observe mode reproduced PT007 game for game: 400/400 and 400/400.
+
+======================================================================
+0. CORRECTION TO THE TWO PREVIOUS AUDITS (please read first)
+======================================================================
+While auditing education against the Rulebook text (Official Rulebook, Playtest Edition 0.1,
+Chapter 8 "Education, Stamps and Conjuration" and the Quick Reference), I found that the
+conjuration behaviour I reported as "discrepancies" D1 and D2 is what the Rulebook
+explicitly prescribes:
+  • "Start during Development and count that Development toward the required interval."
+  • Quick Reference: "Conjuration: reserve slot, count initiating Development …"
+  • "The new Lord has ten Life Essence and no inherited Stamps. It may move later that
+    round if placed."
+  • "New Lord placement occurs before Movement."
+D1 (the start round counts) and D2 (no summoning sickness) are therefore FAITHFUL
+implementations of Rulebook 0.1. They diverge from the PI's later clarifications, which
+change the written rule. They are not coding errors. The measured effects stand as
+estimates of what the clarified rules would change. They are not estimates of bias against
+the rules that were in force. I should have checked the Rulebook text in the earlier
+audits.
+
+The Rulebook also settles three of my earlier ruling requests:
+  R3  "When a Lord dies, its capacity slot is available again."
+  R4  "You do not have to discard a held template to use it again."
+  R2  (in part) "charters and Cities act immediately but produce next round."
+      This supports a Circumstance charter funding conjuration in that same round.
+
+One minor point remains open. The Rulebook says a manifestation will "complete at the end
+of the required Development", but its Development sequence places conjuration in step 2,
+before abilities, the Citadel and construction. The simulator places the Lord in step 2
+(3b). The placed Lord takes no action in 3c–3e, so the difference has no measurable effect.
+
+======================================================================
+1. VERDICT ON EDUCATION
+======================================================================
+No confirmed implementation error. Education follows Rulebook 0.1 exactly.
+  • The Rulebook prescribes the same start-round convention as conjuration: "Begin
+    enrollment during Development while physically present; that Development counts as
+    the first study interval."
+  • devEducation followed by advanceEducation in the same Development step is the intended
+    implementation of that sentence. It is not an accidental double advance.
+  • Durations, one level per Development, the following-Development gap, production timing,
+    slot capacity and shared middle slots all match the text. They held in 100% of the
+    observed cases.
+  • Two questions of design interpretation remain:
+      Q1  Should the PI's conjuration clarification (the start round does not count) also
+          apply to education?
+      Q2  The Quick Reference says "1/2/3 ADDITIONAL Development intervals". Chapter 8 says
+          Initiate "takes one Development" and the enrollment Development "counts as the
+          first study interval". The Rulebook is internally ambiguous.
+  • If Q1 is answered "yes", the measured effect on outcomes is negligible (§6). The AI
+    makes little use of education.
+
+======================================================================
+2. CODE REFERENCES
+======================================================================
+engine.js:37        DEFAULT_RULES.eduIntervals = [1, 2, 3]  ("additional Developments for I/II/III")
+engine.js:122–137   slots: two native slots per Institution plus one middle-level slot on
+                    Miasak. The middle slot is shared by the two Institutions in the same
+                    column (4 middle slots, each with two Institutions).
+engine.js:937–940   development(): 3a produce → 3b [devEducation, advanceEducation] for each
+                    player → [devConjure, advanceConjuration] → 3c abilities …
+engine.js:1085–1093 enroll(): requires presence at a slot serving the Institution and an active
+                    wedge on the card; level < 3; refuses if completedDev === round. Sets
+                    study = {inst, target, progress: 0, slot}.
+engine.js:1094–1117 advanceEducation(): if the Lord is no longer on its slot, the study is
+                    abandoned. Situation hooks then apply ('block' gives no progress; a number
+                    gives extra progress). progress += 1 + extra. On reaching eduIntervals[target−1]
+                    the Stamp is set, completedDev = round and the study is cleared. Any surplus
+                    progress is discarded.
+ai.js:91–100        AI.devEducation: enrolls a Lord whose task is 'study' and that stands at the
+                    right slot.
+engine.js:337, 1387 lordAt / movement trail: no two Lords may overlap, so a slot holds one Lord.
+situations.js:43, 50, 69, 73, 87, 97, 100   education hooks for cards #3, #9, #26, #30, #42, #51, #54.
+
+======================================================================
+3. FINDINGS BY ITEM
+======================================================================
+1. Durations in data: CORRECT.
+   eduIntervals [1,2,3] = Rulebook "Initiate takes one Development, Practitioner two further
+   Developments, and Exemplar three further Developments." One rule applies to all eight
+   Institutions and all classes; the Rulebook gives no per-Institution durations.
+   Eligibility by wedge matches the Rulebook: Corner 1 Institution (8/8 Archetypes), Edge 2
+   (12/12), Face 4 (6/6).
+   Observed spans from enrollment to completion, counting Developments inclusively, with no
+   Situation involved:
+     cost 1: Initiate 1 (4/4), Practitioner 2 (620/620), Exemplar 3 (169/169)
+     cost 2: Initiate 1 (42/42), Practitioner 2 (963/963), Exemplar 3 (331/331)
+
+2. Is the enrollment Development counted as a completed interval? YES. This is AS
+   PRESCRIBED by Rulebook 0.1. It is the same convention the PI has now overturned for
+   conjuration (Q1).
+
+3. Is devEducation followed by advanceEducation a premature advance? Not under the
+   Rulebook: it implements "that Development counts as the first study interval". The code
+   pattern is structurally identical to conjuration's.
+
+4. Stamps before the prescribed duration: NONE without a Situation card. All early
+   completions coincided with an active education-bonus card:
+     cost 1: Practitioner 4, Exemplar 1
+     cost 2: Practitioner 9, Exemplar 3
+   Examples:
+     seed 5068 (cost 1): #9 The Golden Age of Reason, Library → Practitioner in 1 Development.
+     seed 5370 (cost 1): #51 A Night of Revelation, Observatory → Exemplar in 2.
+     seed 5005 (cost 2): #51 → Practitioner in 1.
+     seed 5085 (cost 2): #26 The Day of Stillness, Monastery → Exemplar in 2.
+   Late completions (6 and 11) all followed Developments blocked by #3, #30 or #54.
+
+5. Premature effects:
+   • Production: NONE. Production (3a) is resolved before completion (3b). The previous audit's
+     identity check found 0 mismatches in 74,672 player-Developments. This matches the
+     Rulebook: "any new production value first applies the following round."
+   • Abilities and modifiers: available from completion onward, including that Development's
+     3c abilities and that round's Movement. This matches the Rulebook: "Education effects
+     begin when the level is completed." It is rare in practice: an ability was used in the
+     same Development as completion 0 times (cost 1) and 5 times (cost 2).
+
+6. Actions while enrolled:
+   • Moving away abandons the study (engine.js:1098). An enrolled Lord changed position 0
+     times; the AI keeps students in place.
+   • An enrolled Lord may negotiate, declare (attack, trade) and use abilities that need no
+     movement. Observed per 400 games:
+       declarations: 4 (cost 1), 6 (cost 2)
+       negotiation agreements: 1, 0
+       abilities in Movement: 4, 38
+     The Rulebook neither forbids nor permits these. Q3 below asks for a ruling.
+   • Citadel commerce is impossible while enrolled: the Lord must be at the marketplace.
+   • Latent gap, never triggered: abandonment is checked only at the next Development. A Lord
+     that left its slot and returned before then would keep its study. This occurred 0 times.
+
+7. Re-enrollment in the Development of completion: PREVENTED (completedDev guard,
+   engine.js:1088). The minimum gap from completion to the next enrollment was 1 Development
+   in all cases (cost 1: 80 at gap 1, 91 at larger gaps; cost 2 similar). This matches "one
+   completed level per Development … begin the next level no sooner than the following
+   Development".
+
+8. Enrollment capacity and shared slots: CORRECT.
+   Two native slots and one shared middle slot per Institution, as in the Rulebook. Checked
+   after every phase (46,886 and 66,722 checks): 0 Lord overlaps and 0 slots with two
+   enrolled Lords. A slot occupied by an opponent cannot be taken, because Lords cannot
+   overlap.
+
+9. Situation cards that modify education:
+     #3  An Exhausting Tournament (2 rnd): Stadium, no progress         → 'block'      ✓
+     #9  The Golden Age of Reason (2 rnd): Library, double progress     → +1/Dev       ✓ (Q4a)
+     #26 The Day of Stillness (1): Monastery +1 round of progress       → +1           ✓
+     #30 Distracted Meditation (1): one chosen Monastery Lord, no progress → 'block'   ✓
+     #42 A Scientific Breakthrough (1): Laboratory +1                   → +1           ✓
+     #51 A Night of Revelation (3): Observatory +1 each round           → +1           ✓
+     #54 Clouded Heavens (1): one chosen Observatory Lord, no progress  → 'block'      ✓
+     #106 Favorable Construction Conditions: "does not accelerate education" → no hook ✓
+   Blocked Developments observed: 6 (cost 1), 11 (cost 2). Every early or late completion
+   coincided with these cards.
+   Interpretation points (Q4):
+     a. "Double" is modelled as +1, which is exact while ordinary progress is 1 per Development.
+     b. Bonuses apply in the enrollment Development, so Practitioner can complete in one
+        Development and Exemplar in two.
+     c. Surplus progress is discarded at completion.
+     d. If a block and a bonus apply together (#30 with #26), the block wins.
+     e. #30 and #54 choose among Lords already enrolled when the card is revealed in
+        Circumstance. A Lord enrolling later in that round cannot be chosen.
+
+10. Other duration mechanics with the start-round convention:
+     Conjuration      — counts the start Development, as the Rulebook says; superseded by PI clarification.
+     Education        — counts the enrollment Development, as the Rulebook says (Q1).
+     Situation cards  — "duration includes draw round" (Rulebook). The card is activated in
+                        Circumstance and decremented after Declaration (engine.js:774, 1412),
+                        so a 2-round card is active in its draw round and the next. ✓
+     Marketplace      — "occupied a marketplace slot before the current round began"
+                        (citadelEligible: marketSince < round). ✓
+     Once-per-round   — Guardian and ability uses are reset when a round starts. ✓
+     Construction     — the simulator has no construction waiting periods (#106 refers to
+                        them "where applicable").
+   No other mechanic counts its start round.
+
+======================================================================
+4. ROUND-BY-ROUND LIFECYCLES
+======================================================================
+Column A = simulator, which is also Rulebook 0.1. Column B = the alternative if the PI
+applies the conjuration principle to education (enrollment Development not counted).
+Abbreviations: 3a = production step, 3b = education/conjuration step.
+
+INITIATE — seed 5089 (cost 1), Yellow's Chronicler of Dreams #9, Monastery (need 1)
+ Round | A: current / Rulebook 0.1                     | B: start round not counted
+ R17   | 3a no Monastery production                    | same
+       | 3b enrolls; progress 1/1 → Initiate STAMP     | 3b enrolls; progress 0/1
+       | 3c onward: ability and modifiers available    | still studying; must stay on slot
+ R18   | 3a first Monastery production at its village  | 3b 1/1 → Initiate Stamp
+       |  (if present with a matching foundation)      |
+ R19   | —                                             | 3a first production
+
+PRACTITIONER → EXEMPLAR — seed 5000 (cost 1), Red's Clean Slate #3, Library (starter
+Lord with Initiate)
+ R5    | 3b enrolls toward Practitioner; 1/2           | enrolls; 0/2
+ R6    | 3b 2/2 → Practitioner STAMP; effects now;     | 1/2
+       |  production value next round                  |
+ R7    | 3a produces at Practitioner value;            | 2/2 → Practitioner
+       | 3b enrolls toward Exemplar; 1/3               |
+       |  (not possible in R6: completedDev guard)     |
+ R8    | 2/3                                           | 3a Practitioner value; enrolls; 0/3
+ R9    | 3/3 → Exemplar STAMP                          | 1/3
+ R10   | 3a Exemplar production value                  | 2/3
+ R11   |                                               | 3/3 → Exemplar
+ R12   |                                               | 3a Exemplar production value
+ → Initiate→Exemplar takes 5 Developments in A (R5–R9) and 7 in B (R5–R11).
+   B adds 1 round per level.
+
+SITUATION-ACCELERATED — seed 5068 (cost 1), Yellow's Clean Slate #5, Library
+ R3    | #9 The Golden Age of Reason active (doubles Library progress).
+       | 3b enrolls toward Practitioner; progress 0+1+1 = 2/2 → Practitioner in its
+       |  enrollment Development (Q4b).
+SITUATION-ACCELERATED — seed 5085 (cost 2), Red's Echo of the Archive #1, Monastery
+ R5    | #26 The Day of Stillness: enrolls toward Exemplar; 2/3
+ R6    | 3/3 → Exemplar after 2 Developments.
+
+Reproduce with: node edu-audit.js observe <cost> 400 (the examples field), or edu-ex.js.
+
+======================================================================
+5. PREVALENCE (per 400 games)
+======================================================================
+                                         cost 1     cost 2
+Enrollments  I / II / III                5/633/176  45/987/343
+Completed in the enrollment Development:
+  Initiate (always, by rule)                 4         42
+  Practitioner (Situation bonus)             4          9
+Completed early because of a Situation      5         12
+Delayed by a Situation block                6         11
+Stamps earned per game                   2.02       3.42
+Note: the AI almost never takes a conjured Lord to a new Institution. Initiate
+enrollments are 5 and 45 in 400 games, against about 6,500 conjured Lords. Education here
+is mostly starter Lords advancing to Practitioner and Exemplar. The rules question in Q1
+could matter more for human players than these AI data suggest.
+
+======================================================================
+6. ESTIMATED EFFECT IF EDUCATION FOLLOWED THE CONJURATION PRINCIPLE (Q1)
+======================================================================
+Exploratory only. The "edushift" arm makes the enrollment Development not count. The
+"conj-fixed" arm applies the PI's conjuration clarifications (full duration and summoning
+sickness).
+
+COST 1                       observe   edushift   conj-fixed   conj-fixed+edushift
+Mean rounds                   20.20     20.28      22.38        22.54
+  Δ vs observe (95% CI)        —      +0.08±0.20  +2.18±0.20   +2.33±0.23
+  Δ from edushift alone        —      +0.08±0.20     —         +0.16±0.19 (vs conj-fixed)
+First Practitioner (any)       4.78      5.79       4.78         5.79
+First Charter (any)            8.79      8.83       8.79         8.84
+Winner 5th→10th City           2.97      3.05       3.98         3.98
+Zero-VP non-winners           61.1%     64.7%      52.5%        53.3%
+Win % start Corner/Edge/Face  16/22/44  16/21/44   18/20/45     16/21/46
+
+COST 2
+Mean rounds                   28.47     28.63      30.18        29.98
+  Δ from edushift alone        —      +0.16±0.31     —        −0.20±0.31 (vs conj-fixed)
+First Practitioner (any)       5.08      6.08       5.04         6.04
+Winner 5th→10th City           3.03      3.06       3.96         3.75
+Zero-VP non-winners           73.8%     74.4%      68.7%        70.9%
+Win % start Corner/Edge/Face  21/21/38  22/21/38   22/22/36     22/21/37
+
+Reading: changing the education convention delays the first Practitioner by exactly 1
+round. It has no statistically detectable effect on game length, municipal tempo or class
+balance; every Δ is within its 95% CI of zero. It is NOT a contributor to the municipal
+acceleration examined for PT008.
+
+======================================================================
+7. EFFECTS ON PREVIOUS PLAYTESTS
+======================================================================
+• Education: PT001–PT007 implemented Rulebook 0.1 education correctly, so no correction is
+  needed. If Q1 is answered "yes", education-timing statistics shift by 1 round per level:
+  first Practitioner and Exemplar rounds, and "L2 before Charter" counts in PT002/PT004/PT005.
+  Outcome metrics would not change detectably.
+• Conjuration: per §0, PT001–PT007 faithfully implemented the written rules. The previously
+  estimated +1.7 to +2.2 rounds and roughly one-round-shorter 5→10 City interval describe the
+  effect of adopting the PI's clarifications. They do not show that past playtests
+  misrepresented the Rulebook then in force.
+
+======================================================================
+8. CONFIRMED ERRORS vs OPEN QUESTIONS
+======================================================================
+CONFIRMED IMPLEMENTATION ERRORS: none in education.
+  Latent only (0 occurrences): abandonment is checked only at the next Development, so a
+  Lord that leaves and returns before then would keep its study.
+
+OPEN QUESTIONS OF DESIGN INTERPRETATION
+  Q1  Does the clarified conjuration principle ("the start round does not count") also apply
+      to education?
+  Q2  Resolve the Rulebook's internal ambiguity: Chapter 8 ("Initiate takes one Development;
+      the enrollment Development counts") or the Quick Reference ("1/2/3 additional
+      Development intervals").
+  Q3  May an enrolled Lord declare attacks or trades, negotiate, or use abilities that do not
+      require movement?
+  Q4  Situation education cards:
+        (a) "double" = +1 per Development;
+        (b) bonuses apply in the enrollment Development;
+        (c) surplus progress is discarded;
+        (d) a block overrides a bonus;
+        (e) #30/#54 target only Lords enrolled at reveal.
+  Q5  (Conjuration, residual) Should a Lord be placed in step 2 of Development, as now, or at
+      the end of Development ("complete at the end of the required Development")?
+
+RECOMMENDATION: no corrective implementation for education until Q1–Q4 are ruled. If Q1 is
+"yes", change only the enrollment Development's credit: progress begins on the next
+Development. Make this change in the same revision as the conjuration and summoning-sickness
+changes, behind a version bump, and re-establish the control baseline before PT008.
+
+Files (scratchpad): edu-audit.js, edu-cmp.js, edu-ex.js,
+edu-{observe,edushift,fulldur+sick,edushift+fulldur+sick}-c{1,2}.json, rulebook.txt
+(extracted Rulebook text). Nothing was committed.

@@ -1,0 +1,53 @@
+observe 1 {"occChecks":46886,"enrollments_Practitioner":633,"span_Practitioner_2":620,"completedOnSchedule_Practitioner":620,"enrollments_Exemplar":176,"span_Exemplar_3":169,"completedOnSchedule_Exemplar":169,"gapToNextLevel_1":80,"gapToNextLevel_4":15,"gapToNextLevel_2":29,"gapToNextLevel_7":3,"declWhileEnrolled_attack":3,"gapToNextLevel_5":10,"gapToNextLevel_3":21,"gapToNextLevel_6":10,"span_Practitioner_1":4,"completedEarly_Practitioner":4,"completedInEnrollmentDevelopment_Practitioner":4,"blockedDevelopments":6,"span_Practitioner_4":3,"completedLate_Practitioner":6,"gapToNextLevel_8":3,"enrollments_Initiate":5,"span_Initiate_1":4,"completedOnSchedule_Initiate":4,"completedInEnrollmentDevelopment_Initiate":4,"abilityUsedWhileEnrolled_movement":4,"span_Practitioner_3":3,"agreementWhileEnrolled":1,"declWhileEnrolled_trade":1,"span_Exemplar_2":1,"completedEarly_Exemplar":1}
+{
+ "Practitioner": {
+  "seed": 5000,
+  "lord": "Red's Clean Slate#3",
+  "inst": "Library",
+  "enrolled": 5,
+  "completed": 6,
+  "need": 2,
+  "bonus": 0,
+  "blocked": 0
+ },
+ "Exemplar": {
+  "seed": 5000,
+  "lord": "Red's Clean Slate#3",
+  "inst": "Library",
+  "enrolled": 7,
+  "completed": 9,
+  "need": 3,
+  "bonus": 0,
+  "blocked": 0
+ },
+ "Practitioner_early": {
+  "seed": 5068,
+  "lord": "Yellow's Clean Slate#5",
+  "inst": "Library",
+  "enrolled": 3,
+  "completed": 3,
+  "need": 2,
+  "bonus": 0,
+  "blocked": 0
+ },
+ "Initiate": {
+  "seed": 5089,
+  "lord": "Yellow's Chronicler of Dreams#9",
+  "inst": "Monastery",
+  "enrolled": 17,
+  "completed": 17,
+  "need": 1,
+  "bonus": 0,
+  "blocked": 0
+ },
+ "Exemplar_early": {
+  "seed": 5370,
+  "lord": "Yellow's Present-Locked Phantom#5",
+  "inst": "Observatory",
+  "enrolled": 11,
+  "completed": 12,
+  "need": 3,
+  "bonus": 0,
+  "blocked": 0
+ }
+}

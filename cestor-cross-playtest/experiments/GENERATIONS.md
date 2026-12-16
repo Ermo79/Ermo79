@@ -1,0 +1,40 @@
+# Cestor Cross playtest generations
+
+This file classifies the AI playtesting program into **generations**. A new generation begins when the simulator's rules implementation changes in a way that alters results. The playtest folders themselves are preserved unchanged.
+
+## Generation I: Playtests 001–007 (simulator `playtest-lab 2026-12-15`, experiments 001–007)
+
+| Playtest | Topic | Location | Simulator version recorded |
+|---|---|---|---|
+| 001 | Baseline AI playtest | Claude Doc report (no folder) | `playtest-lab 2026-12-15` |
+| 002 | Initiate production | `playtest-002/` | `… / experiment-002` |
+| 003 | Early remote Citadel access | `playtest-003/` | `… / experiment-003` |
+| 004 | Magical Initiate production adjustment | `playtest-004/` | `… / experiment-004` |
+| 005 | Universal Initiate production | `playtest-005/` | `… / experiment-005` |
+| 006 | Foundation construction cost | `playtest-006/` | `… / experiment-006` |
+| 007 | Citadel exchange rate | `playtest-007/` | `… / experiment-007` |
+
+These playtests were run **before the temporal corrections**. They implement Rulebook Playtest Edition 0.1 as written, with these two timing behaviours:
+
+1. A conjuration counts the Development in which it begins as its first round. A Corner Lord therefore appears in the same Development it is begun, an Edge Lord one round later and a Face Lord two rounds later.
+2. There is no summoning sickness: a Lord may move, negotiate and declare in the round in which it appears.
+
+The PI's Formal Rulings of 15 December 2026 (Rulings R1 and 2) replace both behaviours. The exploratory counterfactuals in `audits-2026-12-temporal/` estimate how Generation I results differ:
+
+- **Game length and late-game pace:** absolute game length and late-game municipal pace are overstated by about two rounds. The winner's 5th→10th City interval is shortened by about one round.
+- **Early-game results:** first-Charter timing is unaffected, so early-game findings stand.
+- **Class balance:** no detectable effect, so class-balance findings stand.
+- **Condition comparisons:** comparisons between conditions within an experiment are probably sound in direction, but magnitudes must be re-measured in Generation II.
+
+Generation I results stay valid records of the rules then in force. Do not overwrite them.
+
+## Generation II: from the corrected simulator (pending)
+
+Generation II begins with:
+
+1. the corrected simulator version;
+2. independent verification of the corrected behaviour;
+3. a new control baseline;
+4. revalidation of the principal Playtest 007 candidates (1·8, 1·10 and 2·6).
+
+Playtest 008 remains suspended until these steps are complete.

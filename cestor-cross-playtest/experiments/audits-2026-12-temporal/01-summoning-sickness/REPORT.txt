@@ -1,0 +1,254 @@
+CESTOR CROSS — PRELIMINARY IMPLEMENTATION AUDIT
+Summoning sickness and newly conjured Lords; same-phase production of new municipal assets
+Principal Investigator: Jeremy M. Smith
+Status: findings for PI review. No simulator, Rulebook, Matrix, GDB or design file was modified.
+
+======================================================================
+1. VERDICT
+======================================================================
+Summoning sickness is NOT enforced. The engine records the round in which each Lord appears
+(makeLord sets `born: st.round`, engine.js:349), but no engine or AI function ever reads `born`.
+
+In its round of appearance, a newly conjured Lord:
+  • CANNOT produce, enroll, use the Citadel, use institutional abilities, or enable
+    construction. This is not because of a summoning-sickness rule. It falls out of the
+    phase order and other gates.
+  • CAN move, negotiate and submit declarations (claim / attack / trade). This violates the
+    PI's clarified rule.
+
+The violation is material. A first-round claim founds a Village in the next round's
+Resolution, and that Village is often built up and chartered in the same Development.
+Removing the violation (an exploratory counterfactual) lengthens games by about 1.1 rounds
+and widens the winner's 5th→10th City interval by about 15–18%. All playtests PT001–PT007
+ran on engines with this behaviour.
+
+Production timing for new municipal assets is correct: no foundation, charter or City
+built in Development produces in that same Development (0 mismatches in 74,672 checks).
+Two edge cases need a PI ruling (§7).
+
+======================================================================
+2. LIFECYCLE TRACE (round R = round of appearance)
+======================================================================
+Phase order (engine.js:26):
+  circumstance → resolution → development → movement → negotiation → declaration
+
+Development, round R — development(), engine.js:934:
+  3a  produce() for all players (engine.js:1029). The new Lord does not exist yet.
+  3b  AI.devEducation + advanceEducation, then AI.devConjure + advanceConjuration
+      (engine.js:1128). The Lord appears here: spawnSite (1140) → makeLord (347), with
+      born = R, stamps = {}, sponsorOf = null and marketSince = null. It is placed on an
+      own settlement with no Lord on it (62% Town/City) or on the nearest open anchor (38%).
+  3c  AI.devAbilities. Every ability goes through canUse (468), which needs a stamp. The new
+      Lord has none, so it is blocked.
+      AI.devSituations: player-level offers only; no Lord acts.
+  3d  AI.devCitadel. citadelEligible (1154) needs marketSince < round. The new Lord's value
+      is null, so it is blocked.
+  3e  AI.devBuild. canInstall (1214) depends on the settlement: Towns need no Lord, and a
+      Village needs its sponsor. The new Lord sponsors nothing, so it adds nothing.
+
+Movement, round R — movement(), engine.js:1305 → AI.movement (ai.js:315):
+  Iterates over every living Lord with no born check. The new Lord gets a task (planLord) and
+  moves via CC.baseMovement / moveAlong. It can consume the Cestor's once-per-round Guardian
+  (guardianReady/useGuardian, 496–507).  ► VIOLATION
+
+Negotiation, round R — negotiation() 1402 → AI.negotiate (ai.js:474):
+  Uses st.lords.filter(alive), with no born check. The new Lord can conclude agreements.
+  ► VIOLATION
+
+Declaration, round R — declaration() 1405 → AI.declare (ai.js:517):
+  Uses livingLords, with no born check. The new Lord can declare claim, attack, trade or
+  betrayal.  ► VIOLATION
+  afterDeclaration counts it in lordRounds (1416). This is analytics only.
+
+Resolution, round R+1 — resolution() 817 / resolveClaim 917:
+  Processes the declaration the Lord made in round R. resolveClaim needs no stamp and has no
+  born check, so the Village is founded, with the new Lord as sponsor.
+
+Development, round R+1:
+  The Lord is now in its first eligible round. The Village founded from its round-R claim is
+  built up (Village construction needs the sponsor present, and it is) and is often chartered
+  in this same Development.
+
+Is eligibility checked consistently before every active action? No. Eligibility is never
+checked. The actions that are blocked are blocked incidentally, by phase order, stamps,
+marketSince or sponsorship. If any of those changed, the incidental protection would
+disappear.
+
+======================================================================
+3. ACTION-BY-ACTION TABLE (round of appearance)
+======================================================================
+Action                          | Status    | Reason / code
+--------------------------------+-----------+--------------------------------------------------
+Move                            | ALLOWED ✗ | AI.movement ai.js:315; baseMovement; no born check
+Use Cestor's Guardian           | ALLOWED ✗ | via baseMovement → useGuardian engine.js:501
+Produce resources               | blocked   | 3a production precedes spawn; no stamps; not a sponsor
+Claim / sponsor a Village       | ALLOWED ✗ | declared in R (ai.js:517), founded in R+1 (engine.js:917)
+Install foundations             | blocked*  | not a sponsor in R; Towns need no Lord
+Begin education                 | blocked   | devEducation runs before conjuration in 3b
+Institutional abilities         | blocked   | canUse needs a stamp (engine.js:468)
+Initiate combat                 | ALLOWED ✗ | attack declaration (ai.js:517)
+Marketplace (Citadel) commerce  | blocked   | citadelEligible: marketSince < round (engine.js:1154)
+Private commerce (trade decl.)  | ALLOWED ✗ | trade declaration (ai.js:517)
+Negotiation                     | ALLOWED ✗ | AI.negotiate ai.js:474
+Submit declarations             | ALLOWED ✗ | AI.declare ai.js:517
+Other municipal contribution    | indirect ✗| the round-R claim produces a Village built and chartered in R+1
+* blocked only incidentally, as noted in §2.
+
+======================================================================
+4. EMPIRICAL CONFIRMATION
+======================================================================
+Method: a read-only runtime wrapper (scratchpad audit-summoning.js) was run on the
+unmodified engine. It used the exact PT007 A1 configuration (Citadel 3:1, foundation cost 1)
+and B1 configuration (3:1, cost 2): seeds 5000–5399, 400 games each.
+
+Neutrality check: observe mode reproduced PT007 raw-A1 and raw-B1 game for game (seed,
+rounds, winner, every player's VP and total production): 400/400 and 400/400 identical.
+
+Newly conjured Lords observed in their appearance round:  5,372 (cost 1) | 5,225 (cost 2)
+  had any stamp ...................................   0  |   0
+  moved in Movement of round R .................... 5,133 (95.6%) | 4,986 (95.4%)
+     mean MP used ................................. 3.3 | 3.4
+     Guardian consumed by a new Lord ..............   3  |   1
+  enrolled / Citadel exchange / ability used ......   0  |   0
+  concluded a negotiation agreement ...............  11  |  24
+  declared CLAIM .................................. 1,290 | 1,151
+     → Village founded in R+1 Resolution .......... 1,236 | 1,115  (about 3 per game)
+     → chartered in that same R+1 Development .....   776 |   680
+     → foundations installed on those Villages
+       in that same R+1 Development ............... 5,069 | 4,176
+     → later became a City (lower bound) ..........   626 |   644
+       of which the eventual winner's .............   442 |   500  (≈1.1–1.25 of the winner's 10 Cities)
+  declared ATTACK .................................  24  |  25
+  declared TRADE ..................................   8  |  21
+  targeted by an enemy attack (passive) ...........  24  |  26
+
+Reproducible examples (node audit-summoning.js observe <cost> 400; PT007 config):
+  cost 1, seed 5000, round 4:  Blue's Ghost Who Refuses to Fade#9 appears in Development
+                               and moves 1 MP in the same round's Movement.
+  cost 1, seed 5000, round 7:  Blue's Ghost Who Refuses to Fade#11 appears and moves 5 MP
+                               (task: found a Village at 0SU).
+  cost 1, seed 5000, round 12: Blue's Architect of Destiny#15 appears and declares a claim;
+                               in round 13 Resolution the claim founds a Village.
+  cost 1, seed 5016, round 15: Red's Tyrant Flame#18 appears and declares an attack
+                               (resolved in round 16).
+  cost 1, seed 5052, round 4:  Yellow's Ghost Who Refuses to Fade#11 appears, concludes a
+                               trade agreement in Negotiation and declares a trade.
+  cost 2, seed 5000, round 14: Blue's Architect of Destiny#11 appears, moves 3 MP and
+                               declares a claim; the Village is founded in round 15.
+  cost 2, seed 5046, round 16: Green's Living Fracture#17 appears and declares an attack.
+
+======================================================================
+5. COUNTERFACTUAL IMPACT (exploratory; not an authorized playtest)
+======================================================================
+"Enforce" mode applied the clarified rule through runtime wrappers only. In the round of
+appearance a new Lord received 0 MP, was excluded from negotiation, and had its declaration
+reset to Pass. The same seeds and configuration were used.
+
+                                  Cost 1                     Cost 2
+                           observed → enforced         observed → enforced
+Mean game length           20.20 → 21.35 (+1.15)       28.47 → 29.50 (+1.03)
+  paired Δ, 95% CI         +1.15 ± 0.17                +1.03 ± 0.20
+  games longer/shorter     245 / 35                    231 / 56
+First Charter (any)        8.79 → 8.79                 14.70 → 14.70
+First City (any)           13.92 → 14.04               21.61 → 21.69
+Winner 1st→10th City       5.82 → 6.79  (t=5.8)        6.61 → 7.43  (t=4.9)
+Winner 5th→10th City       2.97 → 3.51  (+18%, t=5.0)  3.03 → 3.47  (+15%, t=4.1)
+Cities per game            15.6 → 16.2                 13.4 → 14.0
+Zero-VP non-winners        61.1% → 55.2%               73.8% → 69.6%
+Runner-up VP               3.94 → 4.36                 2.65 → 2.93
+
+Interpretation:
+  • Early game is unaffected (first Charter is identical). About 99% of conjurations come
+    after the first Charter.
+  • The defect speeds up the post-Charter snowball. The leader converts each new Lord into
+    a Village roughly one round sooner, and the shortfall compounds over about 15 Lords.
+  • It is a CONTRIBUTOR to municipal acceleration, not the main cause. With enforcement, the
+    5→10 City interval is still about 3.5 rounds. PT008's snowball / zero-VP question remains open.
+  • Caveat: the AI was not made aware of the rule. It still plans a task for a resting Lord.
+    An authorized implementation could produce slightly different numbers.
+
+======================================================================
+6. AFFECTED PLAYTESTS
+======================================================================
+The behaviour has been unchanged since the first engine commit (1645bf4). Every engine
+revision used in PT001–PT007 has it.
+
+  • Absolute pace metrics (game length, City intervals, zero-VP shares, municipal tempo) in
+    all reports are overstated by about one round of post-Charter acceleration.
+  • Between-condition comparisons within an experiment are probably robust. All arms shared
+    the defect, and its size was similar at cost 1 and cost 2 (+1.15 vs +1.03 rounds).
+    Magnitudes may shift slightly in conditions with more conjurations.
+  • Most exposed: PT006 and PT007 conclusions about late-game municipal intervals, and any
+    statement that relies on the 3-round 5→10 City interval.
+  • Least exposed: early-game findings (Initiate production PT002/PT004/PT005, remote
+    Citadel PT003, first-Charter timing). Pre-Charter conjuration is rare.
+  • Measured directly only for the PT007 A1/B1 conditions. These equal the PT005 control and
+    PT006 cost 1/2. The other conditions were not re-run.
+
+======================================================================
+7. PREMATURE PRODUCTION AUDIT
+======================================================================
+Finding: no premature same-Development production.
+  • production (3a) runs before conjuration (3b), abilities (3c, including Abyss Eater's free
+    foundation), the Citadel (3d) and construction / chartering / City completion (3e).
+  • Identity check, every player-Development in all 800 observed games (30,724 cost 1 +
+    43,948 cost 2): resources produced = rawProduction() of the board at the start of
+    Development, plus or minus Situation modifiers. Mismatches: 0.
+  • Foundations built (48,170 | 44,997), charters (6,570 | 6,236) and Cities (5,102 | 4,423)
+    created in Development all first produce in the following round's Development.
+
+Points for a PI ruling:
+  (a) Situation-granted free foundations installed in Circumstance of round R are produced in
+      that same round's Development: 294 (cost 1) and 601 (cost 2) instances; 0 observed in
+      Resolution. This is not "same Development", but they produce in their round of creation.
+  (b) A Village founded by a claim in Resolution of round R can produce in that round's
+      Development, through a sponsor that holds stamps (rawProduction, engine.js:998). This is
+      traced in code but not counted. Villages founded by new Lords produce nothing through
+      sponsorship, because those Lords have no stamps.
+  (c) City VP is awarded immediately on completion (checkCity, engine.js:1257) and can end
+      the game in that Development. This is VP, not production. Please confirm it is intended.
+
+======================================================================
+8. PASSIVE PARTICIPATION: AMBIGUITIES FOR THE PI
+======================================================================
+Treated as passive presence, allowed by the current code (please confirm):
+  P1 Being attacked or defending. An attack declared against a new Lord in round R resolves
+     in R+1, after the Lord is eligible. No defence is possible inside round R, because
+     Resolution comes before Development. Observed 24–26 times per 400 games.
+  P2 Occupancy. A new Lord standing on a site may block or contest other Lords' claims
+     (canClaimSite, engine.js:353). Does a resting Lord exert occupancy?
+  P3 Capacity. A new Lord counts toward the Lord limit immediately (capacity, engine.js:344).
+     This seems necessary.
+  P4 Situation selection. pickLordForSituation (situations.js:24) has no born check. Under
+     the current card timings no card can select a new Lord in its appearance round, because
+     Circumstance and Resolution come first and Development offers are player-level. A future
+     Movement- or Declaration-timed card would need a ruling.
+  P5 Spawn placement. A new Lord occupies a settlement slot when it appears. This is presence,
+     not a choice by the Lord.
+  P6 Statistics. lordRounds counts new Lords (analytics only).
+
+Treated as voluntary and therefore forbidden under the clarification (please confirm):
+  V1 The Cestor's Guardian bonus triggered by a new Lord's movement.
+  V2 Non-binding negotiation agreements. These are player-level but are attributed to a
+     Lord.
+  V3 Is "Pass" itself a declaration? Recommended: a new Lord submits nothing and is
+     treated as Pass.
+
+======================================================================
+9. RECOMMENDED CORRECTIVE IMPLEMENTATION (not applied; awaits authorization)
+======================================================================
+  1. Add one engine predicate, isActive(st, l) = l.born < st.round. Exempt starter Lords
+     created at setup.
+  2. Enforce it in the engine, not only in the AI, so the browser's human play obeys it too:
+       baseMovement / moveAlong → 0 MP; negotiate → exclude; declaration → force Pass;
+       resolveClaim / resolution → reject an inactive declarer.
+     Add defensive guards in enroll, citadelEligible, canUse, Guardian use and sponsor-based
+     canInstall, so the protection no longer depends on phase order.
+  3. Make the AI aware of the rule: no task for a resting Lord. Log
+     "✨ X rests (newly conjured)" and add a counter.
+  4. Bump simVersion. Re-run the PT005/PT007-A1 control as the new reference baseline before
+     PT008. Optionally re-run PT006/PT007 to revalidate late-game interval findings.
+  5. Apply the PI rulings on §7(a–c) and §8 in the same revision.
+
+Files: diagnostic script and raw outputs are in the scratchpad (audit-summoning.js,
+audit-{observe,enforce}-c{1,2}.json, cmp.js). Nothing was committed.

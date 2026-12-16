@@ -1,0 +1,2 @@
+both 2 {"capChecks":283352,"started_Corner":4095,"startPhase_development":6392,"maxPending":10,"appear_in_development":4510,"delay_Corner_1":2657,"started_Face":756,"delay_Face_3":628,"started_Edge":1541,"startedUsingCapacityGainedThisRound":138,"delay_Edge_2":1225}
+{"Corner":[{"seed":5000,"owner":"Blue","name":"Blue's Ghost Who Refuses to Fade#9","started":4,"born":5}],"Edge":[{"seed":5001,"owner":"Red","name":"Red's Blind Oracle#10","started":9,"born":11}],"Face":[{"seed":5000,"owner":"Yellow","name":"Yellow's Living Archive#30","started":19,"born":22}]}

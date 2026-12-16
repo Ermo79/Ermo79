@@ -1,0 +1,53 @@
+observe 2 {"occChecks":66722,"enrollments_Practitioner":987,"span_Practitioner_2":963,"completedOnSchedule_Practitioner":963,"enrollments_Exemplar":343,"span_Exemplar_3":331,"completedOnSchedule_Exemplar":331,"gapToNextLevel_7":12,"blockedDevelopments":11,"span_Practitioner_3":6,"completedLate_Practitioner":9,"enrollments_Initiate":45,"span_Initiate_1":42,"completedOnSchedule_Initiate":42,"completedInEnrollmentDevelopment_Initiate":42,"declWhileEnrolled_attack":6,"gapToNextLevel_6":31,"span_Practitioner_1":9,"completedEarly_Practitioner":9,"completedInEnrollmentDevelopment_Practitioner":9,"gapToNextLevel_4":26,"gapToNextLevel_5":17,"gapToNextLevel_9":30,"gapToNextLevel_1":118,"gapToNextLevel_2":50,"gapToNextLevel_3":46,"abilityUsedWhileEnrolled_movement":38,"gapToNextLevel_8":7,"span_Exemplar_4":1,"completedLate_Exemplar":2,"span_Practitioner_4":3,"span_Exemplar_2":3,"completedEarly_Exemplar":3,"span_Exemplar_5":1,"abilityUsedInCompletionDevelopment_Practitioner":5}
+{
+ "Practitioner": {
+  "seed": 5000,
+  "lord": "Red's Clean Slate#3",
+  "inst": "Library",
+  "enrolled": 8,
+  "completed": 9,
+  "need": 2,
+  "bonus": 0,
+  "blocked": 0
+ },
+ "Exemplar": {
+  "seed": 5000,
+  "lord": "Red's Clean Slate#3",
+  "inst": "Library",
+  "enrolled": 16,
+  "completed": 18,
+  "need": 3,
+  "bonus": 0,
+  "blocked": 0
+ },
+ "Initiate": {
+  "seed": 5002,
+  "lord": "Yellow's Horizon Vessel#27",
+  "inst": "Laboratory",
+  "enrolled": 39,
+  "completed": 39,
+  "need": 1,
+  "bonus": 0,
+  "blocked": 0
+ },
+ "Practitioner_early": {
+  "seed": 5005,
+  "lord": "Yellow's Prophet of Unfolding#1",
+  "inst": "Observatory",
+  "enrolled": 10,
+  "completed": 10,
+  "need": 2,
+  "bonus": 0,
+  "blocked": 0
+ },
+ "Exemplar_early": {
+  "seed": 5085,
+  "lord": "Red's Echo of the Archive#1",
+  "inst": "Monastery",
+  "enrolled": 5,
+  "completed": 6,
+  "need": 3,
+  "bonus": 0,
+  "blocked": 0
+ }
+}
