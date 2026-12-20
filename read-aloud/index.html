@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Read Aloud with Michael</title>
-<meta name="claude:search" content="A read-aloud tool: paste any text and it is narrated by Michael, a natural American male voice that runs on the device. It makes an MP3 file you can play and save. Bold red header, one large text box, a progress bar and a download button, like a simple text-to-speech or audiobook maker.">
+<meta name="claude:search" content="A read-aloud tool: paste any text and it is narrated by Michael or one of 27 other natural American and British voices that run on the device, with a voice menu and a sample button. It makes an MP3 file you can play and save. Bold red header, one large text box, a progress bar and a download button, like a simple text-to-speech or audiobook maker.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#141210);--ink:light-dark(#161412,#f4f1ec);--soft:light-dark(#6b645c,#a8a097);--line:light-dark(#e4dfd8,#34302b);--field:light-dark(#f6f3ef,#1f1c19);--red:#d93a22}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -44,7 +44,7 @@ ol{padding-left:22px}
 <body>
 <header><div>
   <h1>Read Aloud with Michael</h1>
-  <p>Paste any text. Michael reads it and makes an MP3 you can keep. Free, and it runs on your phone.</p>
+  <p>Paste any text. Michael, or any of 27 other voices, reads it and makes an MP3 you can keep. Free, and it runs on your phone.</p>
 </div></header>
 
 <main>
@@ -52,6 +52,14 @@ ol{padding-left:22px}
     <label for="src">Text to read</label>
     <textarea id="src" placeholder="Press and hold here, then tap Paste"></textarea>
     <p class="small" id="count"></p>
+
+    <label for="voice">Voice</label>
+    <div class="row" style="margin-top:0">
+      <div><select id="voice"></select></div>
+      <button class="alt" id="try" type="button">Try this voice</button>
+    </div>
+    <audio id="sample" controls hidden></audio>
+    <p class="small">Letters are Kokoro's own quality grades, A best. Each new voice is a small download (about half a megabyte) the first time you use it.</p>
 
     <div class="row">
       <div>
@@ -67,7 +75,7 @@ ol{padding-left:22px}
     </div>
 
     <button class="go" id="go" type="submit">Make MP3</button>
-    <p class="small">The first time, Michael's voice (92 MB) downloads once and stays on your phone. Use Wi-Fi for that.</p>
+    <p class="small">The first time, the voice engine (92 MB) downloads once and stays on your phone. Use Wi-Fi for that.</p>
   </form>
 
   <section class="card" id="work" hidden>
@@ -97,8 +105,8 @@ ol{padding-left:22px}
     </ol>
   </details>
   <details>
-    <summary>About Michael</summary>
-    <p>Michael is the Kokoro-82M open-source voice, the same one built into your PCP app. It runs inside this page on your phone, so your text is never sent to a voice service and there is no cost or limit. A long article can take a few minutes: keep this screen open until it finishes.</p>
+    <summary>About the voices</summary>
+    <p>All 28 voices come from Kokoro-82M, the open-source voice system behind Michael in your PCP app. They share one voice engine, so after the first download each extra voice adds only about half a megabyte. It runs inside this page on your phone, so your text is never sent to a voice service and there is no cost or limit. A long article can take a few minutes: keep this screen open until it finishes.</p>
   </details>
 </main>
 
@@ -106,7 +114,19 @@ ol{padding-left:22px}
 <script>
 {
 const $ = (id) => document.getElementById(id);
-const src = $("src"), go = $("go"), err = $("err");
+const src = $("src"), go = $("go"), err = $("err"), voiceSel = $("voice");
+// Kokoro v1.0 English voices with the model card's overall grades.
+const VOICES = [
+  ["American women", [["af_heart","Heart","A"],["af_bella","Bella","A-"],["af_nicole","Nicole (soft)","B-"],["af_aoede","Aoede","C+"],["af_kore","Kore","C+"],["af_sarah","Sarah","C+"],["af_alloy","Alloy","C"],["af_nova","Nova","C"],["af_sky","Sky","C-"],["af_jessica","Jessica","D"],["af_river","River","D"]]],
+  ["American men", [["am_michael","Michael","C+"],["am_fenrir","Fenrir","C+"],["am_puck","Puck","C+"],["am_echo","Echo","D"],["am_eric","Eric","D"],["am_liam","Liam","D"],["am_onyx","Onyx","D"],["am_santa","Santa","D-"],["am_adam","Adam","F+"]]],
+  ["British women", [["bf_emma","Emma","B-"],["bf_isabella","Isabella","C"],["bf_alice","Alice","D"],["bf_lily","Lily","D"]]],
+  ["British men", [["bm_fable","Fable","C"],["bm_george","George","C"],["bm_lewis","Lewis","D+"],["bm_daniel","Daniel","D"]]],
+];
+const voiceName = {};
+voiceSel.innerHTML = VOICES.map(([g, vs]) => '<optgroup label="' + g + '">' + vs.map(([id, n, gr]) => { voiceName[id] = n.replace(/ \(.*/, ""); return '<option value="' + id + '">' + n + ' — ' + gr + '</option>'; }).join("") + '</optgroup>').join("");
+voiceSel.value = "am_michael";
+try { const v = localStorage.getItem("ra-voice"); if (v && voiceName[v]) voiceSel.value = v; } catch {}
+voiceSel.addEventListener("change", () => { try { localStorage.setItem("ra-voice", voiceSel.value); } catch {} $("sample").hidden = true; });
 let worker = null, encoder = null, parts = [], blob = null, fileName = "reading.mp3", url = null, startTime = 0, wakeLock = null;
 let downloads = null;
 
@@ -155,21 +175,16 @@ function encode(f) {
 }
 
 async function keepAwake() { try { wakeLock = await navigator.wakeLock?.request("screen"); } catch {} }
-function done() { go.disabled = false; $("work").hidden = true; try { wakeLock?.release(); } catch {} wakeLock = null; }
+function done() { go.disabled = false; $("try").disabled = false; $("work").hidden = true; try { wakeLock?.release(); } catch {} wakeLock = null; }
 function stop() { if (worker) { worker.terminate(); worker = null; } done(); }
 $("stop").addEventListener("click", stop);
 
-$("form").addEventListener("submit", (e) => {
-  e.preventDefault();
-  err.textContent = "";
-  const text = src.value.trim();
-  if (!text) { err.textContent = "Paste some text first."; return; }
-  const chunks = chunkText(text);
-  fileName = (text.split(/\s+/).slice(0, 6).join(" ").replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-").slice(0, 50) || "reading") + ".mp3";
-  go.disabled = true;
-  $("result").hidden = true;
+// Read `chunks` aloud with `voice`, encoding MP3 as pieces arrive; calls onFinish(blob).
+function run(chunks, voice, rate, title, onFinish) {
+  const who = voiceName[voice];
+  go.disabled = true; $("try").disabled = true;
   $("work").hidden = false;
-  $("workTitle").textContent = "Getting Michael ready…";
+  $("workTitle").textContent = "Getting " + who + " ready…";
   $("workInfo").textContent = "";
   setBar(0);
   parts = [];
@@ -177,44 +192,72 @@ $("form").addEventListener("submit", (e) => {
   keepAwake();
 
   if (!worker) worker = new Worker("js/worker.js", { type: "module" });
-  const rate = Number($("speed").value);
   let next = 0, received = 0;
   const gap = new Float32Array(Math.round(24000 * 0.15));
+  const send = () => { worker.postMessage({ type: "speak", id: next, text: chunks[next], rate, voice }); next++; };
 
   worker.onmessage = ({ data: m }) => {
     if (m.type === "progress") {
       setBar(m.loaded / m.total);
-      $("workInfo").textContent = "Downloading Michael's voice: " + Math.round(m.loaded / 1048576) + " of " + Math.round(m.total / 1048576) + " MB (only the first time)";
+      $("workInfo").textContent = "Downloading the voice engine: " + Math.round(m.loaded / 1048576) + " of " + Math.round(m.total / 1048576) + " MB (only the first time)";
     } else if (m.type === "loaded") {
       startTime = performance.now();
       setBar(0);
-      $("workTitle").textContent = "Michael is reading…";
-      $("workInfo").textContent = chunks.length + " parts to read.";
+      $("workTitle").textContent = title.replace("%", who);
+      $("workInfo").textContent = chunks.length > 1 ? chunks.length + " parts to read." : "";
       // Two pieces in flight keeps the worker busy without piling up memory.
-      for (; next < Math.min(2, chunks.length); next++) worker.postMessage({ type: "speak", id: next, text: chunks[next], rate });
+      while (next < Math.min(2, chunks.length)) send();
     } else if (m.type === "audio") {
       encode(m.samples);
       encode(gap);
       received++;
-      if (next < chunks.length) { worker.postMessage({ type: "speak", id: next, text: chunks[next], rate }); next++; }
+      if (next < chunks.length) send();
       setBar(received / chunks.length);
       const el = (performance.now() - startTime) / 1000;
-      $("workInfo").textContent = "Part " + received + " of " + chunks.length + ". About " + fmt(el / received * (chunks.length - received)) + " left.";
-      if (received === chunks.length) finish();
+      if (chunks.length > 1) $("workInfo").textContent = "Part " + received + " of " + chunks.length + ". About " + fmt(el / received * (chunks.length - received)) + " left.";
+      if (received === chunks.length) {
+        const tail = encoder.flush();
+        if (tail.length) parts.push(new Uint8Array(tail));
+        const out = new Blob(parts, { type: "audio/mpeg" });
+        parts = [];
+        done();
+        onFinish(out);
+      }
     } else if (m.type === "error") {
       err.textContent = "Something went wrong: " + m.message;
       stop();
     }
   };
-  worker.onerror = (ev) => { err.textContent = "Michael could not start here. " + (ev.message || ""); stop(); };
-  worker.postMessage({ type: "load" });
+  worker.onerror = (ev) => { err.textContent = "The voice could not start here. " + (ev.message || ""); stop(); };
+  worker.postMessage({ type: "load", voice });
+}
+
+let sampleUrl = null;
+$("try").addEventListener("click", () => {
+  err.textContent = "";
+  const v = voiceSel.value;
+  run(["Hi, I'm " + voiceName[v] + ". This is how I sound when I read your text aloud."], v, Number($("speed").value), "Making a sample of %…", (b) => {
+    if (sampleUrl) URL.revokeObjectURL(sampleUrl);
+    sampleUrl = URL.createObjectURL(b);
+    const a = $("sample");
+    a.src = sampleUrl; a.hidden = false;
+    a.play().catch(() => {});
+  });
 });
 
-function finish() {
-  const tail = encoder.flush();
-  if (tail.length) parts.push(new Uint8Array(tail));
-  blob = new Blob(parts, { type: "audio/mpeg" });
-  parts = [];
+$("form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  err.textContent = "";
+  const text = src.value.trim();
+  if (!text) { err.textContent = "Paste some text first."; return; }
+  const v = voiceSel.value;
+  fileName = (text.split(/\s+/).slice(0, 6).join(" ").replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-").slice(0, 44) || "reading") + "-" + voiceName[v] + ".mp3";
+  $("result").hidden = true;
+  run(chunkText(text), v, Number($("speed").value), "% is reading…", finish);
+});
+
+function finish(b) {
+  blob = b;
   if (url) URL.revokeObjectURL(url);
   url = URL.createObjectURL(blob);
   $("player").src = url;

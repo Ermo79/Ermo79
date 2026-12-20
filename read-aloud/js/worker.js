@@ -1,7 +1,7 @@
-// Michael (Kokoro-82M) voice engine, in a module Web Worker.
+// Kokoro-82M voice engine (Michael and the other English voices), in a module Web Worker.
 // Adapted from the PCP app's built-in voice engine.
 //
-// In:  { type: 'load' } | { type: 'speak', id, text, rate }
+// In:  { type: 'load', voice } | { type: 'speak', id, text, rate, voice }
 // Out: { type: 'progress', loaded, total } | { type: 'loaded' }
 //      | { type: 'audio', id, samples, sampleRate } | { type: 'error', id, message }
 
@@ -15,7 +15,7 @@ ort.env.wasm.numThreads = 1;
 ort.env.wasm.wasmPaths = new URL('../vendor/ort/', import.meta.url).href;
 
 let session = null;
-let voice = null;
+const voices = new Map(); // voice id → Float32Array style table, loaded on first use
 
 async function openCache() {
   try {
@@ -75,16 +75,26 @@ async function loadModel() {
   return model;
 }
 
-async function load() {
-  if (session) return;
-  const voiceFile = (await getManifest()).voice;
-  const [model, voiceBuf] = await Promise.all([loadModel(), cachedFetch(new URL(voiceFile, DIR).href)]);
-  voice = new Float32Array(voiceBuf);
-  session = await ort.InferenceSession.create(model, { executionProviders: ['wasm'] });
+async function getVoice(id) {
+  if (!/^[ab][fm]_[a-z]+$/.test(id)) throw new Error('Unknown voice: ' + id);
+  if (!voices.has(id)) {
+    const dir = new URL((await getManifest()).voices, DIR);
+    voices.set(id, new Float32Array(await cachedFetch(new URL(id + '.bin.wasm', dir).href)));
+  }
+  return voices.get(id);
 }
 
-async function speak(text, rate) {
-  const ids = tokenize(await textToPhonemes(text, phonemize));
+async function load(voiceId) {
+  if (!session) {
+    const model = await loadModel();
+    session = await ort.InferenceSession.create(model, { executionProviders: ['wasm'] });
+  }
+  await getVoice(voiceId);
+}
+
+async function speak(text, rate, voiceId) {
+  const voice = await getVoice(voiceId);
+  const ids = tokenize(await textToPhonemes(text, phonemize, voiceId[0] === 'b'));
   if (ids.length <= 2) return new Float32Array(0);
   const off = styleOffset(ids.length);
   const idName = session.inputNames.find((n) => /token|input_ids/.test(n)) || session.inputNames[0];
@@ -104,11 +114,11 @@ self.onmessage = (e) => {
   queue = queue.then(async () => {
     try {
       if (msg.type === 'load') {
-        await load();
+        await load(msg.voice);
         self.postMessage({ type: 'loaded' });
       } else if (msg.type === 'speak') {
-        await load();
-        const samples = await speak(msg.text, msg.rate);
+        await load(msg.voice);
+        const samples = await speak(msg.text, msg.rate, msg.voice);
         self.postMessage({ type: 'audio', id: msg.id, samples, sampleRate: KOKORO_SAMPLE_RATE }, [samples.buffer]);
       }
     } catch (err) {

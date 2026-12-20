@@ -82,22 +82,24 @@ export function splitPunctuation(text) {
   return out;
 }
 
-/** Kokoro's fixes to espeak-ng output for American English. */
-export function postProcessPhonemes(p) {
+/** Kokoro's fixes to espeak-ng output. `british` skips the American-only fix. */
+export function postProcessPhonemes(p, british = false) {
   return p
     .replace(/kəkˈoːɹoʊ/g, 'kˈoʊkəɹoʊ').replace(/kəkˈɔːɹəʊ/g, 'kˈəʊkəɹəʊ')
     .replace(/ʲ/g, 'j').replace(/r/g, 'ɹ').replace(/x/g, 'k').replace(/ɬ/g, 'l')
     .replace(/(?<=[a-zɹː])(?=hˈʌndɹɪd)/g, ' ')
     .replace(/ z(?=[;:,.!?¡¿—…"«»“” ]|$)/g, 'z')
-    .replace(/(?<=nˈaɪn)ti(?!ː)/g, 'di')
+    .replace(british ? /(?!)/g : /(?<=nˈaɪn)ti(?!ː)/g, 'di')
     .trim();
 }
 
-/** Text → phoneme string. `phonemize(text, 'en-us')` must resolve to an array of phoneme strings. */
-export async function textToPhonemes(text, phonemize) {
+/** Text → phoneme string. `phonemize(text, lang)` must resolve to an array of phoneme strings.
+ *  British voices (ids starting with "b") use espeak's "en" (British) pronunciation, as kokoro-js does. */
+export async function textToPhonemes(text, phonemize, british = false) {
+  const lang = british ? 'en' : 'en-us';
   const parts = splitPunctuation(normalizeText(text));
-  const done = await Promise.all(parts.map(async ({ match, text: t }) => (match ? t : (await phonemize(t, 'en-us')).join(' '))));
-  return postProcessPhonemes(done.join(''));
+  const done = await Promise.all(parts.map(async ({ match, text: t }) => (match ? t : (await phonemize(t, lang)).join(' '))));
+  return postProcessPhonemes(done.join(''), british);
 }
 
 /** Phoneme string → token ids, wrapped in the start/end pad and truncated to the model's limit. */
