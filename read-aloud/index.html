@@ -59,7 +59,7 @@ ol{padding-left:22px}
       <button class="alt" id="try" type="button">Try this voice</button>
     </div>
     <audio id="sample" controls hidden></audio>
-    <p class="small">Letters are Kokoro's own quality grades, A best. Each new voice is a small download (about half a megabyte) the first time you use it.</p>
+    <p class="small">✓ means the voice is already on your phone. Letters are Kokoro's own quality grades, A best. Each new voice is a small download (about half a megabyte) the first time you use it.</p>
 
     <div class="row">
       <div>
@@ -122,8 +122,28 @@ const VOICES = [
   ["British women", [["bf_emma","Emma","B-"],["bf_isabella","Isabella","C"],["bf_alice","Alice","D"],["bf_lily","Lily","D"]]],
   ["British men", [["bm_fable","Fable","C"],["bm_george","George","C"],["bm_lewis","Lewis","D+"],["bm_daniel","Daniel","D"]]],
 ];
-const voiceName = {};
-voiceSel.innerHTML = VOICES.map(([g, vs]) => '<optgroup label="' + g + '">' + vs.map(([id, n, gr]) => { voiceName[id] = n.replace(/ \(.*/, ""); return '<option value="' + id + '">' + n + ' — ' + gr + '</option>'; }).join("") + '</optgroup>').join("");
+const voiceName = {}, voiceLabel = {};
+voiceSel.innerHTML = VOICES.map(([g, vs]) => '<optgroup label="' + g + '">' + vs.map(([id, n, gr]) => { voiceName[id] = n.replace(/ \(.*/, ""); voiceLabel[id] = n + ' — ' + gr; return '<option value="' + id + '">' + voiceLabel[id] + '</option>'; }).join("") + '</optgroup>').join("");
+
+// Put a ✓ by voices already saved on this phone. The voice engine keeps each voice file in
+// Cache Storage after its first use; where that can't be read, fall back to a list kept here.
+const CACHE = "read-aloud-michael-v1";
+const voiceUrl = (id) => new URL("vendor/kokoro/voices/" + id + ".bin.wasm", location.href).href;
+const usedList = () => { try { return JSON.parse(localStorage.getItem("ra-saved") || "[]"); } catch { return []; } };
+function markUsed(id) { try { const l = usedList(); if (!l.includes(id)) { l.push(id); localStorage.setItem("ra-saved", JSON.stringify(l)); } } catch {} }
+async function refreshMarks() {
+  let saved = null;
+  try {
+    const cache = await Promise.race([caches.open(CACHE), new Promise((r) => setTimeout(() => r(null), 3000))]);
+    if (cache) {
+      saved = new Set();
+      await Promise.all(Object.keys(voiceName).map(async (id) => { if (await cache.match(voiceUrl(id))) saved.add(id); }));
+    }
+  } catch { saved = null; }
+  if (!saved) saved = new Set(usedList());
+  for (const o of voiceSel.options) o.textContent = (saved.has(o.value) ? "✓ " : "") + voiceLabel[o.value];
+}
+refreshMarks();
 voiceSel.value = "am_michael";
 try { const v = localStorage.getItem("ra-voice"); if (v && voiceName[v]) voiceSel.value = v; } catch {}
 voiceSel.addEventListener("change", () => { try { localStorage.setItem("ra-voice", voiceSel.value); } catch {} $("sample").hidden = true; });
@@ -221,7 +241,9 @@ function run(chunks, voice, rate, title, onFinish) {
         const out = new Blob(parts, { type: "audio/mpeg" });
         parts = [];
         done();
+        markUsed(voice);
         onFinish(out);
+        setTimeout(refreshMarks, 500); // the worker saves the voice file in the background
       }
     } else if (m.type === "error") {
       err.textContent = "Something went wrong: " + m.message;
