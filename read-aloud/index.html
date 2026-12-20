@@ -147,7 +147,7 @@ refreshMarks();
 voiceSel.value = "am_michael";
 try { const v = localStorage.getItem("ra-voice"); if (v && voiceName[v]) voiceSel.value = v; } catch {}
 voiceSel.addEventListener("change", () => { try { localStorage.setItem("ra-voice", voiceSel.value); } catch {} $("sample").hidden = true; });
-let worker = null, encoder = null, parts = [], blob = null, fileName = "reading.mp3", url = null, startTime = 0, wakeLock = null;
+let encoder = null, parts = [], blob = null, fileName = "reading.mp3", url = null, startTime = 0, wakeLock = null;
 let downloads = null;
 
 window.claude?.use?.("downloads").then((d) => { downloads = d; }).catch(() => {});
@@ -196,10 +196,17 @@ function encode(f) {
 
 async function keepAwake() { try { wakeLock = await navigator.wakeLock?.request("screen"); } catch {} }
 function done() { go.disabled = false; $("try").disabled = false; $("work").hidden = true; try { wakeLock?.release(); } catch {} wakeLock = null; }
-function stop() { if (worker) { worker.terminate(); worker = null; } done(); }
+function stop() { for (const w of pool) w.terminate(); pool = []; done(); }
 $("stop").addEventListener("click", stop);
 
-// Read `chunks` aloud with `voice`, encoding MP3 as pieces arrive; calls onFinish(blob).
+// How many voice engines to run side by side. Each uses one processor core and its own copy of
+// the voice (a few hundred MB of memory), so phones get at most 3. Saved if the phone shows it can't.
+const cores = navigator.hardwareConcurrency || 2;
+let maxEngines = Math.max(1, Math.min(3, cores - 1));
+try { const m = Number(localStorage.getItem("ra-engines")); if (m >= 1) maxEngines = Math.min(maxEngines, m); } catch {}
+let pool = [];
+
+// Read `chunks` aloud with `voice` on up to maxEngines workers, encoding MP3 in order as pieces arrive.
 function run(chunks, voice, rate, title, onFinish) {
   const who = voiceName[voice];
   go.disabled = true; $("try").disabled = true;
@@ -211,47 +218,81 @@ function run(chunks, voice, rate, title, onFinish) {
   encoder = new lamejs.Mp3Encoder(1, 24000, 64);
   keepAwake();
 
-  if (!worker) worker = new Worker("js/worker.js", { type: "module" });
-  let next = 0, received = 0;
   const gap = new Float32Array(Math.round(24000 * 0.15));
-  const send = () => { worker.postMessage({ type: "speak", id: next, text: chunks[next], rate, voice }); next++; };
+  const results = new Map();   // finished pieces waiting for their turn to be encoded
+  const retry = [];            // pieces given back by an engine that failed
+  let next = 0, written = 0, started = false, finished = false;
+  const want = chunks.length > 2 ? maxEngines : 1;
 
-  worker.onmessage = ({ data: m }) => {
-    if (m.type === "progress") {
-      setBar(m.loaded / m.total);
-      $("workInfo").textContent = "Downloading the voice engine: " + Math.round(m.loaded / 1048576) + " of " + Math.round(m.total / 1048576) + " MB (only the first time)";
-    } else if (m.type === "loaded") {
-      startTime = performance.now();
-      setBar(0);
-      $("workTitle").textContent = title.replace("%", who);
-      $("workInfo").textContent = chunks.length > 1 ? chunks.length + " parts to read." : "";
-      // Two pieces in flight keeps the worker busy without piling up memory.
-      while (next < Math.min(2, chunks.length)) send();
-    } else if (m.type === "audio") {
-      encode(m.samples);
-      encode(gap);
-      received++;
-      if (next < chunks.length) send();
-      setBar(received / chunks.length);
-      const el = (performance.now() - startTime) / 1000;
-      if (chunks.length > 1) $("workInfo").textContent = "Part " + received + " of " + chunks.length + ". About " + fmt(el / received * (chunks.length - received)) + " left.";
-      if (received === chunks.length) {
-        const tail = encoder.flush();
-        if (tail.length) parts.push(new Uint8Array(tail));
-        const out = new Blob(parts, { type: "audio/mpeg" });
-        parts = [];
-        done();
-        markUsed(voice);
-        onFinish(out);
-        setTimeout(refreshMarks, 500); // the worker saves the voice file in the background
-      }
-    } else if (m.type === "error") {
-      err.textContent = "Something went wrong: " + m.message;
-      stop();
-    }
+  const nextPiece = () => (retry.length ? retry.shift() : next < chunks.length ? next++ : -1);
+  const feed = (w) => {
+    const i = nextPiece();
+    w.busy = i;
+    if (i >= 0) w.postMessage({ type: "speak", id: i, text: chunks[i], rate, voice });
   };
-  worker.onerror = (ev) => { err.textContent = "The voice could not start here. " + (ev.message || ""); stop(); };
-  worker.postMessage({ type: "load", voice });
+  const status = () => {
+    if (chunks.length < 2) return;
+    const el = (performance.now() - startTime) / 1000;
+    const eng = pool.filter((w) => w.ready).length;
+    $("workInfo").textContent = "Part " + written + " of " + chunks.length + (written ? ". About " + fmt(el / written * (chunks.length - written)) + " left" : "") + (eng > 1 ? " (" + eng + " engines working)" : "") + ".";
+  };
+  const drop = (w, why) => {
+    w.terminate();
+    pool = pool.filter((x) => x !== w);
+    if (w.busy >= 0) retry.push(w.busy);
+    if (!pool.length) { err.textContent = "Something went wrong: " + why; stop(); return; }
+    // This phone can't run that many engines: remember a lower number for next time.
+    maxEngines = Math.max(1, pool.length);
+    try { localStorage.setItem("ra-engines", String(maxEngines)); } catch {}
+    for (const x of pool) if (x.ready && x.busy < 0) feed(x);
+  };
+  const wire = (w) => {
+    w.ready = false; w.busy = -1;
+    w.onmessage = ({ data: m }) => {
+      if (finished) return;
+      if (m.type === "progress") {
+        if (started) return;
+        setBar(m.loaded / m.total);
+        $("workInfo").textContent = "Downloading the voice engine: " + Math.round(m.loaded / 1048576) + " of " + Math.round(m.total / 1048576) + " MB (only the first time)";
+      } else if (m.type === "loaded") {
+        w.ready = true;
+        if (!started) {
+          started = true;
+          startTime = performance.now();
+          setBar(0);
+          $("workTitle").textContent = title.replace("%", who);
+          $("workInfo").textContent = chunks.length > 1 ? chunks.length + " parts to read." : "";
+          // The voice is saved on the phone now, so extra engines load it from there.
+          while (pool.length < want) { const x = new Worker("js/worker.js", { type: "module" }); pool.push(x); wire(x); x.postMessage({ type: "load", voice }); }
+        }
+        feed(w);
+      } else if (m.type === "audio") {
+        results.set(m.id, m.samples);
+        feed(w);
+        while (results.has(written)) { encode(results.get(written)); encode(gap); results.delete(written); written++; }
+        setBar(written / chunks.length);
+        status();
+        if (written === chunks.length) {
+          finished = true;
+          const tail = encoder.flush();
+          if (tail.length) parts.push(new Uint8Array(tail));
+          const out = new Blob(parts, { type: "audio/mpeg" });
+          parts = [];
+          done();
+          markUsed(voice);
+          onFinish(out);
+          setTimeout(refreshMarks, 500); // the worker saves the voice file in the background
+        }
+      } else if (m.type === "error") {
+        drop(w, m.message);
+      }
+    };
+    w.onerror = (ev) => { ev.preventDefault?.(); drop(w, ev.message || "the voice could not start here"); };
+  };
+
+  if (!pool.length) pool.push(new Worker("js/worker.js", { type: "module" }));
+  // Engines kept from the last run start again; their model is already loaded.
+  for (const w of pool) { wire(w); w.postMessage({ type: "load", voice }); }
 }
 
 let sampleUrl = null;

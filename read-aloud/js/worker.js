@@ -11,7 +11,7 @@ import { textToPhonemes, tokenize, styleOffset, KOKORO_SAMPLE_RATE } from './kok
 
 const DIR = new URL('../vendor/kokoro/', import.meta.url);
 const CACHE = 'read-aloud-michael-v1';
-ort.env.wasm.numThreads = 1;
+ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
 ort.env.wasm.wasmPaths = new URL('../vendor/ort/', import.meta.url).href;
 
 let session = null;
