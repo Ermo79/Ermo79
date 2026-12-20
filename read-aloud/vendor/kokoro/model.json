@@ -1,0 +1,7 @@
+{
+ "name": "kokoro-v1.0.int8.onnx",
+ "size": 92361271,
+ "sha256": "6e742170d309016e5891a994e1ce1559c702a2ccd0075e67ef7157974f6406cb",
+ "parts": ["model.part00.bin.wasm","model.part01.bin.wasm","model.part02.bin.wasm","model.part03.bin.wasm","model.part04.bin.wasm","model.part05.bin.wasm","model.part06.bin.wasm"],
+ "voice": "am_michael.bin.wasm"
+}

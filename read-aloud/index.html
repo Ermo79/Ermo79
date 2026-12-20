@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read Aloud with Michael</title>
+<meta name="claude:search" content="A read-aloud tool: paste any text and it is narrated by Michael, a natural American male voice that runs on the device. It makes an MP3 file you can play and save. Bold red header, one large text box, a progress bar and a download button, like a simple text-to-speech or audiobook maker.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141210);--ink:light-dark(#161412,#f4f1ec);--soft:light-dark(#6b645c,#a8a097);--line:light-dark(#e4dfd8,#34302b);--field:light-dark(#f6f3ef,#1f1c19);--red:#d93a22}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+header{background:var(--red);color:#fff;padding:22px 18px 24px}
+header div,main{max-width:640px;margin:0 auto}
+h1{font-size:34px;line-height:1.05;margin:0 0 6px}
+header p{margin:0;opacity:.93}
+main{padding:18px}
+label{display:block;font-weight:600;margin:0 0 6px}
+textarea,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
+textarea{min-height:200px;resize:vertical}
+textarea:focus,select:focus,button:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+.row{display:flex;gap:12px;align-items:end;margin:14px 0}
+.row>div{flex:1}
+button{font:inherit;font-weight:700;font-size:17px;min-height:52px;border-radius:14px;border:0;padding:0 18px;cursor:pointer}
+.go{width:100%;background:var(--red);color:#fff}
+.alt{background:var(--field);color:var(--ink);border:1.5px solid var(--line)}
+button:disabled{opacity:.5;cursor:default}
+.small{font-size:14px;color:var(--soft);margin:6px 0 0}
+.card{border:1.5px solid var(--line);border-radius:16px;padding:16px;margin:18px 0}
+.card h2{font-size:20px;margin:0 0 4px}
+.bar{height:12px;background:var(--field);border-radius:6px;overflow:hidden;margin:12px 0 6px}
+.bar i{display:block;height:100%;width:0;background:var(--red);transition:width .3s}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.btns button{flex:1 1 140px}
+audio{width:100%;margin-top:12px}
+.err{color:var(--red);font-weight:600}
+[hidden]{display:none!important}
+details{margin:22px 0;font-size:15px;color:var(--soft)}
+summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
+ol{padding-left:22px}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header><div>
+  <h1>Read Aloud with Michael</h1>
+  <p>Paste any text. Michael reads it and makes an MP3 you can keep. Free, and it runs on your phone.</p>
+</div></header>
+
+<main>
+  <form id="form">
+    <label for="src">Text to read</label>
+    <textarea id="src" placeholder="Press and hold here, then tap Paste"></textarea>
+    <p class="small" id="count"></p>
+
+    <div class="row">
+      <div>
+        <label for="speed">Speed</label>
+        <select id="speed">
+          <option value="0.85">Slower</option>
+          <option value="1" selected>Normal</option>
+          <option value="1.15">Faster</option>
+          <option value="1.3">Fastest</option>
+        </select>
+      </div>
+      <button class="alt" id="clear" type="button">Clear</button>
+    </div>
+
+    <button class="go" id="go" type="submit">Make MP3</button>
+    <p class="small">The first time, Michael's voice (92 MB) downloads once and stays on your phone. Use Wi-Fi for that.</p>
+  </form>
+
+  <section class="card" id="work" hidden>
+    <h2 id="workTitle">Working…</h2>
+    <div class="bar"><i id="barFill"></i></div>
+    <p class="small" id="workInfo"></p>
+    <div class="btns"><button class="alt" id="stop" type="button">Stop</button></div>
+  </section>
+
+  <section class="card" id="result" hidden>
+    <h2>Your MP3 is ready</h2>
+    <p class="small" id="resInfo"></p>
+    <audio id="player" controls></audio>
+    <div class="btns"><button class="go" id="save" type="button">Save MP3</button></div>
+    <p class="small" id="saveInfo"></p>
+  </section>
+
+  <p class="err" id="err" role="alert"></p>
+
+  <details>
+    <summary>How to get the text from a web page</summary>
+    <ol>
+      <li>Open the article in Safari.</li>
+      <li>Tap <b>aA</b> in the address bar, then <b>Show Reader</b>. This hides menus and ads.</li>
+      <li>Press and hold on a word, tap <b>Select All</b>, then <b>Copy</b>.</li>
+      <li>Come back here, press and hold in the box, and tap <b>Paste</b>.</li>
+    </ol>
+  </details>
+  <details>
+    <summary>About Michael</summary>
+    <p>Michael is the Kokoro-82M open-source voice, the same one built into your PCP app. It runs inside this page on your phone, so your text is never sent to a voice service and there is no cost or limit. A long article can take a few minutes: keep this screen open until it finishes.</p>
+  </details>
+</main>
+
+<script src="vendor/lame.min.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const src = $("src"), go = $("go"), err = $("err");
+let worker = null, encoder = null, parts = [], blob = null, fileName = "reading.mp3", url = null, startTime = 0, wakeLock = null;
+let downloads = null;
+
+window.claude?.use?.("downloads").then((d) => { downloads = d; }).catch(() => {});
+
+try { const s = localStorage.getItem("ra-speed"); if (s) $("speed").value = s; } catch {}
+$("speed").addEventListener("change", () => { try { localStorage.setItem("ra-speed", $("speed").value); } catch {} });
+
+const words = (t) => (t.trim().match(/\S+/g) || []).length;
+const showCount = () => { const n = words(src.value); $("count").textContent = n ? n.toLocaleString() + " words, about " + Math.max(1, Math.round(n / 150)) + " min of audio" : ""; };
+src.addEventListener("input", showCount);
+
+$("clear").addEventListener("click", () => { src.value = ""; showCount(); src.focus(); });
+
+// Pieces of up to ~250 characters, broken at sentence ends, then commas, then spaces.
+function chunkText(text) {
+  const max = 250;
+  const sentences = text.replace(/\s*\n+\s*/g, "\n").match(/[^.!?…\n]+(?:[.!?…]+["'”’)\]]*|\n|$)/g) || [text];
+  const out = [];
+  let cur = "";
+  for (let s of sentences) {
+    s = s.trim();
+    if (!s) continue;
+    while (s.length > max) {
+      let cut = s.lastIndexOf(",", max); if (cut < 80) cut = s.lastIndexOf(" ", max); if (cut < 40) cut = max;
+      if (cur) { out.push(cur); cur = ""; }
+      out.push(s.slice(0, cut + 1).trim()); s = s.slice(cut + 1).trim();
+    }
+    if ((cur + " " + s).length > max) { if (cur) out.push(cur); cur = s; }
+    else cur = cur ? cur + " " + s : s;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+const fmt = (s) => { s = Math.max(0, Math.round(s)); const m = Math.floor(s / 60); return m ? m + " min " + (s % 60) + " s" : s + " s"; };
+const setBar = (f) => $("barFill").style.width = Math.round(f * 100) + "%";
+
+function encode(f) {
+  const pcm = new Int16Array(f.length);
+  for (let i = 0; i < f.length; i++) { const v = Math.max(-1, Math.min(1, f[i])); pcm[i] = v < 0 ? v * 32768 : v * 32767; }
+  for (let i = 0; i < pcm.length; i += 11520) {
+    const b = encoder.encodeBuffer(pcm.subarray(i, i + 11520));
+    if (b.length) parts.push(new Uint8Array(b));
+  }
+}
+
+async function keepAwake() { try { wakeLock = await navigator.wakeLock?.request("screen"); } catch {} }
+function done() { go.disabled = false; $("work").hidden = true; try { wakeLock?.release(); } catch {} wakeLock = null; }
+function stop() { if (worker) { worker.terminate(); worker = null; } done(); }
+$("stop").addEventListener("click", stop);
+
+$("form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  err.textContent = "";
+  const text = src.value.trim();
+  if (!text) { err.textContent = "Paste some text first."; return; }
+  const chunks = chunkText(text);
+  fileName = (text.split(/\s+/).slice(0, 6).join(" ").replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-").slice(0, 50) || "reading") + ".mp3";
+  go.disabled = true;
+  $("result").hidden = true;
+  $("work").hidden = false;
+  $("workTitle").textContent = "Getting Michael ready…";
+  $("workInfo").textContent = "";
+  setBar(0);
+  parts = [];
+  encoder = new lamejs.Mp3Encoder(1, 24000, 64);
+  keepAwake();
+
+  if (!worker) worker = new Worker("js/worker.js", { type: "module" });
+  const rate = Number($("speed").value);
+  let next = 0, received = 0;
+  const gap = new Float32Array(Math.round(24000 * 0.15));
+
+  worker.onmessage = ({ data: m }) => {
+    if (m.type === "progress") {
+      setBar(m.loaded / m.total);
+      $("workInfo").textContent = "Downloading Michael's voice: " + Math.round(m.loaded / 1048576) + " of " + Math.round(m.total / 1048576) + " MB (only the first time)";
+    } else if (m.type === "loaded") {
+      startTime = performance.now();
+      setBar(0);
+      $("workTitle").textContent = "Michael is reading…";
+      $("workInfo").textContent = chunks.length + " parts to read.";
+      // Two pieces in flight keeps the worker busy without piling up memory.
+      for (; next < Math.min(2, chunks.length); next++) worker.postMessage({ type: "speak", id: next, text: chunks[next], rate });
+    } else if (m.type === "audio") {
+      encode(m.samples);
+      encode(gap);
+      received++;
+      if (next < chunks.length) { worker.postMessage({ type: "speak", id: next, text: chunks[next], rate }); next++; }
+      setBar(received / chunks.length);
+      const el = (performance.now() - startTime) / 1000;
+      $("workInfo").textContent = "Part " + received + " of " + chunks.length + ". About " + fmt(el / received * (chunks.length - received)) + " left.";
+      if (received === chunks.length) finish();
+    } else if (m.type === "error") {
+      err.textContent = "Something went wrong: " + m.message;
+      stop();
+    }
+  };
+  worker.onerror = (ev) => { err.textContent = "Michael could not start here. " + (ev.message || ""); stop(); };
+  worker.postMessage({ type: "load" });
+});
+
+function finish() {
+  const tail = encoder.flush();
+  if (tail.length) parts.push(new Uint8Array(tail));
+  blob = new Blob(parts, { type: "audio/mpeg" });
+  parts = [];
+  if (url) URL.revokeObjectURL(url);
+  url = URL.createObjectURL(blob);
+  $("player").src = url;
+  $("resInfo").textContent = fileName + " · " + (blob.size < 1048576 ? Math.ceil(blob.size / 1024) + " KB" : (blob.size / 1048576).toFixed(1) + " MB");
+  $("saveInfo").textContent = "";
+  done();
+  $("result").hidden = false;
+  $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+$("save").addEventListener("click", async () => {
+  const info = $("saveInfo");
+  if (!blob) return;
+  if (!downloads) { info.textContent = "Saving isn't available in this view. Open this page in the Claude app or at claude.ai and try again."; return; }
+  try {
+    await downloads.save({ filename: fileName, data: blob });
+    info.textContent = "Saved. On iPhone, choose Save to Files to keep it in the Files app.";
+  } catch (e) {
+    const c = e?.code;
+    info.textContent = c === "declined" ? "Not saved. Tap Save MP3 to try again."
+      : c === "rate_limited" ? "One moment, then tap Save MP3 again."
+      : c === "host_unavailable" ? "This app can't save files. Open this page in a browser at claude.ai to save it."
+      : "Couldn't save here (" + (c || "unknown") + ").";
+  }
+});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('textarea').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
