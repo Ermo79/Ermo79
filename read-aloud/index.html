@@ -78,6 +78,12 @@ ol{padding-left:22px}
     <p class="small">The first time, the voice engine (92 MB) downloads once and stays on your phone. Use Wi-Fi for that.</p>
   </form>
 
+  <section class="card" id="resume" hidden>
+    <h2>Pick up where you left off?</h2>
+    <p class="small" id="resumeInfo"></p>
+    <div class="btns"><button class="go" id="resumeGo" type="button">Continue</button><button class="alt" id="resumeDrop" type="button">Discard</button></div>
+  </section>
+
   <section class="card" id="work" hidden>
     <h2 id="workTitle">Working…</h2>
     <div class="bar"><i id="barFill"></i></div>
@@ -196,32 +202,57 @@ function encode(f) {
 
 async function keepAwake() { try { wakeLock = await navigator.wakeLock?.request("screen"); } catch {} }
 function done() { go.disabled = false; $("try").disabled = false; $("work").hidden = true; try { wakeLock?.release(); } catch {} wakeLock = null; }
-function stop() { for (const w of pool) w.terminate(); pool = []; done(); }
-$("stop").addEventListener("click", stop);
+function stop() { for (const w of pool) w.terminate(); pool = []; try { localStorage.removeItem("ra-running"); } catch {} done(); }
+$("stop").addEventListener("click", () => { stop(); dropJob(); });
 
-// How many voice engines to run side by side. Each uses one processor core and its own copy of
-// the voice (a few hundred MB of memory), so phones get at most 3. Saved if the phone shows it can't.
+// How many voice engines to run side by side. Each uses one processor core and about 450 MB of
+// memory. iPhones and iPads close a page that uses much more than one engine's worth, so they get 1.
+// Elsewhere it follows the device's memory where the browser reports it, at most 3.
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const cores = navigator.hardwareConcurrency || 2;
-let maxEngines = Math.max(1, Math.min(3, cores - 1));
-try { const m = Number(localStorage.getItem("ra-engines")); if (m >= 1) maxEngines = Math.min(maxEngines, m); } catch {}
+const mem = navigator.deviceMemory || 4;
+let maxEngines = isIOS ? 1 : Math.max(1, Math.min(3, cores - 1, Math.floor(mem / 2)));
+try {
+  const m = Number(localStorage.getItem("ra-engines")); if (m >= 1) maxEngines = Math.min(maxEngines, m);
+  // A job that was still running when the page last closed may have been shut down for using too
+  // much memory: use one engine fewer from now on.
+  const was = Number(localStorage.getItem("ra-running"));
+  if (was > 1) { maxEngines = Math.min(maxEngines, was - 1); localStorage.setItem("ra-engines", String(maxEngines)); }
+  localStorage.removeItem("ra-running");
+} catch {}
+
+// Saved progress of an MP3 being made, so a job cut off by the phone can be continued.
+const DB = (() => { let p; return () => (p ||= new Promise((res, rej) => { const r = indexedDB.open("read-aloud", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); })();
+async function dbDo(mode, fn) {
+  try {
+    const db = await Promise.race([DB(), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 3000))]);
+    return await new Promise((res, rej) => { const t = db.transaction("kv", mode); const st = t.objectStore("kv"); const out = fn(st); t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error); });
+  } catch { return undefined; }
+}
+const saveJob = (job) => dbDo("readwrite", (st) => st.put(job, "job"));
+const loadJob = () => dbDo("readonly", (st) => st.get("job"));
+const dropJob = () => dbDo("readwrite", (st) => st.delete("job"));
 let pool = [];
 
 // Read `chunks` aloud with `voice` on up to maxEngines workers, encoding MP3 in order as pieces arrive.
-function run(chunks, voice, rate, title, onFinish) {
+// opts.start / opts.parts continue a saved job; opts.save(written, parts) is called as pieces are encoded.
+function run(chunks, voice, rate, title, onFinish, opts = {}) {
   const who = voiceName[voice];
   go.disabled = true; $("try").disabled = true;
   $("work").hidden = false;
   $("workTitle").textContent = "Getting " + who + " ready…";
   $("workInfo").textContent = "";
   setBar(0);
-  parts = [];
+  parts = (opts.parts || []).slice();
   encoder = new lamejs.Mp3Encoder(1, 24000, 64);
   keepAwake();
+  try { if (maxEngines > 1 && chunks.length > 2) localStorage.setItem("ra-running", String(maxEngines)); } catch {}
 
   const gap = new Float32Array(Math.round(24000 * 0.15));
   const results = new Map();   // finished pieces waiting for their turn to be encoded
   const retry = [];            // pieces given back by an engine that failed
-  let next = 0, written = 0, started = false, finished = false;
+  const first = opts.start || 0;
+  let next = first, written = first, started = false, finished = false, lastSave = 0;
   const want = chunks.length > 2 ? maxEngines : 1;
 
   const nextPiece = () => (retry.length ? retry.shift() : next < chunks.length ? next++ : -1);
@@ -232,9 +263,9 @@ function run(chunks, voice, rate, title, onFinish) {
   };
   const status = () => {
     if (chunks.length < 2) return;
-    const el = (performance.now() - startTime) / 1000;
+    const el = (performance.now() - startTime) / 1000, did = written - first;
     const eng = pool.filter((w) => w.ready).length;
-    $("workInfo").textContent = "Part " + written + " of " + chunks.length + (written ? ". About " + fmt(el / written * (chunks.length - written)) + " left" : "") + (eng > 1 ? " (" + eng + " engines working)" : "") + ".";
+    $("workInfo").textContent = "Part " + written + " of " + chunks.length + (did ? ". About " + fmt(el / did * (chunks.length - written)) + " left" : "") + (eng > 1 ? " (" + eng + " engines working)" : "") + ".";
   };
   const drop = (w, why) => {
     w.terminate();
@@ -272,12 +303,14 @@ function run(chunks, voice, rate, title, onFinish) {
         while (results.has(written)) { encode(results.get(written)); encode(gap); results.delete(written); written++; }
         setBar(written / chunks.length);
         status();
+        if (opts.save && written < chunks.length && performance.now() - lastSave > 10000) { lastSave = performance.now(); opts.save(written, parts); }
         if (written === chunks.length) {
           finished = true;
           const tail = encoder.flush();
           if (tail.length) parts.push(new Uint8Array(tail));
           const out = new Blob(parts, { type: "audio/mpeg" });
           parts = [];
+          try { localStorage.removeItem("ra-running"); } catch {}
           done();
           markUsed(voice);
           onFinish(out);
@@ -316,7 +349,34 @@ $("form").addEventListener("submit", (e) => {
   const v = voiceSel.value;
   fileName = (text.split(/\s+/).slice(0, 6).join(" ").replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-").slice(0, 44) || "reading") + "-" + voiceName[v] + ".mp3";
   $("result").hidden = true;
-  run(chunkText(text), v, Number($("speed").value), "% is reading…", finish);
+  $("resume").hidden = true;
+  startJob({ text, voice: v, rate: Number($("speed").value), fileName, written: 0, parts: [] });
+});
+
+function startJob(job) {
+  const chunks = chunkText(job.text);
+  fileName = job.fileName;
+  saveJob({ ...job, total: chunks.length, when: Date.now() });
+  run(chunks, job.voice, job.rate, "% is reading…", (b) => { dropJob(); finish(b); }, {
+    start: job.written, parts: job.parts,
+    // Encoder output so far; the few milliseconds still inside the encoder are only the pause between sentences.
+    save: (written, parts) => saveJob({ ...job, total: chunks.length, written, parts: parts.slice(), when: Date.now() }),
+  });
+}
+
+loadJob().then((job) => {
+  if (!job || !job.written || !voiceName[job.voice]) return;
+  $("resumeInfo").textContent = "Your MP3 with " + voiceName[job.voice] + " stopped at part " + job.written + " of " + job.total + " (" + job.fileName + "). The parts already made are saved.";
+  $("resume").hidden = false;
+  $("resumeGo").onclick = () => {
+    $("resume").hidden = true;
+    err.textContent = "";
+    src.value = job.text; showCount();
+    voiceSel.value = job.voice; $("speed").value = String(job.rate);
+    $("result").hidden = true;
+    startJob(job);
+  };
+  $("resumeDrop").onclick = () => { dropJob(); $("resume").hidden = true; };
 });
 
 function finish(b) {
