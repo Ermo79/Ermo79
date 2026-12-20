@@ -4,39 +4,39 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Read Aloud with Michael</title>
-<meta name="claude:search" content="A read-aloud tool: paste any text and it is narrated by Michael or one of 27 other natural American and British voices that run on the device, with a voice menu and a sample button. It makes an MP3 file you can play and save. Bold red header, one large text box, a progress bar and a download button, like a simple text-to-speech or audiobook maker.">
+<meta name="claude:search" content="A read-aloud tool: paste any text and it is narrated by Michael or one of 27 other natural American and British voices that run on the device, with a voice menu and a sample button. It makes an MP3 file you can play and save. Deep blue header with a gold stripe on a light blue page, one large text box, a progress bar and a download button, like a simple text-to-speech or audiobook maker.">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141210);--ink:light-dark(#161412,#f4f1ec);--soft:light-dark(#6b645c,#a8a097);--line:light-dark(#e4dfd8,#34302b);--field:light-dark(#f6f3ef,#1f1c19);--red:#d93a22}
+:root{color-scheme:light dark;--navy:#0e2747;--gold:#e3b23c;--bg:light-dark(#e6f0fb,#0a1a30);--card:light-dark(#ffffff,#10243f);--ink:light-dark(#0e2747,#e3eefa);--soft:light-dark(#4a6283,#9db5d1);--line:light-dark(#bcd4ee,#25426a);--field:light-dark(#f3f8fe,#163056);--err:light-dark(#b3261e,#ff9b8f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
-header{background:var(--red);color:#fff;padding:22px 18px 24px}
+header{background:var(--navy);color:#fff;padding:22px 18px 24px;border-bottom:5px solid var(--gold)}
 header div,main{max-width:640px;margin:0 auto}
 h1{font-size:34px;line-height:1.05;margin:0 0 6px}
-header p{margin:0;opacity:.93}
+header p{margin:0;color:#a9cbef}
 main{padding:18px}
 label{display:block;font-weight:600;margin:0 0 6px}
 textarea,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
 textarea{min-height:200px;resize:vertical}
-textarea:focus,select:focus,button:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+textarea:focus,select:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
 .row{display:flex;gap:12px;align-items:end;margin:14px 0}
 .row>div{flex:1}
 button{font:inherit;font-weight:700;font-size:17px;min-height:52px;border-radius:14px;border:0;padding:0 18px;cursor:pointer}
-.go{width:100%;background:var(--red);color:#fff}
+.go{width:100%;background:var(--gold);color:var(--navy)}
 .alt{background:var(--field);color:var(--ink);border:1.5px solid var(--line)}
 button:disabled{opacity:.5;cursor:default}
 .small{font-size:14px;color:var(--soft);margin:6px 0 0}
-.card{border:1.5px solid var(--line);border-radius:16px;padding:16px;margin:18px 0}
+.card{background:var(--card);border:1.5px solid var(--line);border-top:4px solid var(--gold);border-radius:16px;padding:16px;margin:18px 0}
 .card h2{font-size:20px;margin:0 0 4px}
 .bar{height:12px;background:var(--field);border-radius:6px;overflow:hidden;margin:12px 0 6px}
-.bar i{display:block;height:100%;width:0;background:var(--red);transition:width .3s}
+.bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .btns button{flex:1 1 140px}
 audio{width:100%;margin-top:12px}
-.err{color:var(--red);font-weight:600}
+.err{color:var(--err);font-weight:600}
 [hidden]{display:none!important}
 details{margin:22px 0;font-size:15px;color:var(--soft)}
-summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
+summary{cursor:pointer;color:var(--ink);border-left:3px solid var(--gold);padding-left:10px;font-weight:600;min-height:44px;display:flex;align-items:center}
 ol{padding-left:22px}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
 </style>
