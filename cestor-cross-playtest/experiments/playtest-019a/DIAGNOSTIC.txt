@@ -1,0 +1,229 @@
+CESTOR CROSS — DEVELOPMENTAL DIAGNOSTIC 019A: INTEGRATING MASTERY INTO AI STRATEGY
+Generation II simulator · architectural diagnostic · 21 December 2026
+No simulations run. Code audit of js/ai.js and js/engine.js, plus a descriptive pass over the archived Playtest 019 B
+games (archive-diagnostics.js / .txt). No code, rule or manuscript change. Cumulative formal simulations: 17,700.
+Labels: [C] confirmed engine behaviour or archived data; [H] hypothesis; [P] proposal.
+
+1. CURRENT ARCHITECTURE (PART ONE)
+Objectives [C]. AI.movement runs four managers in order, then plans each Lord:
+- eduManage (PT013/017): voluntary education.
+- svcManage: off.
+- reqManage: off.
+- msManage (PT018): the milestone.
+assignRoles then gives out the Citadel exchanger and, for Warlords, a hunter. planLord is a fixed decision tree:
+1. continue an enrolment;
+2. mandatory or milestone study;
+3. the educational objective;
+4. sponsor duties;
+5. the founding task;
+6. hunting;
+7. reclaiming Ghosts;
+8. the exchanger;
+9. "found a new Village" (chooseSite);
+10. otherwise, park at the Citadel.
+There is no score or utility comparison between branches.
+
+Municipal priority [C]. There is no municipal planner. Expansion is the default for every Lord not claimed by an
+earlier branch. devBuild installs in a fixed order:
+- chartered settlements first, then the most types, then Governance;
+- Charters are petitioned when eligible;
+- wants() reserves resources for intended foundations.
+City progress is automatic once the foundations exist.
+
+Education [C].
+- Selection: eduManage selects at most ONE voluntary educational Lord per Cestor at a time, and only after the first
+  Charter. msManage adds one milestone Lord until the first Exemplar.
+- Ranking key (lexicographic): advancement before first qualification before diversification; then sponsor;
+  estimated rounds; Lord id. Nothing values VP, production or abilities.
+- Completion and abandonment: an objective ends on completion, Lord death, interruption, or 5 blocked rounds.
+- Sponsors: they also study opportunistically, but only when it raises production at their own Village
+  (bestStudy, chance studyBias × 0.25).
+
+Duties [C]. Under eduGate 'division', Lords holding a duty are excluded from voluntary education. The duties are:
+sponsor of an unchartered Village, exchanger, and a Lord with an ongoing founding task.
+In B, per Cestor: 6.5 protected-by-founding, 5.7 protected-by-exchanger, 3.1 protected-by-sponsorship.
+In 2.9 rounds, every candidate was protected.
+
+Cost–benefit [C]. Educational cost is estimated only as rounds (travel at 3.5 MP plus intervals). No benefit is
+estimated. The municipal side has no cost estimate at all.
+
+City count as proxy [C]. The stage function (S1–S4), the eduManage stage and trace stages all count Cities. No AI
+decision reads p.vp, vpTarget, opponents' scores or eduVP. The only references are output-only PT019 instrumentation.
+The AI cannot recognize approaching victory or an alternative route to it.
+
+Concurrency [C]. Two Lords can study at once only as the milestone Lord plus the voluntary Lord, or through
+opportunistic sponsor study. Three or more parallel Exemplar pursuits are structurally impossible.
+
+Protections [C]. The 'division' gate and founding-task protection both favour expansion. A free Lord acquires a
+founding task almost at once, and that task then protects it from education.
+
+Template choice [C]. conjureChoice takes the template with the shortest conjuration duration (Corner 1, Edge 2,
+Face 3 rounds). In B, 69% of conjured Lords are Corner Lords, who have one eligible discipline and so can hold at most
+1 Exemplar VP. Living Lords at the end: 65% Corner.
+
+Late saturation (item 10) [C] + [H]. In B, a Village founded in the second half of a game becomes a City in a median
+of 1 round (first half: 15). The treasury pays for all eight foundations at once. Municipal VP therefore stays cheap
+late in the game. An Exemplar from zero costs about 9 enrolled Developments plus travel. The archived
+milestone objectives took 10.4 rounds. [H] Saturation is mainly unused wealth and unused Lords, not a lack of
+municipal opportunity.
+
+2. WHY EDUCATION STAYS A MINORITY PATH
+[C] B, per Cestor at game end:
+- 9.7 living Lords; 70.7% hold no Stamp at all;
+- Exemplars held: 1.80 out of 15.4 possible (13.6 unused);
+- education took about 23 of 115 Lord-rounds (20%);
+- 96% of Exemplar awards fall after the first third of the game;
+- the winner's last 3 VP came from Cities 408 times and from Exemplars 42 times.
+Causes, in order of the evidence:
+(1) [C] The single-objective cap. Most Lords are never considered for education.
+(2) [C] Expansion is the default branch, and protection then excludes those Lords from education.
+(3) [C] The shortest-conjuration template choice fills the Cestor with one-discipline Lords.
+(4) [C] There is no valuation of VP, the threshold, production gain or abilities.
+(5) [H] Some of the gap may be legitimate. Per Lord-round, a late City is cheaper than an Exemplar. A correct
+    evaluator may still prefer Cities when sites remain. Playtest 019A should measure this, not assume it away.
+
+3. PROPOSED STRATEGIC ARCHITECTURE (PARTS TWO AND THREE) [P]
+New function AI.strategicPlan(st, p), run once per movement phase before planLord. It is deterministic, never calls
+st.rand(), and is active only under rules.aiStrategy. It builds a portfolio:
+
+a) Candidate set.
+- Municipal: M-complete(settlement), for each own Village or Town. The estimate counts:
+  missing types × foundationCost; resources short, converted at the Citadel rate;
+  sponsor presence or travel; foundation allowance; ring room.
+  Value: +1 VP on City recognition. For a Charter: +1 Lord capacity plus the production of the new types.
+- Municipal: M-found(site), for each reachable legal site (chooseSite's list). The estimate is the claim trip plus
+  8 foundations' resources plus the observed charter delay.
+- Educational: E(Lord, discipline, target), for every living Lord and eligible wedge.
+  Rounds: travel/3.5 + Σ(remaining interval + 1 enrolment) + expected slot wait (occupied slots).
+  Value: +1 VP at Exemplar, plus production gain and new ability tiers at each level.
+b) Common horizon. H = clamp(remaining rounds expected for the leading Cestor, 6, 30). It is estimated from each
+   Cestor's VP rate over the last 6 rounds and the gap to vpTarget.
+   An objective that cannot finish within H gets only its non-VP benefits for the part that falls inside H.
+c) Utility per objective: U = [VP × S + λ·E(H)] / [T_lord + κ·R].
+   - T_lord: committed Lord-rounds.
+   - R: resource tokens still needed.
+   - κ: Lord-rounds per token, set to the Cestor's living Lords / disposable income per Development. κ falls toward 0
+     as treasuries saturate.
+   - E(H): production gain × rounds left in H, in tokens, converted at λ = 1 VP per 10 tokens (≈ the cost of a City at
+     price 1). Charter capacity counts as 0.3 VP. Each new ability tier counts as 0.1 VP.
+   - S: survival factor, fixed at 1 in 019A (see Part Four).
+   All values are provisional and fixed in code, not tuned on outcomes.
+d) Allocation. Greedy by U, highest first:
+   - each Lord takes at most one objective; each settlement at most one completion objective;
+   - resources claimed by one objective are deducted before scoring the next (no double counting);
+   - duties (sponsor, exchanger) are scored as objectives instead of acting as vetoes;
+   - any number of compatible objectives may run concurrently.
+e) Commitment.
+   - A held objective is replaced only if a rival's U exceeds the remaining U by more than 25%, or a material event
+     occurs: Lord death, settlement lost, 5 rounds blocked, a slot unreachable, or the endgame trigger.
+   - An enrolment is never abandoned voluntarily, because progress is lost.
+f) Endgame. When vpTarget − p.vp ≤ 3, U becomes VP/(expected rounds to completion) for the missing VP only. The
+   remaining VP may be taken from any mix of paths, and the fastest feasible set wins.
+g) Saturation. Municipal candidates disappear naturally when no site, card or ring room exists, and κ → 0 then
+   favours long objectives. The fallback "No site found → Citadel" becomes "best educational objective".
+   Template choice under rules.aiStrategy follows the strategy (below), not the shortest conjuration.
+Strategic personalities: a new axis p.strategy, independent of the existing combat and trade personalities. Each
+strategy shares the same evaluator and differs only in the following:
+- Expansionist: preference band δ = −15%. Education is chosen only when its U exceeds municipal U by more than 15%.
+  Template: shortest conjuration.
+- Mastery-oriented: δ = +15%. Template: most eligible disciplines per conjuration round. Municipal objectives that raise
+  Lord capacity or cover its upkeep get the ordinary U, with no penalty.
+- Balanced: δ = 0. Template: the highest expected U of the conjured Lord.
+δ only resolves near-ties. It is not a VP multiplier, quota or ratio, and a large utility gap always overrides it.
+In heterogeneous games, strategies are assigned by seat rotation (Latin square across seeds), so that win rate,
+composition and duration can be compared within the same game.
+
+4. EDUCATIONAL VALUE AND PROTECTION (PART FOUR) [P, deferred]
+[C] Constraints that already matter:
+- an enrolled Lord passes declarations and defends with ordinary modifiers only (A1);
+- deaths remove educational VP;
+- more concurrent study therefore means more exposure, even with combat policy unchanged.
+Later stage (not in 019A):
+- value at risk = l.eduVP plus progress in an enrolment;
+- threat = enemy Lords within reach × attackEstimate;
+- S = 1 − hazard over T, fed into U;
+- protective options: avoid ending adjacent to enemies, prefer distant slots, escort, Guardian priority, defensive
+  abilities.
+- Opponent awareness: rank enemy Lords by eduVP and the leader's distance to the threshold.
+019A keeps S = 1 and AI.declare unchanged, so that educational decision-making is isolated. Its indirect exposure
+effect is measured, not designed for.
+
+5. IMPLEMENTATION PLAN (PART FIVE) [P]
+Stages, all under new settings that default to off:
+- Stage 0, instrumentation only (rules.stratTrace): log every candidate's U, T, R, H and the chosen portfolio.
+  Run it on archived R with replay identity required.
+- Stage 1 (aiStrategy 'portfolio-edu'): concurrent educational objectives with the commitment rules. The municipal
+  tree is unchanged.
+- Stage 2: the full evaluator, with municipal candidates and duties as objectives.
+- Stage 3: strategies, template choice and endgame mode.
+- Stage 4 (later): protection and opponent awareness.
+Retained: movement, pathing, enrolment, devBuild ordering, Citadel, negotiation, declare, msManage.
+Modified: planLord (it consults the portfolio first), assignRoles (exchanger as an objective), conjureChoice.
+New: strategicPlan, the estimators, the allocator and the commitment store.
+
+Worked cases (B economy; κ ≈ 0.1 late):
+- Newly conjured Corner Lord, unstamped, slot 14 MP away: E ≈ 4 + 9 = 13 rounds, U ≈ 1/13 = 0.077.
+  Founding a site 18 MP away: T ≈ 6 + 1, R ≈ 8, U ≈ 1/(7 + 0.8) = 0.128.
+  Result: founding, while sites remain. Once there are no sites, it studies instead of parking.
+- Practitioner two blocks from its slot: E ≈ 1 + 4 = 5 rounds, U ≈ 0.20 + production. It beats founding and is
+  committed.
+- Face Lord with 1 Exemplar, pursuing a 2nd from zero: T ≈ 9–12. It is chosen over founding only with no site or
+  near-ties (Mastery δ). Otherwise it waits.
+- Town with 6/8 types and resources held: T ≈ 1, U ≈ 1. Taken at once. It never pulls an enrolled Lord.
+- At 13/15 VP with one Town 2 foundations short and a Practitioner 4 rounds from Exemplar: endgame mode funds both.
+  The finish is the earlier of the two.
+- Saturation (treasury 170+, no sites): every free Lord is given an E objective, limited by free slots.
+Competing decision: one free Edge Lord; the Town needs a sponsor visit, and the Lord is a Practitioner 2 MP from
+its slot. Town U = 1/(3 + 0) = 0.33; Exemplar U = (1 + 0.1)/4 = 0.28. The Town wins. With δ = +15% (Mastery) it is
+still the Town (0.32 < 0.33).
+
+6. RISKS AND LIMITATIONS
+- [C] Only 20 enrolment slots exist: 2 native per Institution plus 4 shared middle slots. Concurrent study will create
+  contention, including blocking by opponents.
+- [H] The added Exemplars may come mostly from late, cheap, otherwise idle Lords, which inflates scores without
+  changing strategy. Watch duration and saturation.
+- Enrolled sponsors block installation. Enrolled Lords are more vulnerable. Educational VP lost will rise without
+  any combat change.
+- The weights are judgement, not fitted. Sensitivity checks (λ ±50%, margin 10/40%) are needed before conclusions.
+- An unaware opponent AI under-punishes exposure, so results will flatter the mastery strategy.
+- None of this can establish human enjoyment, tabletop duration or perceived fairness.
+
+7. VERIFICATION TESTS
+- Off = identical: replay identity against the PT019 B archive.
+- Determinism: no st.rand() in the evaluator; the same seed gives the same portfolio.
+- Estimators: Exemplar rounds for 0/1/2 Stamps; an enrolled Lord's remaining progress; Town completion with and
+  without the sponsor.
+- No double use of one Lord, one settlement or the same tokens.
+- Concurrency: k Lords on k objectives; slot-contention fallback.
+- Commitment: no reassignment under the 25% margin; reassignment on each material event; never abandoning an
+  enrolment.
+- Endgame trigger at vpTarget − 3; the fastest mix chosen.
+- Saturation fallback: no site → education.
+- Template choice per strategy; no change to declare or attacks.
+- Instrumentation: candidate U, chosen and rejected objectives, Lord-round budget by purpose, slot waits, reassignment
+  counts.
+
+8. PROPOSED CONTROLLED PLAYTEST 019A (awaiting PI authorization)
+Base: PT019 B (threshold 15, Cities + living Exemplars, capacity 2 + Charters, milestone kept). Combat AI unchanged.
+Seeds 5000–5149, 150 games each.
+- R: PT019 B archive (instrumented replay, not formal).
+- A: full evaluator, all Balanced.
+- B: all Mastery-oriented.
+- C: all Expansionist (a sanity check: it should approach R).
+- D: heterogeneous, one Expansionist, one Mastery and two Balanced per game, seat-rotated.
+New formal games: 600, giving 18,300 cumulative if authorized.
+Primary outcomes:
+- winner educational share (and its bins);
+- duration;
+- scoreless non-winners;
+- runner-up / threshold;
+- Exemplars per Cestor-round;
+- Cities per Cestor-round;
+- completion.
+D: win rate by strategy.
+Diagnostics: Lord-round budget, unstamped Lords, slot waits, educational VP lost, saturation measures.
+Holm across primary contrasts A−R, B−A, C−A.
+Optional: Stage 1 alone as condition A0, to separate concurrency from the evaluator.
+
+No permanent rule adoption. No authoritative manuscript changes. All subsequent design decisions require
+Principal Investigator approval.

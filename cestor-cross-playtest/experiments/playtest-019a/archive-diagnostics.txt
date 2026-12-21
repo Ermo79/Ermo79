@@ -1,0 +1,12 @@
+settlementsLog keys owner starter founded charteredAt cityAt kind n removedAt cityReadyAt
+Lord-rounds per Cestor 115.4 living lords/Cestor 9.74 no stamp % 70.7
+max level dist % { '0': '70.7', '1': '6.8', '2': '5.1', '3': '17.4' }
+Exemplars held/Cestor 1.80 possible/Cestor 15.39 headroom/Cestor 13.60
+Corner lords 3823 ex/lord 0.09 wedges/lord 1.00
+Edge lords 1333 ex/lord 0.36 wedges/lord 2.00
+Face lords 687 ex/lord 0.37 wedges/lord 4.00
+village->City rounds median 1 mean 4.1 n 4276
+found->City first half: med 15 p75 21 n 871 | second half: med 1 p75 2 n 3405 | found->charter med 1
+Exemplar awards by game fraction: <1/3 3.8 mid 53.8 last 42.4 n 1099
+winner last 3 VP sources { city: 408, ex: 42 } games 150
+slots 150 Bench,Laboratory,Observatory,Weavery,Conservatory,Monastery,Stadium,Library
