@@ -1,0 +1,2 @@
+Reference reproduction (Playtest 018 settings off): 10 of 10 games identical to archived Playtest 017 M (seeds 5000–5009) after removing simVersion/rules and output-only trace fields; 5.7s. Not formal simulations.
+Per game: 5000 ok, 5001 ok, 5002 ok, 5003 ok, 5004 ok, 5005 ok, 5006 ok, 5007 ok, 5008 ok, 5009 ok

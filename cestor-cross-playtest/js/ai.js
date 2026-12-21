@@ -522,6 +522,55 @@
         if (c) { c.qualTown = s.id; CC.pstat(p, 'qualAssigned'); } }
     }
   }
+  // ------------------------------------------------------------- Playtest 018: civilization-wide milestone objective
+  // rules.cityMilestone: until the Cestor's milestone holds, one Lord at a time carries a milestone objective (l.req with
+  // ms: true, level = rules.cityMilestone). Selection begins once the Cestor has at least two fully active (materialized,
+  // non-resting) Lords; with fewer, only when progression is blocked (an own Town with full City infrastructure awaits the
+  // milestone), so a sole Lord may study without a permanent manpower deadlock. Candidates: living, non-resting Lords with an
+  // eligible discipline whose nearest Institution slot is reachable. Key (lexicographic): (1) protected duty (sponsor of an
+  // unchartered Village, Citadel exchanger, ongoing founding task: eduDuties) last — overridden only when every candidate
+  // holds one; (2) estimated rounds to Exemplar = remaining study intervals + enrolment Developments + travel at 3.5 MP per
+  // round (an enrolled Lord: only its current discipline, remaining progress counted, no travel); (3) higher current level;
+  // (4) Lord id; (5) institution order. No Archetype or discipline is forced. The objective is kept while the Lord lives and
+  // the milestone is open; it overrides voluntary objectives (a conflicting eduObj of the same Lord ends) and the PT014
+  // gates. After the milestone, ordinary education resumes; nothing raises later attendance.
+  function msEstimate(st, l, inst, pr, level) {
+    const lv = l.stamps[inst] || 0; let rem = 0, d = 0;
+    if (l.study) { if (l.study.inst !== inst) return null; rem = st.rules.eduIntervals[l.study.target - 1] - l.study.progress; for (let k = l.study.target; k < level; k++) rem += st.rules.eduIntervals[k] + 1; return { est: rem, d: 0 }; }
+    const r = eduReach(st, l, pr, inst), n = r.free || r.any; if (!n) return null; d = n.d;
+    for (let k = lv; k < level; k++) rem += st.rules.eduIntervals[k] + 1;
+    return { est: rem + Math.ceil(d / MEAN_MP), d };
+  }
+  function msManage(st, p) {
+    const level = st.rules.cityMilestone, lords = CC.livingLords(st, p);
+    if (p.exMilestone != null) { for (const l of lords) if (l.req && l.req.ms) { CC.pstat(p, 'msObjCompleted'); CC.pstat(p, 'msObjRounds', st.round - l.req.since); l.req = null; } return; }
+    let cur = lords.find(l => l.req && l.req.ms);
+    if (!cur && p._msLord != null) { CC.pstat(p, 'msObjLordLost'); p._msLord = null; }
+    if (cur && (cur.stamps[cur.req.inst] || 0) >= level) { cur.req = null; cur = null; }
+    if (!cur) {
+      const active = lords.filter(l => !CC.isResting(l));
+      const blocked = ownSettlements(st, p).some(s => s.chartered && !s.cityAwarded && CC.settlementTypes(s).size >= 8);
+      if (active.length < 2 && !blocked) { CC.pstat(p, 'msWaitLords'); return; }
+      const duty = eduDuties(st, p); let best = null;
+      for (const l of active) {
+        const a = CC.archById(l.arch), pr = l.study ? null : CC.paths(st, l, false);
+        for (const inst of CC.INSTS.map(i => i.name)) { if (!a.wedges[inst]) continue;
+          const e = msEstimate(st, l, inst, pr, level); if (!e) continue;
+          const key = [duty[l.id] ? 1 : 0, e.est, -(l.stamps[inst] || 0), l.id, CC.INSTS.findIndex(i => i.name === inst)];
+          const j = best ? key.findIndex((v, i) => v !== best.key[i]) : -1;
+          if (!best || (j >= 0 && key[j] < best.key[j])) best = { key, l, inst, e }; } }
+      if (!best) { CC.pstat(p, 'msUnreachable'); return; }
+      const l = best.l; cur = l; p._msLord = l.id;
+      l.req = { level, inst: best.inst, since: st.round, ms: true };
+      CC.pstat(p, 'msObjSelected'); CC.pstat(p, 'msSel_' + (l.born > 0 ? 'conj' : 'start')); CC.pstat(p, 'msSel_' + CC.archById(l.arch).cls); CC.pstat(p, 'msSel_L' + (l.stamps[best.inst] || 0));
+      CC.pstat(p, 'msSelEst', best.e.est); CC.pstat(p, 'msSelPop_' + Math.min(active.length, 5)); if (p.firstCharter == null) CC.pstat(p, 'msSelPreCharter');
+      if (active.length < 2) CC.pstat(p, 'msSelSolo'); if (duty[l.id]) { CC.pstat(p, 'msSelOverride'); CC.pstat(p, 'msSelOverride_' + duty[l.id]); }
+      if (best.inst === 'Monastery' || best.inst === 'Observatory') CC.pstat(p, 'msSelMagic');
+      if (p.ms1 == null) p.ms1 = st.round;
+      if (p.eduObj && p.eduObj.lord === l.id) eduEnd(st, p, 'milestone');
+    }
+    CC.pstat(p, 'msLordRounds'); CC.pstat(p, cur.study ? 'msEnrolledRounds' : 'msTravelRounds'); if (p.firstCharter == null) CC.pstat(p, 'msLordRoundsPre');
+  }
   AI.serviceChoice = function (st, p, opts) {   // the discipline most needed for intended foundations; ties in resource order
     const w = wants(st, p);
     return opts.slice().sort((a, b) => ((w[b] - p.treasury[b]) - (w[a] - p.treasury[a])) || CC.RES.indexOf(a) - CC.RES.indexOf(b))[0];
@@ -648,6 +697,7 @@
     const edu = st.rules.aiEduStrategy ? eduManage(st, p) : null;                         // Playtest 013 experimental strategy
     const svc = st.rules.aiMuniService ? svcManage(st, p) : null;                         // Playtest 015 experimental assignment
     if (st.rules.eduCharterReq || st.rules.eduCityReq) reqManage(st, p);                   // Playtest 017 mandatory qualification
+    if (st.rules.cityMilestone) msManage(st, p);                                           // Playtest 018 milestone objective
     const roles = assignRoles(st, p, edu); if (edu) roles.edu = edu; if (svc) roles.svc = svc;
     for (const l of CC.livingLords(st, p).sort((a, b) => a.id - b.id)) {
       // Generation II: a newly materialized Lord rests (no plan, no movement, no Guardian)

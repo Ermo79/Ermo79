@@ -1,0 +1,148 @@
+CESTOR CROSS — AI PLAYTEST 018: EARLY LORD AVAILABILITY AND CIVILIZATION-WIDE EDUCATIONAL MILESTONES
+Generation II simulator · screening experiment · 21 December 2026
+R: archived Playtest 017 M (capacity 1 + Charters, voluntary mastery AI). A: capacity 2 + Charters. B: first City requires
+one Exemplar (civilization-wide milestone) with milestone-aware AI. C: A + B. Baseline otherwise fixed (approved PT012
+economy; Municipal Service, charterConjure, conjureStamp, eduCharterReq, eduCityReq off).
+Formal simulations: 450 new (A, B, C; seeds 5000–5149). Cumulative 17,250. Not formal: 10 reproduction games and a
+150-game output-only instrumented replay of R. Settings default off; no rule or manuscript change.
+
+SUMMARY
+Neither change works well alone. Each works better in combination.
+- A gives every Cestor a fully active second Lord by round 3–5 (R: round 18). The AI mostly uses that Lord to found a
+  second Village before the first Charter (77.8% of Cestors; R 4.3%). The first Charter comes 2.7 rounds later†.
+  Pre-Charter inactivity is unchanged.
+- B delays the first City by 6.9 rounds† and lengthens games by 1.9†. Scoreless non-winners rise 38.0% → 51.6%†.
+  Towns accumulate and are then recognized in bulk: 16% of B games are won by one jump from 0 to 8–10 VP.
+- C sends the early second Lord to study, which makes education and development concurrent. Compared with R (exploratory),
+  pre-Charter inactivity falls by a third (8.8 → 6.0). Exemplar attainment rises from 57% to 99.7% of Cestors, and
+  earned courses per round double. The first City is 0.9 round later, with no change in duration or scoreless
+  non-winners. Of the four configurations, C most closely matches the stated aim.
+
+1. IMPLEMENTATION AND VERIFICATION
+Capacity (rules.lordCapBase = 2): Lord capacity = 2 + Chartered settlements. Setup is unchanged: one manifested Lord with
+its Initiate Stamp, the starter Village and starting treasury; nothing is granted. The ordinary AI starts a conjuration
+in the first Development. The only template held is the starting Archetype's, so the second Lord is a copy of it
+under ordinary selection. All 600 Cestors initiated in round 1. There were no eligibility or placement failures.
+Durations and summoning sickness are unchanged, so second Lords are fully active in round 3 / 4 / 5 (30 / 45 / 26%).
+
+Milestone (rules.cityMilestone = 3): Exemplar in one discipline by any owned Lord. Several lower Stamps do not count.
+There is no tie to a settlement, sponsor or residence. The milestone is recorded at actual completion
+(p.exMilestone), is permanent, and survives death. Foundation installation is unrestricted. A Town with eight types
+stays a Town (no VP, no card). After construction, each Development re-evaluates built Towns (msAdvance), and
+ordinary checkCity then awards them once, with the ordinary win check. Later Cities and Charters have no
+requirement.
+
+Milestone AI (B, C). On the PT017 M framework, one milestone objective per Cestor:
+- Planning starts when the Cestor has two fully active Lords. Before that, it starts only if a fully built Town is
+  waiting (the sole-Lord exception, no deadlock).
+- Candidate key: protected duty last (sponsor, Citadel exchanger, founding task; overridden only if every candidate
+  has one), then shortest estimate (remaining intervals + enrolment Developments + travel), then higher current
+  level, Lord id and institution order.
+- The objective overrides voluntary objectives and the PT014 gates, and is released at the milestone.
+- No Archetype or discipline is forced.
+
+Tests: 10 new tests (initial capacity and setup, round-1 initiation, durations, summoning sickness, Charter capacity,
+death; milestone eligibility, completion, permanence, unrestricted installation, delayed and bulk recognition, no
+duplicate VP or overshoot; AI selection, protection, sole-Lord exception; reproduction). All 94 project tests pass.
+Reproduction 10/10 identical; R replay 150/150 identical. Errors 0, capped 0, unfinished 0 in all conditions.
+
+Analysis: paired whole-seed bootstrap, 2,000 resamples, 95% CIs.
+- Primary family: 8 outcomes × 4 principal contrasts (A−R, B−R, C−A, C−B), Holm-adjusted ("†"). 19 of 32 survive.
+- Exploratory: the interaction (C−B)−(A−R), a C−R column and all diagnostics ("*" nominal).
+- Inactive Developments (primary 3) = pre-Charter Developments with no realized productive action (Lord production,
+  paid foundation, Citadel exchange, founding) and no education progressing, for any number of Lords.
+- Timings are right-censored at game end.
+
+2. PRIMARY OUTCOMES (per Cestor unless stated)
+                                   R      A      B      C     A−R      B−R      C−A      C−B    Inter.   C−R*
+2nd fully active Lord (round)    18.21   3.96  18.44   3.96  −14.26†  +0.22†    0.00  −14.48†  −0.22  −14.26
+First Charter (round)            14.75  17.49  14.90  15.38   +2.74†  +0.15*  −2.11†   +0.48†  −2.26   +0.63
+Pre-Charter inactive Devs         8.82   8.59   8.95   6.04   −0.23   +0.13*  −2.56†   −2.92†  −2.69   −2.79
+First City in game (round)       15.55  16.43  22.46  16.49   +0.88*  +6.91†  +0.06    −5.97†  −6.85   +0.94
+Practitioner + Exemplar earned    1.78   2.08   2.52   3.59   +0.30†  +0.74†  +1.51†   +1.07†  +0.76   +1.81
+Scoreless non-winners (%)         38.0   45.1   51.6   35.1   +7.1*   +13.6†  −10.0†   −16.4†  −23.6   −2.9
+Duration (mean rounds)           27.50  27.85  29.40  27.29   +0.35   +1.90†  −0.56    −2.11†  −2.46   −0.21
+Completion (%)                     100    100    100    100    0        0       0        0       0       0
+Interactions are all nominally significant except completion. C−R: Cestors chartering 91.8 → 87.5%, own City 71.5 → 73.7%.
+Duration medians 27.5 / 28 / 30 / 27; maximum 43 rounds.
+
+3. OPENING EXPERIENCE (pre-Charter, per Cestor; exploratory)
+                                         R      A      B      C
+Pre-Charter Developments              14.6   17.2   14.8   15.2
+  single living Lord                  14.6    2.1   14.8    2.0
+Lord-Devs enrolled / to Institution  1.7/0.9 3.7/3.7 1.7/0.9 7.7/3.2
+Lord-Devs sponsoring / at Citadel    6.2/4.7 10.7/7.9 6.3/4.8 7.1/6.0
+Education progressing (Devs)           1.1    2.2    1.2    4.7
+Productive action (Devs)               4.6    6.9    4.7    5.3
+Concurrent education + production      0.0    0.5    0.0    0.8
+No productive action legally available 0.74   0.70   0.74   0.72
+New Villages before first Charter      0.04   0.82   0.04   0.41
+In A the second Lord is productive: Lord production 5.5 → 8.1, paid foundations 3.0 → 4.7, exchanges 0.9 → 1.4. The
+output is split across new Villages: founding → Charter takes 2.6 → 4.4 rounds; 84.0% charter (R 91.8%).
+Cestors that found before chartering charter late in every condition (A: 19.2 vs 11.4). This is observational; the
+expansion choice comes from the ordinary AI. In C, education takes the second Lord's time (enrolled 7.7) and halves
+early founding, so the first Charter is close to R. Concurrency stays modest in absolute terms (0.8 Developments).
+Most of C's gain comes from Developments with education in progress. Waiting is chosen, not forced: legally empty
+Developments are about 0.7 everywhere. More than 15 inactive Developments: R 10.7%, C 3.0% of Cestors.
+
+4. EDUCATIONAL DEVELOPMENT (exploratory)
+                                         R      A      B      C
+Initiate / Practitioner / Exemplar  0.99/1.17/0.61  1.23/1.36/0.72  1.34/1.55/0.97  1.81/2.08/1.51
+Earned courses per round             0.100  0.119  0.131  0.198
+Cestors earning an Exemplar (%)       57.3   61.7   72.2   99.7
+First Exemplar among attainers        22.4   20.6   22.9   14.5
+Conjured Lords → Exemplar (%)          9.4    6.1   15.6   19.7
+Courses after first Exemplar          0.45   0.77   0.93   2.09
+  per round after first Exemplar      0.122  0.152  0.175  0.163
+Ability activations per game           7.7    6.8    9.5   10.7
+In C, 54% of Cestors reach the milestone before their first Charter. Candidates are almost always the newly conjured
+second Lord (98%, at L0): the sponsor is protected, so "existing qualifications" rarely decides. Selection to milestone
+takes 10.5 rounds; duty overrides 0.5%. In B, 82.9% of candidates are conjured, and 15.4% override a duty (mostly
+founding tasks). Is the milestone one-time administration or a continuing investment? Education continues after it:
+C earns 2.09 courses after the first Exemplar, 0.52 of them further Exemplars, at a rate similar to A (no significant
+C−A difference). The AI therefore keeps educating at the ordinary voluntary rate rather than stopping. Class detail: C
+raises Face conjured Practitioner+ to 43.9% (R 27.0%). Corners gain least. Ability activations per round rise 0.29 →
+0.40 (C−R +0.11*). Guardians stay rare (0.01–0.39 per game), so realized ability benefits remain modest.
+
+5. MUNICIPAL DEVELOPMENT, ECONOMY, COMPETITION (exploratory)
+B builds Towns faster than it can recognize them:
+- 12.2 Town-Developments per Cestor waiting, 2.6 delayed Towns (median wait 4 rounds, maximum 18), 0.47 never
+  recognized.
+- At first City it already holds 4.5 Charters (R 2.4).
+- Its largest single-Development VP gain averages 2.6 (R 1.2). 17.9% of City-recognizing Developments award three or
+  more Cities.
+- In 26 cases a Cestor went from 0 to 8–10 VP in the Development its milestone completed. 24 of those Cestors won
+  (16% of B games; 3 of them won outright, 0 → 10).
+- Treasury accumulates: maximum 118 vs 72. Runner-up VP falls 5.8 → 5.0*.
+C removes most of this: 1.3 waiting Town-Developments, 0.36 delayed Towns (median 3), 3+ Cities in one Development
+3.1%, runner-up VP 6.3*. Jumps from 0 to 8+ VP: 3 cases (one 0 → 10). C also expands most: Villages 6.7, Charters 6.2, Cities 5.1, paid
+foundations per round 1.71 (R 1.56). Production per Development is 10.9 (R 10.1) and upkeep 5.9 (R 5.7).
+Conjurations: R 4.8, C 6.2 (Corner share 65% → 59%).
+Competition: first City founder wins 67–75% in every condition (no significant change). Class inequality has no
+significant change (4.0–6.9 pp). A narrows the magical-ordinary gap 21.0 → 12.3 pp* and raises Edge wins*; C does
+neither significantly.
+
+6. INTERPRETATION AND LIMITS
+1. Early manpower without a purpose turns into expansion. Under this AI it slows chartering rather than reducing
+   waiting. A alone is not supported.
+2. A milestone without early manpower pushes Exemplar study after the first Charter. It delays recognition and causes
+   bulk City awards. B alone is not supported.
+3. Together, the second Lord carries the milestone during the opening. Waiting drops, education roughly doubles, and
+   tempo, duration and participation stay close to R. The large interactions (first City −6.9, scoreless −23.6 pp)
+   show the two changes are complementary.
+4. Limits:
+   - One AI framework; the milestone candidate rule (protect the sponsor) largely decides who studies.
+   - The second Lord always copies the starting Archetype under the current template rule.
+   - Concurrency is measured per Development, not per Lord.
+   - Inactivity and bulk-award counts are human-playtest proxies; simulations cannot establish enjoyment.
+   - Exploratory C−R differences are not Holm-protected.
+
+7. OPTIONS FOR PI DECISION (none adopted)
+a. Carry C forward for confirmation (fresh seeds) and human playtesting of the opening.
+b. Do not advance A or B alone in their tested forms.
+c. If C advances: test whether the second Lord should copy the starting Archetype, and whether a cap on Cities
+   recognized per Development is wanted.
+d. Optional AI sensitivity check: milestone candidates allowed to include the sponsor.
+
+ARCHIVE experiments/playtest-018/: run.js, repro.txt, traceR.json, traceR-verify.txt, raw-A.json, raw-B.json,
+raw-C.json, runlog.txt, analyze.js, analysis.txt, REPORT.txt. Tests: tests/playtest-018-early-lord-milestone.test.js.

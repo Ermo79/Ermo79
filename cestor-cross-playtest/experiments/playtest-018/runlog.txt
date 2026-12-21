@@ -1,0 +1,3 @@
+B: 150 games, errors 0, capped 0, unfinished 0, mean rounds 29.4, max 43, 72s
+A: 150 games, errors 0, capped 0, unfinished 0, mean rounds 27.8, max 42, 79s
+C: 150 games, errors 0, capped 0, unfinished 0, mean rounds 27.3, max 38, 92s
