@@ -1,0 +1,1 @@
+observe 1 {"prodChecks":34332,"devFoundationsBuilt":51560,"devCharters":7007,"devCities":5623,"freeFoundSit_in_circumstance":314,"nb_lords":4898,"nb_spawn_onTownOrCity":2952,"nb_lordsAtDeclaration":4898,"nb_spawn_open":1945,"trackedVillages":0,"trackedCities":0,"trackedWinnerCities":0,"passive_newbornTargeted":17,"nb_spawn_onVillage":1}

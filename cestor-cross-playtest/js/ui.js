@@ -270,7 +270,7 @@
     }
     box.innerHTML = `<h3 style="color:${st.players[l.owner].hex}">${esc(a.name)} #${l.id}</h3>
       <div class="meta">${a.epithet ? esc(a.epithet) + ' · ' : ''}${a.coord} (${a.custodians.join(' · ')}) · ${a.cls} · ${l.life}/10 Life Essence · at ${CC.coordCode(CC.lordMacro(l))}</div>
-      <div class="meta">Ordinary modifiers: Attack +${CC.ordinaryMod(l, 'attack')}, Defense +${CC.ordinaryMod(l, 'defense')}, Diplomacy +${CC.ordinaryMod(l, 'diplomacy')}${l.study ? ` · studying ${l.study.inst} (${l.study.progress}/${st.rules.eduIntervals[l.study.target - 1]})` : ''}</div>
+      <div class="meta">Ordinary modifiers: Attack +${CC.ordinaryMod(l, 'attack')}, Defense +${CC.ordinaryMod(l, 'defense')}, Diplomacy +${CC.ordinaryMod(l, 'diplomacy')}${l.study ? ` · enrolled at the ${l.study.inst} (${l.study.progress}/${st.rules.eduIntervals[l.study.target - 1]}${l.study.started === st.round ? ', enrolled this Development' : ''})` : ''}${l.resting ? ' · <b>resting</b> (newly materialized; active next round)' : ''}</div>
       <div class="meta">Plan: ${esc(l.task ? l.task.label : 'none yet')}</div>
       <table><tr><th>Institution</th><th>Stamp</th><th>Prod</th><th>Mod</th><th>Ability</th></tr>${rows}</table>
       <div class="meta" style="margin-top:.4rem">Guardian · <b>${esc(a.guardianName)}</b>: ${esc(a.guardianText)}</div>`;

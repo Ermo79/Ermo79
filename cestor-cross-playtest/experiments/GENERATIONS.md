@@ -14,7 +14,7 @@ This file classifies the AI playtesting program into **generations**. A new gene
 | 006 | Foundation construction cost | `playtest-006/` | `… / experiment-006` |
 | 007 | Citadel exchange rate | `playtest-007/` | `… / experiment-007` |
 
-These playtests were run **before the temporal corrections**. They implement Rulebook Playtest Edition 0.1 as written, with these two timing behaviours:
+These playtests were run **before the temporal corrections**. They implement Rulebook Playtest Edition 0.1 faithfully, as written. The conjuration and summoning-sickness differences are discrepancies between the written Rulebook and the PI's intended design, not implementation errors. They implement Rulebook Playtest Edition 0.1, with these two timing behaviours:
 
 1. A conjuration counts the Development in which it begins as its first round. A Corner Lord therefore appears in the same Development it is begun, an Edge Lord one round later and a Face Lord two rounds later.
 2. There is no summoning sickness: a Lord may move, negotiate and declare in the round in which it appears.
@@ -28,13 +28,20 @@ The PI's Formal Rulings of 15 December 2026 (Rulings R1 and 2) replace both beha
 
 Generation I results stay valid records of the rules then in force. Do not overwrite them.
 
-## Generation II: from the corrected simulator (pending)
+## Generation II: from 16 December 2026 (simulator `playtest-lab 2026-12-16 / generation-II`)
 
-Generation II begins with:
+The Generation I simulator is preserved in `../versions/generation-I/`.
 
-1. the corrected simulator version;
-2. independent verification of the corrected behaviour;
-3. a new control baseline;
-4. revalidation of the principal Playtest 007 candidates (1·8, 1·10 and 2·6).
+Generation II implements the PI's Formal Rulings of 15 December 2026 and the Generation II authorization: conjuration durations of 1/2/3 elapsed rounds, summoning sickness until the following round, educational intervals of 1/2/3 elapsed study Developments with no credit in the enrollment Development, educational commitment, and the Situation rules for education.
 
-Playtest 008 remains suspended until these steps are complete.
+| Step | Status | Location |
+|---|---|---|
+| Corrected simulator | Done | `../js/`, tests in `../tests/` (20 passing) |
+| Independent verification | Done | `generation-II-baseline/verification/` |
+| New control baseline (G1–G6) | Done | `generation-II-baseline/` |
+| Revalidation of 1·8, 1·10 and 2·6 | Done | `generation-II-baseline/REPORT.txt` §5 |
+
+| Playtest | Topic | Location |
+|---|---|---|
+| Gen II baseline | Corrective implementation and baseline validation | `generation-II-baseline/` |
+| 008 | Municipal acceleration (foundation limit per Development) | `playtest-008/` |

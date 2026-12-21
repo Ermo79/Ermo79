@@ -1,0 +1,169 @@
+CESTOR CROSS — GENERATION II
+CORRECTIVE IMPLEMENTATION, VERIFICATION AND BASELINE VALIDATION
+Simulator: playtest-lab 2026-12-16 / generation-II
+Rules revision: Rulebook Playtest Edition 0.1 + PI Formal Rulings of 15 December 2026 (R1–R4,
+summoning sickness, production/victory timing) + Generation II authorization (educational
+timing, educational commitment, Situation-modified education, conjuration placement).
+Preserved predecessor: versions/generation-I/ (playtest-lab 2026-12-15, experiments 001–007).
+All findings are subject to PI review. No design document was modified.
+
+======================================================================
+0. HISTORICAL CLARIFICATION AND ERRATA
+======================================================================
+Playtests 001–007 implemented the written Rulebook (Playtest Edition 0.1) faithfully. The
+conjuration timing (the initiating Development counted) and the absence of summoning sickness
+were discrepancies between the written Rulebook and the PI's intended design, not
+implementation errors. Generation I results remain valid records of the rules as written;
+they are classified, not overwritten (experiments/GENERATIONS.md).
+
+Errata to earlier audit reports (archived reports left unchanged; correction recorded here and
+in experiments/audits-2026-12-temporal/README.md):
+  E-1. Audits 01 and 02 described the conjuration and summoning behaviour as "implementation
+       discrepancies". They were Rulebook-faithful (already corrected in audit 03 §0).
+  E-2. Audit 03 §6 and audit 04 listed "study abandonment on leaving the slot" as a latent
+       gap. This was wrong: the Generation I engine (moveAlong) already ended enrollment
+       immediately when a Lord left its slot, and returning never restored progress.
+       Generation II keeps that behaviour and routes it through a single abandonStudy()
+       function with a counter.
+
+======================================================================
+1. RULINGS IMPLEMENTED (ENGINE LEVEL)
+======================================================================
+Conjuration
+  - Corner 1, Edge 2, Face 3 full elapsed rounds; the initiating Development does not count
+    (advanceConjuration skips the start round). Materialization stays in step 3b.
+  - Summoning sickness: a materialized Lord is "resting" until the next round (flag cleared
+    at round start). Starting Lords (born 0) are exempt.
+  - Resting Lords keep passive occupancy, count for capacity, guard sponsorship, receive
+    Situation effects and may be attacked/defend passively. They may not move, negotiate,
+    trade, use the Citadel, declare, claim, build bridges, sponsor installation, enroll,
+    or use institutional or Guardian abilities.
+  - Capacity: a pending manifestation reserves capacity; death releases it immediately (R3);
+    a Charter granted before Development (e.g. during Circumstance) adds capacity in that
+    Development (R2). Archetype templates are reusable.
+Education
+  - Initiate 1, Practitioner +2, Exemplar +3 elapsed study Developments. Enrollment starts
+    at zero; no progress and no Situation credit in the enrollment Development.
+  - Abilities and modifiers apply on completion; new production applies from the next
+    Development (production is step 3a, before education). No summoning sickness after
+    advancement.
+  - Educational commitment: an enrolled Lord stays at its slot, keeps passive occupancy,
+    may defend and receives Situation effects; it may not initiate combat, negotiate, trade,
+    use the Citadel, activate institutional or Guardian abilities, declare, claim or build.
+    It may move away (voluntary abandonment, during Movement); leaving forfeits progress
+    immediately and returning does not restore it.
+  - Situations: double = 2 units per eligible interval; bonuses only on eligible intervals;
+    excess discarded; prohibitions override bonuses; targeted cards select at the time the
+    card specifies; at most one level per Development.
+Enforcement is in the engine, independent of the AI: negotiation() voids agreements with an
+ineligible party and declaration() forces "pass" for ineligible Lords. The AI was made aware
+of the rules (it gives resting Lords a rest task, skips them in negotiation and declaration,
+and never forfeits a Vow with an ineligible Lord). No strategic improvement was added.
+
+Code changes: js/engine.js (≈ +89/−22 lines), js/ai.js (7 lines), js/ui.js (status display).
+New rule switch: enrolledReactiveAbilities (default false = provisional reading E1).
+
+======================================================================
+2. AMBIGUITIES IDENTIFIED AND PROVISIONAL READINGS (PI DECISION REQUIRED)
+======================================================================
+  E1. Enrolled defender: no institutional or Guardian ability, even reactively (switchable).
+  E2. Abandonment takes effect the moment the Lord leaves the slot in Movement; no movement
+      bonus earned by the study is applied.
+  E3. An enrolled Lord cannot be used to forfeit a Situation Vow (a voluntary act).
+  E4. No re-enrollment in the Development in which a level completes (Rulebook rule kept).
+  E5. Resting or enrolled Lords passively receive Situation benefits.
+See design-amendments/AMENDMENT-REGISTER-GENERATION-II.md Part E.
+
+======================================================================
+3. DETERMINISTIC TESTS (tests/generation-II-temporal.test.js) — 20 passed, 0 failed
+======================================================================
+Covered: all 26 Archetype conjuration durations; capacity reservation, death release,
+template reuse; R2 Charter capacity; summoning sickness for every action class plus engine
+voiding; passive presence; starting-Lord exemption; education durations at all 8
+Institutions × 3 levels; abilities on completion; immediate abandonment; enrollment capacity
+(3 slots per Institution); enrolled eligibility and defence; rule switch E1; Situations #9,
+#26, #3, #30, #54; full-game invariants over 24 seeds (production timing, conjuration and
+education spans, eligibility at every phase transition); determinism; version.
+Run: node tests/generation-II-temporal.test.js
+
+======================================================================
+4. INDEPENDENT VERIFICATION (archived audit diagnostics re-run on Gen II, cost 1, 400 games)
+======================================================================
+  - Conjuration delays exactly 1/2/3 rounds in 100% of 4,898 materializations
+    (2,913 Corner, 1,305 Edge, 680 Face).
+  - Newborn Lords in their round of appearance: 0 moves, 0 agreements, 0 declarations,
+    0 enrollments, 0 Citadel exchanges, 0 ability uses.
+  - Production identity: 34,332 checks, 0 mismatches (no premature production).
+  - Education spans: Practitioner and Exemplar complete after exactly 2 and 3 elapsed
+    Developments; all deviations are Situation-modified intervals.
+  - Temporal invariants: 52,298 phase checks, 0 violations; starting Lords all born 0.
+  - Engine voiding counters 0 in all six batches: the AI already complies, so enforcement
+    never had to intervene.
+Files: verification/*.txt
+
+======================================================================
+5. BASELINE (six batches × 400 four-Cestor games, seeds 5000–5399; 0 errors, 0 capped)
+======================================================================
+Paired by seed with the matching Generation I batch (bootstrap 1,000 resamples).
+
+Measure            |  G1 1·3   |  G2 1·6   |  G3 1·8   |  G4 1·10  |  G5 2·3   |  G6 2·6
+Gen I match        |    A1     |    A3     |    A4     |    A5     |    B1     |    B3
+Mean rounds        | 20.2→22.5 | 23.0→25.1 | 24.4→26.6 | 25.4→27.8 | 28.5→30.1 | 33.2→35.1
+First Charter      |  8.8→8.8  | 10.6→10.8 | 11.6→11.9 | 12.4→12.9 | 14.7→14.8 | 18.1→18.6
+First City         | 13.9→14.5 | 16.7→17.5 | 18.4→19.1 | 19.7→20.6 | 21.6→22.0 | 26.7→27.4
+Winner 1→10 City   | 5.82→7.36 | 5.68→7.07 | 5.67→7.06 | 5.35→6.80 | 6.61→7.83 | 6.21→7.40
+Winner 5→10 City   | 2.97→3.87 | 2.96→3.91 | 2.98→3.89 | 2.89→3.87 | 3.03→3.79 | 2.81→3.72
+Scoreless losers % | 61.1→55.4 | 67.5→60.2 | 67.3→62.2 | 71.4→65.4 | 73.8→70.3 | 78.0→75.8
+Face−Corner gap pp | 27.7→27.6 | 18.1→16.8 | 13.2→11.3 | 10.1→9.1  | 16.9→12.2*|  7.6→8.6
+Class wSD pp       | 10.6→10.7 |  6.7→7.2  |  5.3→4.6  |  4.6→4.0  |  7.1→6.0  |  3.1→3.2
+Conjured/game      | 16.2→14.9 | 16.6→14.4 | 16.4→14.3 | 16.3→13.9 | 15.7→12.7 | 16.4→13.4
+Add. Stamps/game   | 2.02→2.02 | 3.01→3.05 | 3.49→3.43 | 3.84→3.81 | 3.42→3.40 | 4.63→4.54
+(* G5 Face−Corner change −4.7 [−9.2, −0.3]; the only significant class change.)
+
+Findings
+  B1. Games are 1.6–2.4 rounds longer in every condition (G1 +2.25 [+2.02, +2.48]).
+      The audits' prediction (~2 rounds) is confirmed.
+  B2. First Charter is unchanged at cost 1 (+0.04); it is 0.1–0.5 later at slower Citadel
+      rates. First City is 0.4–0.9 rounds later.
+  B3. The late game slows most: winner 1→10 +1.2 to +1.5 rounds, 5→10 +0.8 to +1.0.
+  B4. Scoreless losers fall 2–7 pp; runner-up and losing VP rise (longer games).
+  B5. Class balance is essentially unchanged (one significant change: G5 gap −4.7 pp).
+      Archetype win-rate SD unchanged (G1 16.3→15.6). Individual Archetypes move up to
+      ±15 pp at ~60 starts each (e.g. Harbinger of Unfolding −14.7), within noise.
+  B6. Conjuration falls 1.3–3.0 Lords per game; class mix unchanged (Corner 58–64%).
+  B7. Education participation and Stamp counts unchanged; first Practitioner exactly +1.0
+      round later in every condition.
+  B8. Production and end treasury rise 12–34 tokens per Cestor (longer games). Ability use
+      rises 0.3–0.8 per game.
+
+Within-generation candidate effects (candidate − control) are preserved in Generation II:
+  Effect           |  Gen I Δ rounds  |  Gen II Δ rounds | Gen I ΔF−C       | Gen II ΔF−C
+  1·6  vs 1·3      | +2.8 [2.4, 3.2]  | +2.7 [2.3, 3.0]  | −9.7 [−15.7,−4.1]| −10.8 [−16.9,−4.9]
+  1·8  vs 1·3      | +4.2 [3.8, 4.6]  | +4.1 [3.7, 4.6]  | −14.5            | −16.3 [−22.8,−10.0]
+  1·10 vs 1·3      | +5.2 [4.7, 5.7]  | +5.3 [4.8, 5.8]  | −17.6            | −18.6 [−25.6,−11.7]
+  2·6  vs 2·3      | +4.7 [4.2, 5.3]  | +5.0 [4.4, 5.6]  | −9.3 [−14.7,−4.0]| −3.6 [−8.8, +1.6] (n.s.)
+Scoreless-loser increases and class-wSD reductions are significant in both generations. The
+5→10 interval does not change with the Citadel rate in either generation. The one change of
+conclusion: at cost 2 the slower Citadel rate no longer significantly narrows the
+Face−Corner gap in Generation II.
+
+======================================================================
+6. LIMITATIONS
+======================================================================
+  L1. The AI almost never enrolls conjured Lords (0.00–0.05 enrollments per game). This is a
+      pre-existing AI limitation, not changed (no strategic improvement was authorized).
+  L2. The verification diagnostics ran before the conjured_<class> and eduEnrolled counters
+      were added. The counters are behaviour-neutral: a diagnostic run matches raw-G1 on
+      400/400 games.
+  L3. Generation I lacks the new counters; those cells show n/a. The Generation I class mix
+      comes from the conjuration audit (A1 62.7/25.4/11.9; B1 61.4/26.3/12.2).
+  L4. Bootstrap used 1,000 resamples; Archetype-level results are underpowered.
+  L5. Provisional readings E1–E5 await PI decision.
+
+======================================================================
+7. STATUS
+======================================================================
+Generation II implementation: complete and verified. Generation II baseline: established
+(G1 = control for cost 1 · 3:1). No experimental economic configuration was adopted.
+Amendment register for PI review: design-amendments/AMENDMENT-REGISTER-GENERATION-II.md.
+Files: run.js, compare.js, analysis.txt, raw-G1..G6.json, run-G*.log, verification/.

@@ -1,0 +1,22 @@
+PASS Conjuration: every playable Archetype materializes in Development R + duration (initiating Development not counted)
+PASS Conjuration: a pending manifestation reserves capacity; death releases it immediately; templates are reusable
+PASS Conjuration: a Charter granted before Development adds capacity in that Development (R2)
+PASS Summoning sickness: a newly materialized Lord rests for the rest of its round
+PASS Summoning sickness: engine voids negotiation and declarations of a resting Lord (AI-independent)
+PASS Summoning sickness: passive presence (occupancy, capacity, sponsorship guard) and activity from the next round
+PASS Summoning sickness: starting Lords are exempt
+PASS Education: Initiate / Practitioner / Exemplar complete after 1 / 2 / 3 full elapsed Developments at all 8 Institutions
+PASS Education: new abilities are usable upon completion; no summoning sickness after advancement
+PASS Education: leaving the enrollment slot ends enrollment immediately; returning does not restore progress
+PASS Enrollment capacity: three slots per Institution (two native + one shared middle), one Lord per slot
+PASS Educational commitment: an enrolled Lord takes no voluntary action but keeps passive presence and defends
+PASS Educational commitment: provisional reading A1 is a rule switch (reactive abilities in Resolution)
+PASS Situations: double progress (#9 Library) = 2 units per eligible interval; nothing in the enrollment Development
+PASS Situations: +1 bonus (#26 Monastery), excess discarded, one level per Development
+PASS Situations: prohibition (#3 Stadium) and targeted block (#30) override bonuses
+PASS Situations: #30/#54 select eligible enrolled Lords when the card is revealed
+PASS Full games: production timing, conjuration/education spans and eligibility hold at every phase transition (24 seeds)
+PASS Determinism: identical seeds give identical games
+PASS Version: simulator reports Generation II and the Generation I engine is preserved
+
+20 passed, 0 failed

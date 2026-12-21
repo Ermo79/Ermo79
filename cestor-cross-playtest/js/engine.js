@@ -34,7 +34,11 @@
   const DEFAULT_RULES = {
     vpTarget: 10,
     maxRounds: 400,
-    eduIntervals: [1, 2, 3],        // additional Developments for I / II / III
+    eduIntervals: [1, 2, 3],        // full elapsed study Developments for I / II / III; the enrollment Development earns no progress (Generation II)
+    // Generation II provisional readings awaiting PI confirmation (see experiments/generation-II/AMBIGUITIES):
+    // A1 an enrolled Lord defends with ordinary modifiers only: no institutional or Guardian ability (including defensive,
+    //    ally and resource-protection abilities) is applied for it. Set true to let enrolled Lords use reactive abilities.
+    enrolledReactiveAbilities: false,
     starterTreasury: { Materials: 2, Governance: 1 },
     starterChoices: 2,              // draw 2, keep 1
     bridgeCost: { Materials: 4, Technology: 2 },
@@ -79,7 +83,9 @@
   function shuffle(arr, rand) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
   // separate dice streams once play starts (movement, combat, situations); setup and AI choices use st.rand
   const d6 = (st, k) => 1 + Math.floor(((k && st.rng && st.rng[k]) || st.rand)() * 6);
-  const SIM_VERSION = 'playtest-lab 2026-12-15 / experiment-007';
+  // Generation II (PI Formal Rulings, 15 December 2026): elapsed-round conjuration and education, summoning sickness,
+// educational commitment. The Generation I engine is preserved in versions/generation-I/.
+const SIM_VERSION = 'playtest-lab 2026-12-16 / generation-II';
   const cellIdx = (x, y) => y * N + x;
   const anchorIdx = (x, y) => y * NA + x;
   const nodeId = (L, x, y) => L * NA * NA + y * NA + x;
@@ -467,7 +473,29 @@
   }
   function canUse(lord, archId, inst) {
     if (!(lord.alive && lord.arch === archId && abilityLevel(lord, inst) > 0 && !lord.used.has(inst))) return false;
+    if (!abilityEligible(lord)) return false;
     const st = CC.__st; return !(st && sitAny(st, 'ban', lord, inst));
+  }
+  // ---- Generation II eligibility (PI Ruling 2 and Educational Commitment)
+  // A newly materialized Lord rests for the rest of its round of appearance; starting Lords never rest.
+  function isResting(l) { return !!l.resting; }
+  function isEnrolled(l) { return !!l.study; }
+  // voluntary actions: move, negotiate, declare, enroll, commerce, claim, sponsor-dependent construction
+  function canAct(st, l, kind) {
+    if (!l.alive || l.resting) return false;
+    if (kind === 'move' || kind === 'enroll') return true;   // an enrolled Lord may leave (abandoning its study)
+    return !l.study;
+  }
+  // institutional / Guardian ability eligibility of a Lord (resting: never; enrolled: only reactive ones when A1 allows)
+  function abilityEligible(lord) {
+    if (lord.resting) return false;
+    if (lord.study) { const st = CC.__st; return !!(st && st.rules.enrolledReactiveAbilities && st.phase === 'resolution'); }
+    return true;
+  }
+  function abandonStudy(st, l, why) {
+    if (!l.study) return false;
+    log(st, `${lordName(st, l)} abandons its unfinished study at the ${l.study.inst}${why ? ' (' + why + ')' : ''}.`, 'edu', l.owner);
+    pstat(st.players[l.owner], 'eduAbandoned'); l.study = null; return true;
   }
   // pay an ability's resource cost, honouring a Situation that waives it once (cards 029, 053)
   function canPayAbility(st, p, lord, inst, bundle) {
@@ -493,8 +521,9 @@
     st.abilityUse[key] = (st.abilityUse[key] || 0) + 1;
     if (note) log(st, `  ↳ ${a.wedges[inst].ability} (${a.name}): ${note}`, 'ability', lord.owner);
   }
-  function guardianReady(st, p) {
+  function guardianReady(st, p, lord) {
     if (p.guardian == null || sitAny(st, 'guardianBlocked', p)) return false;
+    if (lord && !abilityEligible(lord)) return false;
     const limit = Math.max(1, sitLast(st, 'guardianLimit', p) || 1);
     return p.guardianUsedRound !== st.round || (p.guardianUses || 0) < limit;
   }
@@ -523,7 +552,7 @@
     let cancel = 0;
     if (kind === 'defense' && canUse(lord, 1, 'Library')) { const v = Math.min(-neg, abilityVal(lord, 'Library')); cancel += v; markUse(st, lord, 'Library', `cancels ${v} negative Defense`); }
     if (kind === 'attack' && canUse(lord, 24, 'Laboratory')) { const v = Math.min(-neg - cancel, abilityVal(lord, 'Laboratory')); if (v > 0) { cancel += v; markUse(st, lord, 'Laboratory', `cancels ${v} negative Attack`); } }
-    if (cancel < -neg && guardianReady(st, p)) {
+    if (cancel < -neg && guardianReady(st, p, lord)) {
       if (kind === 'defense' && p.guardian === 3) { cancel += 1; useGuardian(st, p, 'cancels 1 negative Defense'); }
       else if ((kind === 'attack' || kind === 'defense' || kind === 'diplomacy') && p.guardian === 13) { const v = Math.min(2, -neg - cancel); cancel += v; useGuardian(st, p, `cancels ${v} negative combat modifier`); }
     }
@@ -549,7 +578,7 @@
       if (canUse(me, 19, 'Stadium') && nearOwnSettlement(st, me)) { add('For Those Who Came Before', abilityVal(me, 'Stadium')); markUse(st, me, 'Stadium'); }
       if (canUse(me, 22, 'Laboratory') && opp.life > me.life) { add('Anticipatory Compound', abilityVal(me, 'Laboratory')); markUse(st, me, 'Laboratory'); }
       for (const f of friendsAdjacent(st, me)) if (canUse(f, 6, 'Laboratory')) { add('Shared Discovery (ally)', abilityVal(f, 'Laboratory')); markUse(st, f, 'Laboratory'); break; }
-      if (guardianReady(st, p)) {
+      if (guardianReady(st, p, me)) {
         const g = p.guardian;
         if (g === 2 && opp.life > me.life) { add('Guardian First Light', 1); useGuardian(st, p, '+1 Attack'); }
         else if (g === 5 && friendsAdjacent(st, me).length === 0) { add('Guardian Undiminished Self', 1); useGuardian(st, p, '+1 Attack'); }
@@ -572,7 +601,7 @@
       }
       for (const f of friendsAdjacent(st, me)) if (canUse(f, 21, 'Library')) { add('Shelter of Knowledge (ally)', abilityVal(f, 'Library')); markUse(st, f, 'Library'); break; }
       if (me.tempDefense) { add('Inherited Tradition', me.tempDefense); me.tempDefense = 0; }
-      if (guardianReady(st, p)) {
+      if (guardianReady(st, p, me)) {
         const g = p.guardian;
         if (g === 1 && onOwnSettlement(st, me, s => s.chartered)) { add('Guardian Nothing Is Forgotten', 1); useGuardian(st, p, '+1 Defense'); }
         else if (g === 4 && lordMacro(me).Y === -1) { add('Guardian Persistent Illusion', 1); useGuardian(st, p, '+1 Defense'); }
@@ -591,7 +620,7 @@
       if (canUse(me, 17, 'Bench') && ordinaryMod(opp, 'attack') > ordinaryMod(me, 'diplomacy')) { add('Anticipated Objection', abilityVal(me, 'Bench')); markUse(st, me, 'Bench'); }
       if (canUse(me, 26, 'Weavery') && p.treasury.Materials >= 1) { p.treasury.Materials--; add('Necessary Offering', abilityVal(me, 'Weavery')); markUse(st, me, 'Weavery', 'paid 1 Materials'); }
       for (const f of friendsAdjacent(st, me)) if (canUse(f, 6, 'Weavery')) { add('Shared Burden (ally)', abilityVal(f, 'Weavery')); markUse(st, f, 'Weavery'); break; }
-      if (guardianReady(st, p)) {
+      if (guardianReady(st, p, me)) {
         const g = p.guardian;
         if (g === 6 && me.life <= 3) { add('Guardian Service Beyond Death', 2); useGuardian(st, p, '+2 Diplomacy'); }
         else if (g === 8) { add('Guardian Legacy of Leadership', 2); useGuardian(st, p, '+2 Diplomacy'); }
@@ -614,7 +643,7 @@
     if (canUse(target, 11, 'Conservatory')) { const v = prevent(abilityVal(target, 'Conservatory')); if (v) markUse(st, target, 'Conservatory', `prevents ${v} damage`); }
     if (ctx.defenseFailed && canUse(target, 24, 'Library') && prevented < dmg) { const v = prevent(abilityVal(target, 'Library')); if (v) markUse(st, target, 'Library', `prevents ${v} damage`); }
     if (ctx.diplomacyFailed && canUse(target, 23, 'Bench') && prevented < dmg) { const v = prevent(abilityVal(target, 'Bench')); if (v) markUse(st, target, 'Bench', `prevents ${v} damage`); }
-    if (prevented < dmg && guardianReady(st, p)) {
+    if (prevented < dmg && guardianReady(st, p, target)) {
       const g = p.guardian;
       if (g === 11) { const v = prevent(2); useGuardian(st, p, `prevents ${v} combat damage`); }
       else if (g === 18 && ctx.diplomacyFailed) { const v = prevent(1); useGuardian(st, p, `prevents ${v} damage`); }
@@ -741,7 +770,7 @@
   function stepPhase(st) {
     if (st.over) return false;
     CC.__st = st;
-    if (st.phase === 'ready' || st.phaseIdx === PHASES.length - 1) { endRoundIfNeeded(st); if (st.over) return false; st.round++; st.phaseIdx = 0; for (const l of st.lords) l.used.clear(); }
+    if (st.phase === 'ready' || st.phaseIdx === PHASES.length - 1) { endRoundIfNeeded(st); if (st.over) return false; st.round++; st.phaseIdx = 0; for (const l of st.lords) { l.used.clear(); l.resting = false; } }
     else st.phaseIdx++;
     st.phase = PHASES[st.phaseIdx];
     log(st, `— Round ${st.round} · ${PHASE_LABEL[st.phase]} —`, 'phase');
@@ -916,6 +945,7 @@
 
   function resolveClaim(st, l) {
     const p = st.players[l.owner];
+    if (!canAct(st, l, 'claim')) { log(st, `${lordName(st, l)}'s Claim is not eligible — no effect.`, 'claim', l.owner); return; }
     const ghost = st.settlements.find(s => s.kind === 'ghost' && s.L === l.L && s.x === l.x && s.y === l.y);
     if (ghost) {
       if (lordAt(st, l.L, l.x, l.y, l.id)) { log(st, `${lordName(st, l)}'s Claim fails — site occupied.`, 'claim', l.owner); return; }
@@ -1085,9 +1115,12 @@
   function enroll(st, l, inst) {
     const a = archById(l.arch); const slot = slotOf(st, l);
     if (!slot || !slot.insts.includes(inst) || !a.wedges[inst]) return false;
-    const lv = l.stamps[inst] || 0; if (lv >= 3 || l.completedDev === st.round) return false;
+    const lv = l.stamps[inst] || 0; if (lv >= 3 || l.completedDev === st.round || !canAct(st, l, 'enroll')) return false;
     if (l.study && l.study.inst === inst) return true;
-    l.study = { inst, target: lv + 1, progress: 0, slot: slot.id };
+    if (l.study) abandonStudy(st, l, 'changes study');
+    // Generation II: enrollment begins with zero completed intervals; progress starts in the following Development
+    l.study = { inst, target: lv + 1, progress: 0, slot: slot.id, started: st.round };
+    pstat(st.players[l.owner], 'eduEnrolled_L' + (lv + 1)); if (l.born > 0) pstat(st.players[l.owner], 'eduEnrolledConjured');
     log(st, `${lordName(st, l)} enrolls at the ${inst} toward ${['Initiate', 'Practitioner', 'Exemplar'][lv]}.`, 'edu', l.owner);
     return true;
   }
@@ -1095,7 +1128,8 @@
     for (const l of livingLords(st, p)) {
       if (!l.study) continue;
       const slot = slotOf(st, l);
-      if (!slot || slot.id !== l.study.slot) { l.study = null; continue; }
+      if (!slot || slot.id !== l.study.slot) { abandonStudy(st, l, 'not at its enrollment slot'); continue; }
+      if (l.study.started === st.round) continue;   // Generation II: no progress (nor Situation bonus) in the enrollment Development
       const effects = sitHooks(st, 'edu').map(s => [s, s.card.fx.edu(st, s, l, l.study.inst)]).filter(x => x[1]);
       const block = effects.find(x => x[1] === 'block');
       if (block) { log(st, `${lordName(st, l)} makes no progress at the ${l.study.inst} (${sitName(block[0])}).`, 'edu', l.owner); continue; }
@@ -1127,13 +1161,15 @@
   }
   function advanceConjuration(st, p) {
     for (const c of p.conjuring.slice()) {
+      if (c.started === st.round) continue;   // Generation II: the initiating Development does not count (Ruling R1)
       if (c.remaining > 0) c.remaining--;
       if (c.remaining > 0) continue;
       const site = spawnSite(st, p, c.arch);
       if (!site) { log(st, `${p.name}'s ${archById(c.arch).name} waits for a legal placement.`, 'conjure', p.idx); continue; }
       p.conjuring.splice(p.conjuring.indexOf(c), 1);
       const l = makeLord(st, p, c.arch, site.L, site.x, site.y);
-      pstat(p, 'conjured'); stat(st, 'conjured'); if (p.firstCharter != null) pstat(p, 'conjuredPostCharter');
+      l.resting = true;   // Ruling 2: summoning sickness for the rest of this round (starting Lords are created elsewhere and never rest)
+      pstat(p, 'conjured'); stat(st, 'conjured'); pstat(p, 'conjured_' + archById(c.arch).cls); stat(st, 'conjured_' + archById(c.arch).cls); if (p.firstCharter != null) pstat(p, 'conjuredPostCharter');
       log(st, `✨ ${p.name} manifests ${lordName(st, l)} at ${coordCode(lordMacro(l))}.`, 'conjure', p.idx);
     }
   }
@@ -1152,6 +1188,7 @@
   }
 
   function citadelEligible(st, l, ignoreClosed) {
+    if (!canAct(st, l, 'commerce')) return false;
     if (!ignoreClosed && sitAny(st, 'citadelClosed')) return false;
     return l.L === 1 && MARKET.some(m => m.x === l.x && m.y === l.y) && l.marketSince != null && l.marketSince < st.round;
   }
@@ -1215,7 +1252,7 @@
     if (s.owner !== p.idx || s.kind === 'ghost') return false;
     if (s.chartered) return true;
     const l = st.lords.find(x => x.id === s.sponsor && x.alive);
-    return !!(l && l.L === s.L && overlaps(l.x, l.y, s.x, s.y));
+    return !!(l && !l.resting && l.L === s.L && overlaps(l.x, l.y, s.x, s.y));
   }
   // free === 'situation': granted by a Situation card (no cost, no Lord presence, ignores construction bans)
   function installFoundation(st, p, s, res, free) {
@@ -1278,6 +1315,7 @@
   function bridgeBlocked(st, p) { return sitAny(st, 'noConstruction') || sitAny(st, 'noBridge', p); }
   function buildBridge(st, p, lord, x, y) {
     const L = lord.L;
+    if (!canAct(st, lord, 'build')) return false;   // Generation II: resting / enrolled Lords take no voluntary construction action
     if (bridgeBlocked(st, p)) return false;
     if (!(adjacentFp(lord, { L, x, y }) || overlaps(lord.x, lord.y, x, y))) return false;
     let water = 0;
@@ -1312,6 +1350,7 @@
   }
 
   function baseMovement(st, l, roll) {
+    if (!canAct(st, l, 'move')) return { mp: 0, notes: ['resting (newly materialized)'] };
     const p = st.players[l.owner]; let mp = roll; const notes = [];
     const friends = friendsAdjacent(st, l);
     const pulled = sitAny(st, 'noStadiumMove', l);
@@ -1319,7 +1358,7 @@
     if (pulled) { /* Pulled Muscles: no positive Stadium-related movement modifiers */ }
     else if (canUse(l, 5, 'Stadium') && !friends.length) { const v = abilityVal(l, 'Stadium'); mp += v; markUse(st, l, 'Stadium'); notes.push(`Independent Will +${v}`); }
     if (!pulled && canUse(l, 23, 'Stadium') && onOwnSettlement(st, l)) { const v = abilityVal(l, 'Stadium'); mp += v; markUse(st, l, 'Stadium'); notes.push(`Strength in the Present +${v}`); }
-    if (guardianReady(st, p)) {
+    if (guardianReady(st, p, l)) {
       const g = p.guardian;
       const nearBridge = (st.board.bridges || []).some(b => b.L === l.L && (adjacentFp(l, b) || overlaps(l.x, l.y, b.x, b.y)));
       if (g === 10 && nearBridge) { mp += 2; useGuardian(st, p, '+2 movement'); }
@@ -1334,7 +1373,7 @@
       if (v > 0) { mp += v; notes.push(`${sitName(s)} +${v}`); }
       else if (v < 0) { sitNeg += v; notes.push(`${sitName(s)} ${v}`); }
     }
-    if (sitNeg < 0 && guardianReady(st, p) && p.guardian === 23) { const c = Math.min(2, -sitNeg); sitNeg += c; useGuardian(st, p, `cancels ${c} negative movement`); }
+    if (sitNeg < 0 && guardianReady(st, p, l) && p.guardian === 23) { const c = Math.min(2, -sitNeg); sitNeg += c; useGuardian(st, p, `cancels ${c} negative movement`); }
     mp = Math.max(0, mp + sitNeg - l.moveDebuff);
     let mul = 1;
     for (const s of sitHooks(st, 'moveMul')) { const m = s.card.fx.moveMul(st, s, l) || 1; if (m !== 1) { mul *= m; notes.push(`${sitName(s)} ×${m}`); } }
@@ -1374,6 +1413,7 @@
 
   // Move along a path with movement points; never ends overlapping another Lord.
   function moveAlong(st, l, path, mp) {
+    if (!canAct(st, l, 'move')) return { moved: false, spent: 0, end: nodeId(l.L, l.x, l.y) };
     const pass = passFor(st, l.arch, false); const desert = st.board.desert; const dCost = desertStep(st); const vCost = verticalStep(st, st.players[l.owner]);
     let spent = 0, i = 0; const trail = [nodeId(l.L, l.x, l.y)];
     while (i + 1 < path.length) {
@@ -1389,7 +1429,7 @@
     const moved = trail.length > 1;
     if (moved) {
       const fromSlot = slotOf(st, l);
-      if (l.study) { log(st, `${lordName(st, l)} leaves the ${l.study.inst} and abandons unfinished study.`, 'edu', l.owner); l.study = null; }
+      if (l.study) abandonStudy(st, l, 'left its enrollment slot');
       l.L = nodeL(end); l.x = nodeX(end); l.y = nodeY(end);
       l.marketSince = (l.L === 1 && MARKET.some(m => m.x === l.x && m.y === l.y)) ? st.round : null;
       if (l.marketSince != null) { const op = st.players[l.owner]; pstat(op, 'citVisits'); if (op.firstCharter == null) pstat(op, 'citVisitsPre'); }
@@ -1399,11 +1439,22 @@
   }
 
   // Phase 5
-  function negotiation(st) { CC.AI.negotiate(st); }
+  function negotiation(st) {
+    CC.AI.negotiate(st);
+    // engine enforcement: resting and enrolled Lords cannot negotiate; an agreement involving one is void
+    for (const l of st.lords) if (l.agreement && (!canAct(st, l, 'negotiate') || (() => { const q = st.lords.find(x => x.id === l.agreement.partner); return !q || !canAct(st, q, 'negotiate'); })())) {
+      l.agreement = null; stat(st, 'agreementsVoided');
+    }
+  }
 
   // Phase 6
   function declaration(st) {
     for (const p of order(st)) CC.AI.declare(st, p);
+    // engine enforcement: a resting or enrolled Lord submits no voluntary declaration and is treated as passing
+    for (const l of st.lords) if (l.alive && !canAct(st, l, 'declare')) {
+      if (l.decl && l.decl.type !== 'pass') { stat(st, 'declarationsVoided'); pstat(st.players[l.owner], l.resting ? 'restDeclVoided' : 'eduDeclVoided'); }
+      l.decl = { type: 'pass', auto: l.resting ? 'resting' : 'enrolled' };
+    }
     const counts = {};
     for (const l of st.lords) if (l.alive && l.decl) counts[l.decl.type] = (counts[l.decl.type] || 0) + 1;
     log(st, `Declarations committed face down (${Object.entries(counts).map(([k, v]) => `${v} ${k}`).join(', ') || 'none'}).`, 'decl');
@@ -1458,6 +1509,6 @@
     passFor, paths, pathTo, moveAlong, baseMovement, lordAt, settlementAtCore, foundationAt, settlementTypes, capacity, livingLords,
     canClaimSite, ringQuality, foundationCellOk, enroll, startConjure, citadelEligible, citadelExchange, canInstall, installFoundation,
     charterEligible, petitionCharter, buildBridge, bridgeCostFor, ordinaryMod, abilityVal, abilityLevel, canUse, markUse, friendsAdjacent,
-    lordName, lordMacro, slotOf, order, fmtRes, declText, emptyTreasury, sitFlag, sitMod, inNative, onOwnSettlement, killLord, applyDamage,
+    lordName, lordMacro, slotOf, order, isResting, isEnrolled, canAct, abilityEligible, abandonStudy, guardianReady, advanceConjuration, advanceEducation, produce, resolution, development, movement, negotiation, declaration, checkCity, fmtRes, declText, emptyTreasury, sitFlag, sitMod, inNative, onOwnSettlement, killLord, applyDamage,
   });
 })();

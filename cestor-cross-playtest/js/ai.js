@@ -315,6 +315,8 @@
   AI.movement = function (st, p, roll) {
     const roles = assignRoles(st, p);
     for (const l of CC.livingLords(st, p).sort((a, b) => a.id - b.id)) {
+      // Generation II: a newly materialized Lord rests (no plan, no movement, no Guardian)
+      if (CC.isResting(l)) { l.task = { type: 'rest', stay: true, label: 'Resting (newly materialized)' }; continue; }
       const pr = CC.paths(st, l, false);
       const task = planLord(st, p, l, pr, roles);
       l.task = task;
@@ -337,7 +339,7 @@
       if (targets.includes(here) || task.stay) {
         // Empty Vessel: forgo movement for Potential when staying put
         const vessel = CC.canUse(l, 6, 'Monastery') ? CC.abilityVal(l, 'Monastery') : 0;
-        const vow = base > 0 ? CC.sitHooks(st, 'forfeit').map(s => [s, s.card.fx.forfeit]).find(([, f]) => (l.stamps[f.inst] || 0) > 0) : null;
+        const vow = base > 0 && CC.canAct(st, l, 'situationForfeit') ? CC.sitHooks(st, 'forfeit').map(s => [s, s.card.fx.forfeit]).find(([, f]) => (l.stamps[f.inst] || 0) > 0) : null;
         if (vow && vow[1].n >= vessel) { p.treasury[vow[1].res] += vow[1].n; CC.pstat(p, 'situationForfeits'); CC.pstat(p, 'sitGain', vow[1].n); CC.log(st, `${CC.lordName(st, l)} forfeits its movement for ${vow[1].n} ${vow[1].res} (${CC.sitName(vow[0])}).`, 'situation', p.idx); }
         else if (vessel) { p.treasury.Potential += vessel; CC.pstat(p, 'abilityGain_Potential', vessel); CC.markUse(st, l, 'Monastery', `forgoes movement for ${vessel} Potential`); }
         continue;
@@ -473,7 +475,7 @@
   // ------------------------------------------------------------- negotiation & declaration
   AI.negotiate = function (st) {
     for (const l of st.lords) l.agreement = null;
-    const alive = st.lords.filter(l => l.alive);
+    const alive = st.lords.filter(l => l.alive && CC.canAct(st, l, 'negotiate'));   // Generation II: resting and enrolled Lords do not negotiate
     for (const a of alive) {
       if (a.agreement) continue;
       for (const b of alive) {
@@ -518,6 +520,7 @@
     const P = pers(p);
     for (const l of CC.livingLords(st, p)) {
       l.decl = { type: 'pass' };
+      if (!CC.canAct(st, l, 'declare')) continue;   // Generation II: resting and enrolled Lords pass
       // claim
       if (l.task && l.task.type === 'claim' && l.task.site && l.task.site.L === l.L && l.task.site.x === l.x && l.task.site.y === l.y) { l.decl = { type: 'claim' }; continue; }
       const foes = st.lords.filter(o => o.alive && o.owner !== p.idx && CC.adjacentFp(o, l));

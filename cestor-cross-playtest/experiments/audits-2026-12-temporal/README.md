@@ -12,6 +12,8 @@ These pre-correction audits are in the Generation I research archive (see `../GE
 
 **Important correction.** The education audit (`03-education/REPORT.txt`, §0) corrects reports 01 and 02. Those reports call the conjuration timing and the missing summoning sickness "implementation discrepancies". In fact, both behaviours follow Rulebook Playtest Edition 0.1 as written. They are errors only relative to the PI's later rulings. Reports 01 and 02 are kept as delivered.
 
+**Errata (Generation II).** The education audit (§6) and the temporal-mechanics audit list "study abandonment on leaving the slot" as a latent gap. That was wrong. The Generation I engine already ended enrollment immediately when a Lord left its slot, and returning never restored progress. See `../generation-II-baseline/REPORT.txt` §0.
+
 ## Reproducing
 
 All scripts are read-only diagnostics. They load the simulator from `../../js/`, wrap engine and AI functions at runtime, and never modify simulator files. Each run uses the Playtest 007 A1 configuration (Citadel 3:1, foundation cost 1) or B1 configuration (3:1, cost 2), with seeds 5000–5399. In observe mode the runs reproduce `../playtest-007/raw-A1.json` and `raw-B1.json` game for game (400/400 each).

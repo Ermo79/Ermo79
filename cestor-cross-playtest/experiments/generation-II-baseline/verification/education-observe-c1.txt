@@ -1,0 +1,23 @@
+observe 1 {"occChecks":52298,"enrollments_Practitioner":632,"span_Practitioner_3":622,"completedLate_Practitioner":627,"enrollments_Exemplar":176,"span_Exemplar_4":172,"completedLate_Exemplar":172,"gapToNextLevel_1":73,"blockedDevelopments":8,"span_Practitioner_5":3,"gapToNextLevel_4":18,"gapToNextLevel_2":26,"gapToNextLevel_3":29,"gapToNextLevel_6":12,"gapToNextLevel_5":11,"span_Exemplar_3":2,"completedOnSchedule_Exemplar":1,"span_Practitioner_2":2,"completedOnSchedule_Practitioner":2,"gapToNextLevel_7":2,"span_Practitioner_4":2,"gapToNextLevel_8":2,"gapToNextLevel_9":1,"bonusDevelopments":1}
+{
+ "Practitioner": {
+  "seed": 5000,
+  "lord": "Red's Clean Slate#3",
+  "inst": "Library",
+  "enrolled": 5,
+  "completed": 7,
+  "need": 2,
+  "bonus": 0,
+  "blocked": 0
+ },
+ "Exemplar": {
+  "seed": 5001,
+  "lord": "Red's Blind Oracle#5",
+  "inst": "Laboratory",
+  "enrolled": 8,
+  "completed": 11,
+  "need": 3,
+  "bonus": 0,
+  "blocked": 0
+ }
+}
