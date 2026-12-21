@@ -2,6 +2,7 @@
 /* Cestor Cross — Playtest 017 experimental settings: educational mastery requirements for municipal advancement
    (rules.eduCharterReq, rules.eduCityReq; default 0), the mastery-oriented AI (aiEduStrategy 'mastery') and the
    output-only inactivity trace (rules.inactTrace). Run: node tests/playtest-017-edu-advancement.test.js */
+// Compliance correction (21 Dec 2026): archive-reproduction checks replay with rules.legacyPlacement = 1 (pre-correction board geometry).
 const path = require('path'), assert = require('assert'), fs = require('fs');
 for (const f of ['data.js', 'engine.js', 'situations-data.js', 'situations.js', 'ai.js', 'batch.js']) require(path.join(__dirname, '..', 'js', f));
 let passed = 0, failed = 0; const results = [];
@@ -77,7 +78,7 @@ test('Inactivity trace and requirement settings leave a 3-game reference identic
   const strip = g => { const c = JSON.parse(JSON.stringify(g)); c.simVersion = null; c.rules = null; for (const p of c.players) for (const k of Object.keys(p.stats)) if (/^in_/.test(k)) delete p.stats[k];
     for (const l of c.lordsLog || []) { delete l.id; delete l.qualCities; delete l.died; } return JSON.stringify(c); };
   for (const extra of [{}, { inactTrace: 1 }]) {
-    const res = CC.runBatch({ games: 3, players: 4, seed: 5000, rules: Object.assign({}, arch.config.rules, extra), personalities: ['Builder', 'Balanced', 'Warlord', 'Merchant'], shufflePersonalities: true, starterPolicy: 'random' });
+    const res = CC.runBatch({ games: 3, players: 4, seed: 5000, rules: Object.assign({}, arch.config.rules, extra, { legacyPlacement: 1 }), personalities: ['Builder', 'Balanced', 'Warlord', 'Merchant'], shufflePersonalities: true, starterPolicy: 'random' });
     res.forEach((g, i) => assert.ok(strip(g) === strip(arch.games[i]), JSON.stringify(extra) + ' game ' + (5000 + i))); }
 });
 console.log(results.join('\n')); console.log(`\n${passed} passed, ${failed} failed`); process.exit(failed ? 1 : 0);

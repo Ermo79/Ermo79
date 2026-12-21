@@ -2,6 +2,7 @@
 /* Cestor Cross — Playtest 019 experimental settings: educational Victory Points held by living Exemplar qualifications
    (rules.eduVP; default 0), configurable thresholds (rules.vpTarget) and the output-only score trace (rules.scoreTrace).
    Run: node tests/playtest-019-educational-vp.test.js */
+// Compliance correction (21 Dec 2026): archive-reproduction checks replay with rules.legacyPlacement = 1 (pre-correction board geometry).
 const path = require('path'), assert = require('assert'), fs = require('fs');
 for (const f of ['data.js', 'engine.js', 'situations-data.js', 'situations.js', 'ai.js', 'batch.js']) require(path.join(__dirname, '..', 'js', f));
 let passed = 0, failed = 0; const results = [];
@@ -83,7 +84,7 @@ test('Settings off and score trace on leave a 3-game reference identical to arch
   const strip = g => { const c = JSON.parse(JSON.stringify(g)); c.simVersion = null; c.rules = null; delete c.scoreLog; for (const p of c.players) for (const k of Object.keys(p.stats)) if (/^(atk_|dec_|expo_|acc_|defPre|death_)/.test(k)) delete p.stats[k];
     for (const l of c.lordsLog || []) { delete l.eduVP; delete l.eduVPMax; delete l.killedBy; delete l.deathEx; } return JSON.stringify(c); };
   for (const extra of [{}, { scoreTrace: 1 }, { eduVP: 0, vpTarget: 10 }]) {
-    const res = CC.runBatch({ games: 3, players: 4, seed: 5000, rules: Object.assign({}, arch.config.rules, extra), personalities: ['Builder', 'Balanced', 'Warlord', 'Merchant'], shufflePersonalities: true, starterPolicy: 'random' });
+    const res = CC.runBatch({ games: 3, players: 4, seed: 5000, rules: Object.assign({}, arch.config.rules, extra, { legacyPlacement: 1 }), personalities: ['Builder', 'Balanced', 'Warlord', 'Merchant'], shufflePersonalities: true, starterPolicy: 'random' });
     res.forEach((g, i) => assert.ok(strip(g) === strip(arch.games[i]), JSON.stringify(extra) + ' game ' + (5000 + i))); }
 });
 console.log(results.join('\n')); console.log(`\n${passed} passed, ${failed} failed`); process.exit(failed ? 1 : 0);

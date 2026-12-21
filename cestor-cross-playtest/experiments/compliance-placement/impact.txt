@@ -1,0 +1,24 @@
+== R (150 games; replay identity 150/150) ==
+Affected games: 148 (98.7%). Illegal settlement cores: 300 (2.00 per game; 190 partly inside; 0 starting Villages). Illegal foundations placed: 1542 (10.3 per game; 350 belonging to Villages whose core is outside the region).
+By region: {"core:citadel000":300,"foundation:citadel000":1542}. Foundations by source: {"paid":1502,"setup":21,"ability":13,"situation":6}. Bridges touching protected cells: 0 (infrastructure, not municipal).
+Share of all paid foundations placed in protected cells: 1502 of 28016 = 5.4%.
+Earliest: core round 5, foundation round 0; median first occurrence per affected game: round 16.
+Illegal cores that became Towns: 275; Cities: 251 = 8.2% of all 3075 Cities recognized; Cities of the eventual winner: 148; games whose winner held at least one such City: 100 (66.7%).
+== A (150 games; replay identity 150/150) ==
+Affected games: 147 (98.0%). Illegal settlement cores: 266 (1.77 per game; 168 partly inside; 0 starting Villages). Illegal foundations placed: 1352 (9.0 per game; 293 belonging to Villages whose core is outside the region).
+By region: {"core:citadel000":266,"foundation:citadel000":1352}. Foundations by source: {"paid":1316,"setup":21,"ability":9,"situation":6}. Bridges touching protected cells: 0 (infrastructure, not municipal).
+Share of all paid foundations placed in protected cells: 1316 of 21765 = 6.0%.
+Earliest: core round 5, foundation round 0; median first occurrence per affected game: round 16.
+Illegal cores that became Towns: 241; Cities: 226 = 9.5% of all 2391 Cities recognized; Cities of the eventual winner: 140; games whose winner held at least one such City: 98 (65.3%).
+== B (150 games; replay identity 150/150) ==
+Affected games: 149 (99.3%). Illegal settlement cores: 335 (2.23 per game; 211 partly inside; 0 starting Villages). Illegal foundations placed: 1782 (11.9 per game; 407 belonging to Villages whose core is outside the region).
+By region: {"core:citadel000":335,"foundation:citadel000":1782}. Foundations by source: {"paid":1741,"setup":21,"ability":14,"situation":6}. Bridges touching protected cells: 0 (infrastructure, not municipal).
+Share of all paid foundations placed in protected cells: 1741 of 39730 = 4.4%.
+Earliest: core round 5, foundation round 0; median first occurrence per affected game: round 16.
+Illegal cores that became Towns: 323; Cities: 283 = 6.6% of all 4276 Cities recognized; Cities of the eventual winner: 155; games whose winner held at least one such City: 103 (68.7%).
+== C (150 games; replay identity 150/150) ==
+Affected games: 150 (100.0%). Illegal settlement cores: 366 (2.44 per game; 233 partly inside; 0 starting Villages). Illegal foundations placed: 1975 (13.2 per game; 448 belonging to Villages whose core is outside the region).
+By region: {"core:citadel000":366,"foundation:citadel000":1975}. Foundations by source: {"paid":1932,"setup":21,"ability":14,"situation":8}. Bridges touching protected cells: 0 (infrastructure, not municipal).
+Share of all paid foundations placed in protected cells: 1932 of 55911 = 3.5%.
+Earliest: core round 5, foundation round 0; median first occurrence per affected game: round 17.
+Illegal cores that became Towns: 362; Cities: 309 = 5.3% of all 5810 Cities recognized; Cities of the eventual winner: 163; games whose winner held at least one such City: 105 (70.0%).

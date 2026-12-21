@@ -100,6 +100,15 @@
     // threshold. The first-Exemplar milestone (cityMilestone) stays permanent. scoreTrace = 1: output-only score events,
     // combat targeting and exposure records.
     eduVP: 0, scoreTrace: 0,
+    // ENGINE COMPLIANCE CORRECTION (protected board regions, 21 December 2026). Not a new rule: enforcement of the Rulebook's
+    // board restrictions. Municipal construction (settlement cores and foundations) is illegal on every cell of an
+    // Institution footprint, every enrollment position (native and shared middle-level), the whole neutral Citadel
+    // macrocoordinate 000 (Miasak, all 81 cells, including the Citadel structure, its marketplace and the central transit
+    // entrance) and the transit entrances of Egi and Solu. Movement, enrollment, marketplace use, transit and bridges are
+    // unchanged. legacyPlacement = 1 restores the pre-correction geometry (only the 2x2 Citadel, marketplace slots and
+    // transit squares were excluded inside 000) for archival replay of experiments up to Playtest 019 / Diagnostic 019A.
+    // placementInvariant = 1: after every phase the engine verifies that no municipal piece occupies a protected cell.
+    legacyPlacement: 0, placementInvariant: 1,
     charterTypes: 4,
     // EXPERIMENTAL (AI Playtest 002), off by default: minimum ordinary production of an Initiate Stamp.
     // 0 = Playtest Edition 0.1 values. 1 = Edge/Face Initiate ordinary production raised from 0 to 1.
@@ -138,7 +147,7 @@
   const d6 = (st, k) => 1 + Math.floor(((k && st.rng && st.rng[k]) || st.rand)() * 6);
   // Generation II (PI Formal Rulings, 15 December 2026): elapsed-round conjuration and education, summoning sickness,
 // educational commitment. The Generation I engine is preserved in versions/generation-I/.
-const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-019';
+const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / compliance-placement';
   const cellIdx = (x, y) => y * N + x;
   const anchorIdx = (x, y) => y * NA + x;
   const nodeId = (L, x, y) => L * NA * NA + y * NA + x;
@@ -331,6 +340,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-019';
     st.board = buildBoard(st.rand);
     st.board.desert = st.board.desert || desertCost(st.board);
     st.board.gnome = [0, 1, 2].map(() => new Uint8Array(N * N));
+    st.board.zone = buildZones(st.board);   // compliance correction: protected regions (derived; no random draws)
     CC.__st = st;
     cfg.players.forEach((pc, i) => st.players.push({
       idx: i, name: pc.name || pc.color, color: pc.color, hex: PLAYER_COLORS[pc.color] || pc.color,
@@ -409,11 +419,44 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-019';
     st.lords.push(l); return l;
   }
 
+  // ---------------------------------------------------------------- protected board regions (compliance correction)
+  // One authoritative representation, derived from the board's own geometry (Institutions, enrollment slots, CITADEL,
+  // TRANSIT). zone[L][cell]: 0 = ordinary land, otherwise the protected region that forbids municipal construction there.
+  const ZONE = { 1: 'institution', 2: 'slotNative', 3: 'slotMiddle', 4: 'citadel000', 5: 'transit' };
+  const CITADEL_MACRO = { L: 1, x0: 9, y0: 9, x1: 17, y1: 17 };   // macrocoordinate 000 on Miasak
+  function buildZones(b) {
+    const z = [0, 1, 2].map(() => new Uint8Array(N * N));
+    const fp = (L, x, y, code) => { for (const [cx, cy] of footprintCells(x, y)) if (inBoard(cx, cy) && !z[L][cellIdx(cx, cy)]) z[L][cellIdx(cx, cy)] = code; };
+    for (let y = CITADEL_MACRO.y0; y <= CITADEL_MACRO.y1; y++) for (let x = CITADEL_MACRO.x0; x <= CITADEL_MACRO.x1; x++) z[1][cellIdx(x, y)] = 4;
+    for (const i of b.institutions) fp(i.L, i.x, i.y, 1);
+    for (const s of b.slots) fp(s.L, s.x, s.y, s.kind === 'middle' ? 3 : 2);
+    for (let L = 0; L < 3; L++) fp(L, TRANSIT.x, TRANSIT.y, 5);
+    return z;
+  }
+  function protectedZone(st, L, x, y) { if (!inBoard(x, y)) return null; const b = st.board; if (!b.zone) b.zone = buildZones(b); return ZONE[b.zone[L][cellIdx(x, y)]] || null; }
+  // municipal construction legality of one cell (terrain and occupancy are checked by the callers)
+  function municipalForbidden(st, L, i) {
+    const b = st.board;
+    if (b.bridge[L][i] || b.gnome[L][i]) return true;
+    if (st.rules.legacyPlacement) return !!(b.block[L][i] || b.reserved[L][i]);
+    if (!b.zone) b.zone = buildZones(b);
+    return b.zone[L][i] !== 0;
+  }
+  // board-state invariant: every municipal piece (settlement cores, foundations) on unprotected cells
+  function placementViolations(st) {
+    const out = [];
+    for (const s of st.settlements) {
+      for (const [cx, cy] of footprintCells(s.x, s.y)) { const z = protectedZone(st, s.L, cx, cy); if (z) out.push({ piece: 'core', sid: s.id, zone: z, L: s.L, x: cx, y: cy }); }
+      for (const f of s.foundations) { const z = protectedZone(st, f.L, f.x, f.y); if (z) out.push({ piece: 'foundation', sid: s.id, zone: z, L: f.L, x: f.x, y: f.y }); }
+    }
+    return out;
+  }
+
   function canClaimSite(st, L, x, y, exceptLordId) {
     if (x < 0 || y < 0 || x >= NA || y >= NA) return false;
     for (const [cx, cy] of footprintCells(x, y)) {
       const i = cellIdx(cx, cy), t = st.board.terrain[L][i];
-      if (st.board.block[L][i] || st.board.reserved[L][i] || st.board.bridge[L][i] || st.board.gnome[L][i]) return false;
+      if (municipalForbidden(st, L, i)) return false;
       if (t !== T_PLAIN && t !== T_DESERT) return false;
       if (foundationAt(st, L, cx, cy)) return false;
     }
@@ -431,7 +474,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-019';
   function foundationCellOk(st, L, cx, cy, ownerSettlement) {
     if (!inBoard(cx, cy)) return false;
     const i = cellIdx(cx, cy), t = st.board.terrain[L][i];
-    if (st.board.block[L][i] || st.board.reserved[L][i] || st.board.bridge[L][i] || st.board.gnome[L][i]) return false;
+    if (municipalForbidden(st, L, i)) return false;
     if (t !== T_PLAIN && t !== T_DESERT) return false;
     if (foundationAt(st, L, cx, cy)) return false;
     if (st.settlements.some(s => s.L === L && cx >= s.x && cx <= s.x + 1 && cy >= s.y && cy <= s.y + 1)) return false;
@@ -845,6 +888,8 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-019';
     log(st, `— Round ${st.round} · ${PHASE_LABEL[st.phase]} —`, 'phase');
     ({ circumstance, resolution, development, movement, negotiation, declaration })[st.phase](st);
     if (st.phase === 'declaration') afterDeclaration(st);
+    if (st.rules.placementInvariant && !st.rules.legacyPlacement) { const v = placementViolations(st);   // compliance invariant
+      if (v.length) throw new Error(`Placement invariant violated in round ${st.round} (${st.phase}): ${v.length} protected cell(s), first ${v[0].piece} of settlement ${v[0].sid} in ${v[0].zone}`); }
     if (!st.over && (st.phase === 'circumstance' || st.phase === 'negotiation' || st.phase === 'resolution')) for (const p of st.players) observeFourth(st, p);
     return !st.over;
   }
@@ -1023,6 +1068,8 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-019';
     if (!canAct(st, l, 'claim')) { log(st, `${lordName(st, l)}'s Claim is not eligible — no effect.`, 'claim', l.owner); return; }
     const ghost = st.settlements.find(s => s.kind === 'ghost' && s.L === l.L && s.x === l.x && s.y === l.y);
     if (ghost) {
+      if (!st.rules.legacyPlacement && footprintCells(ghost.x, ghost.y).some(([cx, cy]) => protectedZone(st, ghost.L, cx, cy))) {   // compliance guard
+        log(st, `${lordName(st, l)}'s Claim fails — protected region.`, 'claim', l.owner); pstat(p, 'claimsFailed'); return; }
       if (lordAt(st, l.L, l.x, l.y, l.id)) { log(st, `${lordName(st, l)}'s Claim fails — site occupied.`, 'claim', l.owner); return; }
       ghost.kind = 'village'; ghost.owner = p.idx; releaseSponsorship(st, l); ghost.sponsor = l.id; l.sponsorOf = ghost.id; if (st.rules.lordTrace && l.tSponsor == null) l.tSponsor = st.round;
       stat(st, 'ghostReclaims'); pstat(p, 'ghostReclaims');
@@ -1870,7 +1917,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-019';
     archById, makeRng, shuffle, macroOf, coordCode, lawZero, footprintCells, overlaps, adjacentFp, ringCells, anchorIdx, cellIdx, nodeId, nodeL, nodeX, nodeY,
     newGame, stepPhase, stepRound, runToEnd, summary, log, stat, pstat,
     passFor, paths, pathTo, moveAlong, baseMovement, lordAt, settlementAtCore, foundationAt, settlementTypes, capacity, livingLords,
-    canClaimSite, ringQuality, foundationCellOk, enroll, startConjure, citadelEligible, citadelExchange, canInstall, installFoundation, foundationAllowance, installBlockReason, constructionStage, paidThisDev,
+    canClaimSite, ringQuality, foundationCellOk, buildZones, protectedZone, placementViolations, foundSettlement, placeFoundation, resolveClaim, municipalForbidden, ZONE, CITADEL_MACRO, enroll, startConjure, citadelEligible, citadelExchange, canInstall, installFoundation, foundationAllowance, installBlockReason, constructionStage, paidThisDev,
     charterEligible, petitionCharter, buildBridge, bridgeCostFor, ordinaryMod, abilityVal, abilityLevel, canUse, markUse, friendsAdjacent,
     lordName, lordMacro, slotOf, order, isResting, isEnrolled, canAct, abilityEligible, abandonStudy, guardianReady, advanceConjuration, advanceEducation, produce, resolution, development, movement, negotiation, declaration, checkCity, fmtRes, declText, emptyTreasury, sitFlag, sitMod, inNative, onOwnSettlement, killLord, applyDamage,
   });

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cestor Cross — AI Playtest Lab</title>
+<meta name="claude:search" content="A playtesting lab for the board game Cestor Cross in which AI players play full games on a three-level board. Watch games phase by phase, run batch simulations with win-rate tables and ability-usage stats, browse the 26 Archetype cards and all 120 Situation Cards, and adjust the provisional rule values. Dark indigo and gold strategy-game interface.">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="sigil">✦</div>
+    <div>
+      <h1>Cestor Cross <span>AI Playtest Lab</span></h1>
+      <p class="sub">Rules: Official Rulebook, Playtest Edition 0.1 + Appendix A · Card data: Archetype Master Matrix V2</p>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="play" class="active">Watch a game</button>
+    <button data-tab="batch">Batch lab</button>
+    <button data-tab="arch">Archetypes</button>
+    <button data-tab="sits">Situation Cards</button>
+    <button data-tab="rules">Rules &amp; settings</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ============================== PLAY ============================== -->
+  <section id="tab-play" class="tab active">
+    <div class="toolbar">
+      <div class="group">
+        <label>Cestors <select id="g-players"><option>2</option><option>3</option><option selected>4</option></select></label>
+        <span id="g-pers"></span>
+        <label>Seed <input id="g-seed" type="number" value="7"></label>
+        <button id="g-random" title="New random seed">🎲</button>
+        <button id="g-new" class="primary">New game</button>
+      </div>
+      <div class="group">
+        <button id="g-phase">Next phase</button>
+        <button id="g-round">Next round</button>
+        <button id="g-auto" class="primary">▶ Auto</button>
+        <label class="speed">Speed <input id="g-speed" type="range" min="1" max="30" value="8"></label>
+        <button id="g-end">Run to end</button>
+      </div>
+    </div>
+    <div class="status" id="g-status"></div>
+    <div class="playgrid">
+      <div class="boardcol">
+        <div class="boards" id="boards"></div>
+        <div class="legend" id="legend"></div>
+        <div id="tooltip" class="tooltip"></div>
+      </div>
+      <aside class="sidecol">
+        <div id="players"></div>
+        <div id="detail" class="panel detail"></div>
+      </aside>
+    </div>
+    <div class="panel logpanel">
+      <div class="loghead">
+        <strong>Game log</strong>
+        <span id="logfilters"></span>
+        <button id="g-logdl" class="small">Download log</button>
+      </div>
+      <div id="log" class="log"></div>
+    </div>
+  </section>
+
+  <!-- ============================== BATCH ============================== -->
+  <section id="tab-batch" class="tab">
+    <div class="panel">
+      <h2>Batch simulation</h2>
+      <p class="hint">Runs many complete AI games with the current rule settings (see <em>Rules &amp; settings</em>) and aggregates the results. Use it to compare rule variants: change a value, run again, compare.</p>
+      <div class="toolbar">
+        <label>Games <input id="b-games" type="number" value="100" min="1" max="5000"></label>
+        <label>Cestors <select id="b-players"><option>2</option><option>3</option><option selected>4</option></select></label>
+        <span id="b-pers"></span>
+        <label><input type="checkbox" id="b-shuffle" checked> Shuffle personalities between seats</label>
+        <label>Starting card choice <select id="b-starter"><option value="smart">AI picks the better of two</option><option value="random">Random (even coverage)</option></select></label>
+        <label>First seed <input id="b-seed" type="number" value="1000"></label>
+        <button id="b-run" class="primary">Run batch</button>
+        <button id="b-csv" class="small" disabled>Export CSV</button>
+        <button id="b-json" class="small" disabled>Export JSON</button>
+      </div>
+      <div class="progress"><div id="b-bar"></div></div>
+    </div>
+    <div id="b-results"></div>
+  </section>
+
+  <!-- ============================== ARCHETYPES ============================== -->
+  <section id="tab-arch" class="tab">
+    <div class="panel">
+      <h2>Archetype reference</h2>
+      <p class="hint">All 26 playable Archetypes and the Crux Golem, read directly from the master matrix. Values marked V1 are draft and balance-pending.</p>
+      <input id="a-filter" placeholder="Filter by name, coordinate, institution or ability…">
+    </div>
+    <div id="archgrid" class="archgrid"></div>
+  </section>
+
+  <!-- ============================== SITUATIONS ============================== -->
+  <section id="tab-sits" class="tab">
+    <div class="panel" id="s-audit"></div>
+    <div class="panel">
+      <h2>The Situation deck</h2>
+      <p class="hint" id="s-note"></p>
+      <div class="toolbar"><select id="s-cat"></select><input id="s-filter" placeholder="Filter by number, title or rule text…"></div>
+    </div>
+    <div id="s-cards" class="sgrid"></div>
+  </section>
+
+  <!-- ============================== RULES ============================== -->
+  <section id="tab-rules" class="tab">
+    <div class="panel">
+      <h2>Playtest variables</h2>
+      <p class="hint">These are the provisional numbers the rulebook flags as PLAYTEST conventions. Changing them affects new games and batches only; it never edits the master data.</p>
+      <div id="rules-form" class="rulesform"></div>
+      <div class="toolbar"><button id="r-reset">Reset to rulebook defaults</button></div>
+    </div>
+    <div class="panel" id="interp"></div>
+  </section>
+</main>
+
+<footer>Cestor Cross · a strategy game from the world of <em>Bells of Memory</em> · (Be like Corran when it matters ↔ Be like Ovelle when it matters)</footer>
+
+<script src="js/data.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/situations-data.js"></script>
+<script src="js/situations.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/batch.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

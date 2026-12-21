@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* Cestor Cross — Playtest 016 experimental setting: one Initiate Stamp for each newly conjured Lord (rules.conjureStamp;
    default 0) and the output-only Lord trace (rules.lordTrace). Run: node tests/playtest-016-conjure-stamp.test.js */
+// Compliance correction (21 Dec 2026): archive-reproduction checks replay with rules.legacyPlacement = 1 (pre-correction board geometry).
 const path = require('path'), assert = require('assert'), fs = require('fs');
 for (const f of ['data.js', 'engine.js', 'situations-data.js', 'situations.js', 'ai.js', 'batch.js']) require(path.join(__dirname, '..', 'js', f));
 let passed = 0, failed = 0; const results = [];
@@ -59,7 +60,7 @@ test('Educational advancement: never repeats the granted Initiate; next level is
 });
 test('Lord trace is output only: 3 reference games identical with lordTrace on', () => {
   const arch = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'experiments', 'playtest-014', 'raw-B.json')));
-  const res = CC.runBatch({ games: 3, players: 4, seed: 5000, rules: Object.assign({}, arch.config.rules, { lordTrace: 1 }), personalities: ['Builder', 'Balanced', 'Warlord', 'Merchant'], shufflePersonalities: true, starterPolicy: 'random' });
+  const res = CC.runBatch({ games: 3, players: 4, seed: 5000, rules: Object.assign({}, arch.config.rules, { lordTrace: 1, legacyPlacement: 1 }), personalities: ['Builder', 'Balanced', 'Warlord', 'Merchant'], shufflePersonalities: true, starterPolicy: 'random' });
   const TK = ['grantInst', 'died', 'tFound', 'nFound', 'tSponsor', 'tAbility', 'nAbility', 'vprod', 'eduRounds', 'activeRounds', 'accRounds', 'prodRounds'];
   const strip = g => { const c = JSON.parse(JSON.stringify(g)); c.simVersion = null; c.rules = null;
     for (const p of c.players) for (const k of Object.keys(p.stats)) if (/^(vprod|abilSrc_|abilCls_)/.test(k)) delete p.stats[k];
@@ -68,7 +69,7 @@ test('Lord trace is output only: 3 reference games identical with lordTrace on',
 });
 test('Reference reproduction with the setting off: 3 games identical to archived Playtest 014 B', () => {
   const arch = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'experiments', 'playtest-014', 'raw-B.json')));
-  const res = CC.runBatch({ games: 3, players: 4, seed: 5000, rules: arch.config.rules, personalities: ['Builder', 'Balanced', 'Warlord', 'Merchant'], shufflePersonalities: true, starterPolicy: 'random' });
+  const res = CC.runBatch({ games: 3, players: 4, seed: 5000, rules: Object.assign({}, arch.config.rules, { legacyPlacement: 1 }), personalities: ['Builder', 'Balanced', 'Warlord', 'Merchant'], shufflePersonalities: true, starterPolicy: 'random' });
   const strip = g => { const c = JSON.parse(JSON.stringify(g)); c.simVersion = null; c.rules = null; return JSON.stringify(c); };
   res.forEach((g, i) => assert.ok(strip(g) === strip(arch.games[i]), 'game ' + (5000 + i)));
 });

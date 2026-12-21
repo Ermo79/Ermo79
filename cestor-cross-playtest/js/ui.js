@@ -174,6 +174,17 @@
     for (let i = 1; i < 3; i++) { g.beginPath(); g.moveTo(i * 9 * CS, 0); g.lineTo(i * 9 * CS, c.height); g.stroke(); g.beginPath(); g.moveTo(0, i * 9 * CS); g.lineTo(c.width, i * 9 * CS); g.stroke(); }
     g.font = '600 10px system-ui'; g.fillStyle = '#c9a45caa'; g.textBaseline = 'top';
     for (let my = 0; my < 3; my++) for (let mx = 0; mx < 3; mx++) g.fillText(CC.coordCode({ X: mx - 1, Y: 1 - my, Z: 1 - L }), mx * 9 * CS + 3, my * 9 * CS + 2);
+    // protected regions (compliance correction): no settlement core or foundation may occupy a hatched cell
+    const zn = b.zone || (b.zone = CC.buildZones(b));
+    g.save(); g.strokeStyle = '#ffffff30'; g.lineWidth = 1;
+    for (let y = 0; y < CC.N; y++) for (let x = 0; x < CC.N; x++) if (zn[L][CC.cellIdx(x, y)]) {
+      g.fillStyle = '#00000026'; g.fillRect(x * CS, y * CS, CS, CS);
+      g.beginPath(); g.moveTo(x * CS, y * CS + CS); g.lineTo(x * CS + CS, y * CS); g.moveTo(x * CS, y * CS + CS / 2); g.lineTo(x * CS + CS / 2, y * CS); g.moveTo(x * CS + CS / 2, y * CS + CS); g.lineTo(x * CS + CS, y * CS + CS / 2); g.stroke();
+    }
+    if (L === 1) { const m = CC.CITADEL_MACRO; g.strokeStyle = '#f1dca4'; g.lineWidth = 2.5; g.setLineDash([6, 3]);
+      g.strokeRect(m.x0 * CS + 1.5, m.y0 * CS + 1.5, (m.x1 - m.x0 + 1) * CS - 3, (m.y1 - m.y0 + 1) * CS - 3); g.setLineDash([]);
+      g.fillStyle = '#f1dca4'; g.font = '600 9px system-ui'; g.textBaseline = 'top'; g.fillText('000 · neutral · no construction', m.x0 * CS + 4, (m.y1 + 1) * CS - 12); }
+    g.restore();
     // slots, market, transit
     g.setLineDash([3, 2]); g.lineWidth = 1.5;
     for (const s of b.slots.filter(s => s.L === L)) {
@@ -228,6 +239,7 @@
     const items = [['#8a7748', 'Desert (2 MP)'], ['#5f5866', 'Mountain'], ['#2f6fa8', 'River'], ['#244f84', 'Lake'], ['#9b7a4f', 'Bridge']];
     $('#legend').innerHTML = items.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('') +
       CC.INSTS.map(i => `<span><i style="background:${i.color}"></i>${i.abbr} ${i.name} · ${i.res}</span>`).join('') +
+      '<span><i style="background:repeating-linear-gradient(135deg,#ffffff40 0 2px,#0000 2px 6px)"></i>Protected: Institution, enrollment positions, transit, Citadel macrocoordinate 000 (no cores or foundations)</span>' +
       '<span>Dashed squares: enrollment slots · gold dashes: Citadel marketplace · ⇅ transit · V/T/♛ village/town/city · ☁ ghost · circles: Lords (arc = Life Essence)</span>';
   }
 

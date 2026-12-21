@@ -1,0 +1,164 @@
+CESTOR CROSS — ENGINE COMPLIANCE AUDIT: PROTECTED BOARD REGIONS AND PLACEMENT
+Correction report · 21 December 2026
+Rules-compliance correction. Not a new tabletop rule. The strategic AI planner is suspended.
+No formal simulations were run. Diagnostic replays: 600 archived Playtest 019 games, all identical to the archive.
+They are not formal. Cumulative formal simulations remain 17,700.
+
+SUMMARY
+- The screenshots show real illegal construction, not a rendering fault.
+- The engine never treated macrocoordinate 000 (Miasak, 81 cells) as protected. It excluded only the 2×2 Citadel, the
+  four marketplace slots and the transit square. Settlement cores and foundations could fill the rest of 000.
+- Institution footprints and enrollment positions were already enforced. There were 0 violations there in 600 games.
+- The defect dates from the first engine commit (15 December 2026). Generation I has identical checks, so every
+  experiment to date ran on the same geometry.
+- Corrected: one authoritative protected-region map, used by every construction pathway; a board invariant checked
+  after every phase; a renderer overlay. 119/119 tests pass.
+
+1. ROOT CAUSE [confirmed]
+The board builder records three layers:
+- block: Institutions and the Citadel structure; impassable.
+- reserved: enrollment slots, marketplace and transit; passable, not buildable.
+- protect: a one-cell buffer used only to keep terrain away.
+canClaimSite (cores) and foundationCellOk (foundations) rejected block and reserved cells only. Neither the board
+geometry nor the rules settings represented "the Citadel is the whole central macrocoordinate" (Rulebook: "The Citadel
+lies at 000 and is neutral"; glossary: "the neutral central macrocoordinate"). The AI used the same two functions, so it
+agreed with the engine: consistent, but wrong.
+
+2. PROTECTED GEOMETRY (as implemented; cells are (x, y) on a 27 × 27 level, 0 = west/north)
+- Institutions (8, block 2×2): Egi (L0) and Solu (L2) at (3,3), (21,3), (3,21), (21,21). One per corner macrocoordinate
+  per level.
+- Native enrollment positions (16): each 2×2, at (x+2, y) and (x, y+2) from its Institution.
+- Shared middle-level positions (4): Miasak (L1) at (3,3), (21,3), (3,21), (21,21). Each is shared by the Egi and Solu
+  Institutions of that corner.
+- Capacity: every Institution has 3 positions (2 native + 1 middle). Unchanged; no slot added.
+- Citadel macrocoordinate 000: Miasak x 9–17, y 9–17, all 81 cells. It contains:
+  - the Citadel structure (12,12);
+  - marketplace slots (12,10), (12,14), (10,12), (14,12);
+  - the central transit entrance (15,15).
+- Transit entrances on Egi and Solu: (15,15), 2×2, inside 00U and 00D.
+Protected cell counts per board:
+- Institution cells: 32.
+- Native-slot cells: 64.
+- Middle-slot cells: 16.
+- 000: 81.
+- Outer transit cells: 8.
+- Total: 201.
+No buffer beyond these footprints is protected. Construction may touch their edges. The PI should confirm this against
+the authoritative layout.
+
+3. FUNCTIONS EXAMINED
+Every placement passes through two checks:
+- Cores go through canClaimSite:
+  - setup starting sites (findStartSite);
+  - Claim resolution (resolveClaim);
+  - AI site choice (chooseSite) and the AI site census (ctLord).
+- Foundations go through foundationCellOk:
+  - free setup foundation (placeFoundation);
+  - paid construction (installFoundation);
+  - free ability foundations (Weavery: installFoundation with free);
+  - Situation foundations (installFoundation 'situation');
+  - rebuilding after destroyed foundations;
+  - ring capacity (ringRoom, ringQuality).
+Charter, Town and City upgrades and metropolitan status change no geometry. Ghost Villages keep their existing core.
+Bridges are infrastructure:
+- buildBridge refuses Institution footprints;
+- slots, marketplace and transit can never hold water (terrain generation avoids them);
+- in 600 games, 0 bridges touched a protected cell;
+- bridges inside 000 remain legal (Section 8).
+Transit lies at (15,15) on every level, inside the central macrocoordinate but not at its geometric centre, because the
+Citadel occupies (12,12). Unchanged.
+
+4. CORRECTIONS IMPLEMENTED (js/engine.js, js/ui.js)
+- buildZones(board) derives one zone map from the board's own Institutions, slots, CITADEL_MACRO and TRANSIT. It uses no
+  random draws, so boards and terrain are unchanged.
+- municipalForbidden(): the single legality check for municipal cells. canClaimSite and foundationCellOk now consult it.
+  The AI therefore sees exactly the engine's restrictions, and ring capacity excludes protected cells.
+- Claim guard: a Ghost Village whose core lies in a protected region cannot be reclaimed. This cannot arise under the
+  correction.
+- Invariant (rules.placementInvariant, default 1): after every phase, placementViolations(st) must be empty, or the game
+  stops with an error. Batch runs report such a game as an error; it is never silently kept.
+- rules.legacyPlacement (default 0). Value 1 restores the old geometry, only to replay archives.
+- The frozen original engine is kept in versions/experiment-019/js.
+- The renderer hatches every protected cell and outlines 000 ("000 · neutral · no construction"). There is a new legend
+  entry.
+- SIM_VERSION: 'compliance-placement'.
+- Not changed: movement and passability (identical with and without the correction), enrollment, marketplace, transit,
+  bridges, terrain, settlement rules and City eligibility.
+
+5. VERIFICATION (tests/compliance-placement.test.js: 15/15; full suite 119/119)
+Geometry and placement:
+- exact geometry and counts: 8 footprints, 16 + 4 positions, 3 per Institution, 81 cells of 000;
+- all 81 cells of 000: no foundation, and no core over any of them;
+- all 112 cells of Institution and slot footprints: no foundation, and no core at any partial-overlap anchor;
+- an exhaustive sweep of all 2,028 anchors and 2,187 cells: legal exactly when unprotected;
+- legal construction immediately outside 000 on all four sides, and next to an Institution area.
+Construction pathways:
+- ring capacity next to 000 is 6. Paid, free (ability) and Situation foundations fill only the 6 legal cells;
+- rebuilding after destruction, Town and City upgrades;
+- Claim inside 000 refused, Claim just outside accepted; protected Ghost Village not reclaimed;
+- setup on 200 boards: no violation.
+Invariant and access:
+- the invariant detects an injected violation and stops play;
+- enrollment works at all 24 Institution-position combinations;
+- passability is identical for every Archetype, and the marketplace and transit stay reachable.
+AI agreement and reproduction:
+- in 6 full games, every AI founding objective lies outside protected regions, with the invariant on;
+- legacy mode reproduces archived Playtest 019 B. Every archive-reproduction test (PT015B–PT019) now replays with
+  legacyPlacement 1, and all pass.
+Renderer:
+- in the final states of the before and after screenshots, 513 visible foundations were each drawn at their own cell
+  in their resource colour (0 mismatches);
+- the overlay matches the zone map.
+Open, separate issue [confirmed]: the browser app does not reproduce Node games exactly (seed 5147 C: 110 vs 213
+rounds). Screenshots are therefore drawn from Node states. The cause is not yet diagnosed.
+
+6. HISTORICAL IMPACT (output-only replays with the original engine; 600/600 identical; raw results untouched)
+                             R(018C)    A        B        C
+Affected games (%)             98.7     98.0     99.3    100.0
+Illegal cores (per game)       2.00     1.77     2.23     2.44
+  partly inside 000 (%)          63       63       63       64
+Illegal foundations (per game) 10.3      9.0     11.9     13.2
+  share of all paid             5.4%     6.0%     4.4%     3.5%
+Illegal cores reaching City      251      226      283      309
+  share of all Cities           8.2%     9.5%     6.6%     5.3%
+Winner held such a City (%)     66.7     65.3     68.7     70.0
+- Every violation is in 000: cores 1,267; foundations 6,651. There were 0 at Institutions, enrollment positions or outer
+  transit.
+- Foundation sources: paid 6,491; setup 84 (21 per condition: a starting Village next to 000 received its free foundation
+  inside); ability 50; Situation 26.
+- Earliest occurrence: a setup foundation in round 0, and the first core in round 5. The median first occurrence is
+  round 16–17.
+Confirmed:
+- 000 sites were real, productive municipal land. About 2 cores per game reached Town and usually City, and supplied
+  5–10% of all Cities.
+- Educational accessibility was not affected by placement. No slot or Institution cell was ever occupied by
+  construction.
+Hypotheses, to be measured:
+- removing about 2 central sites per game may lengthen games, intensify site exhaustion and shift the advantage of
+  Miasak-based starts;
+- settlements around the marketplace may have changed Citadel travel and congestion;
+- production losses are approximately in proportion to the 3.5–6% of foundations.
+All 17,700 formal simulations share this geometry. Contrasts within an experiment were paired under the same engine
+and stay internally comparable. Absolute levels such as duration, City counts and saturation may shift. No prior
+finding is declared invalid on this basis alone.
+
+7. SCREENSHOTS (experiments/compliance-placement/)
+Archived seed 5092 (PT019 B): miasak-5092-before.png and board-5092-before.png (original engine: 5 cores, 35 protected
+cells occupied). Same seed and settings, corrected: miasak-5092-after.png and board-5092-after.png (0 violations;
+Lords still use the marketplace and transit).
+Hatching marks protected cells; the dashed gold outline marks 000.
+
+8. RECOMMENDED CORRECTED REFERENCE EXPERIMENT (awaiting PI authorization)
+- B′: PT019 B settings on the corrected engine (threshold 15, Cities + living Exemplars, capacity 2 + Charters,
+  milestone). 150 games, seeds 5000–5149.
+- R′: PT018 C on the corrected engine (city-only, threshold 10).
+- Boards and setups are identical by seed, so seed-paired comparison with the archived R/B estimates the correction's
+  effect on duration, Cities, site exhaustion, Citadel congestion and educational VP share.
+- 300 new formal games, giving 18,000 cumulative if authorized. B′ would replace B as the baseline for Diagnostic 019A.
+PI rulings requested:
+(a) confirm the geometry above, including no buffer around Institutions and slots;
+(b) whether bridges may be built inside 000;
+(c) transit position at (15,15).
+
+No territorial conquest. No strategic planner. No permanent tabletop rule changes. No authoritative manuscript
+changes. All subsequent design decisions require Principal Investigator approval.
