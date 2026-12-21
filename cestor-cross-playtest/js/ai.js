@@ -282,14 +282,31 @@
   }
   const sponsoring = (st, p, l) => l.sponsorOf != null && st.settlements.some(s => s.id === l.sponsorOf && s.owner === p.idx && !s.chartered);
   function eduEnd(st, p, why) { CC.pstat(p, 'eduObjEnd_' + why); p.eduObj = null; }
+  // Playtest 014: economic assignments of a Lord at objective selection (measurement for all modes; protection under
+  // rules.eduGate 'division'). exchanger = the free Lord nearest the Citadel once the Cestor holds a chartered settlement
+  // (the Lord assignRoles gives the Citadel role, determined without its random draw); claim = an ongoing founding task.
+  function eduDuties(st, p) {
+    const lords = CC.livingLords(st, p), duty = {};
+    const chartered = st.settlements.some(s => s.owner === p.idx && s.chartered);
+    const free = lords.filter(l => !sponsoring(st, p, l) && !l.study && !(p.eduObj && p.eduObj.lord === l.id));
+    const dC = l => Math.abs(l.x - 12) + Math.abs(l.y - 12) + Math.abs(l.L - 1) * 10;
+    const ex = chartered && free.length ? free.slice().sort((a, b) => dC(a) - dC(b))[0] : null;
+    for (const l of lords) duty[l.id] = sponsoring(st, p, l) ? 'sponsor' : ex && ex.id === l.id ? 'exchanger'
+      : l.task && l.task.type === 'claim' && l.task.site ? 'claim' : null;
+    return duty;
+  }
   function eduManage(st, p) {
     const mode = st.rules.aiEduStrategy; if (!mode || p.firstCharter == null) return null;
     const stg = 'S' + (p.firstCharter == null ? 1 : !(p.cityRounds || []).length ? 2 : p.cityRounds.length < 5 ? 3 : 4);
+    const gate = st.rules.eduGate;
     let o = p.eduObj;
     if (o) {
       const l = st.lords.find(x => x.id === o.lord);
+      // Playtest 014 measurement: another Lord of the Cestor died during the objective (the objective is not abandoned)
+      if (o.others) { for (const id of o.others) { const x = st.lords.find(y => y.id === id); if (!x || !x.alive) { CC.pstat(p, 'eduOtherLordDied'); o.others = o.others.filter(z => z !== id); } } }
       if (!l || !l.alive) eduEnd(st, p, 'lordLost');
       else if ((l.stamps[o.inst] || 0) >= o.level) {
+        CC.pstat(p, 'eduObjCompleted_' + (o.first ? 'first' : 'add')); CC.pstat(p, 'eduObjCompleted_' + (o.conj ? 'conj' : 'start'));
         CC.pstat(p, 'eduObjCompleted'); CC.pstat(p, 'eduObjCompleted_L' + o.level); CC.pstat(p, 'eduObjCompleted_' + stg);
         CC.pstat(p, 'eduObjCompleted_' + o.inst); CC.pstat(p, 'eduEnrolledRounds', (l.completedDev || st.round) - o.enrolled); eduEnd(st, p, 'completed');
       } else if (o.enrolled != null && !(l.study && l.study.inst === o.inst)) eduEnd(st, p, 'interrupted');
@@ -300,9 +317,13 @@
       }
     }
     if (p.eduObj) return p.eduObj;
-    let best = null, anyOpt = false, anyReach = false;
+    const active = CC.livingLords(st, p).filter(l => !CC.isResting(l));
+    if (gate && active.length < 2) { CC.pstat(p, 'eduDeferred_fewLords'); CC.pstat(p, 'eduDeferredRounds'); return null; }   // Playtest 014
+    const duty = eduDuties(st, p);
+    let best = null, anyOpt = false, anyReach = false, anyProt = false;
     for (const l of CC.livingLords(st, p)) {
       if (CC.isResting(l) || l.study) continue;
+      if (gate === 'division' && duty[l.id]) { if (eduOpts(st, l, mode).length) { anyProt = true; CC.pstat(p, 'eduProtected_' + duty[l.id]); } continue; }
       const opts = eduOpts(st, l, mode); if (!opts.length) continue; anyOpt = true;
       const pr = CC.paths(st, l, false), com = sponsoring(st, p, l) ? 1 : 0;
       for (const op of opts) {
@@ -313,8 +334,14 @@
         if (!best || (j >= 0 && key[j] < best.key[j])) best = { key, l, op, est, d: r.free.d, com };
       }
     }
+    if (!best && anyProt) { CC.pstat(p, 'eduDeferred_protected'); CC.pstat(p, 'eduDeferredRounds'); return null; }   // Playtest 014
     if (!best) { CC.pstat(p, 'eduNoObj_' + (!anyOpt ? 'noEligibleObjective' : anyReach ? 'slotsOccupied' : 'unreachable')); CC.pstat(p, 'eduNoObjRounds'); return null; }
     p.eduObj = { lord: best.l.id, inst: best.op.inst, level: best.op.level, selected: st.round, enrolled: null, est: best.est, d: best.d, cls: CC.archById(best.l.arch).cls };
+    // Playtest 014 measurement: first Stamp or additional, starting or conjured Lord, Lord population, displaced duty
+    Object.assign(p.eduObj, { first: !Object.values(best.l.stamps).some(v => v > 0), conj: best.l.born > 0, pop: active.length,
+      others: CC.livingLords(st, p).filter(x => x.id !== best.l.id).map(x => x.id) });
+    CC.pstat(p, 'eduObjSel_' + (p.eduObj.first ? 'first' : 'add')); CC.pstat(p, 'eduObjSel_' + (p.eduObj.conj ? 'conj' : 'start'));
+    CC.pstat(p, 'eduObjSelPop_' + Math.min(active.length, 5)); CC.pstat(p, 'eduObjSelDuty_' + (duty[best.l.id] || 'none'));
     CC.pstat(p, 'eduObjSelected'); CC.pstat(p, 'eduObjSelected_' + stg); CC.pstat(p, 'eduObjSelected_L' + best.op.level); CC.pstat(p, 'eduObjSelMP', best.d);
     if (best.com) CC.pstat(p, 'eduReassignSponsor');
     return p.eduObj;

@@ -1,0 +1,3 @@
+Reproduction, original AI vs approved baseline (Playtest 011/012 B): 10 of 10 games identical.
+Reproduction, Playtest 013 diversification vs archived Playtest 013 D (new measurement fields removed): 150 of 150 games identical.
+Seeds A/B: 5000–5149, 150 unique | 5000–5149, 150 unique | paired: true

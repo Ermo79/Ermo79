@@ -1,0 +1,222 @@
+CESTOR CROSS — AI PLAYTEST 014: EDUCATIONAL TIMING AND DIVISION OF LABOR
+Generation II simulator · strategic behavioural screening · 21 December 2026
+Baseline: Playtest 012 condition B (approved provisional). Nothing is adopted.
+
+SUMMARY
+Assigning education to a second Lord removes most of the construction cost seen in
+Playtest 013.
+- Post-Charter droughts fall from 53.5% (unrestricted, D) to 23.7% (A, manpower)
+  and 19.6% (B, division of labor); the control is 10.5%.
+- Game duration falls from +4.3 to +1.7 (A) and +1.2 (B) rounds over the control.
+- Ability use stays about 75% above the control (+4.8 activations per game).
+- Displacement of the only Citadel exchanger falls from 1.91 rounds per chartered
+  Cestor to 0.06 (A) and 0.01 (B).
+- The class shift seen in Playtest 013 disappears: Face, Edge and Corner win rates
+  return to control levels.
+A residual cost remains in both gates: one fewer village per Cestor (−0.65), because
+the Lord sent to study is usually the one that would otherwise found the next
+village. Education still gives no measurable production or competitive benefit.
+Timing is now largely solved. The remaining obstacle is weak educational reward
+rather than Lord availability.
+
+1. DESIGN
+- Control (C): approved baseline with the original AI (archived, Playtest 011 B).
+- D: Playtest 013 unrestricted post-Charter diversification (archived).
+- A Manpower: D's policy, but an objective is selected only when the Cestor has at
+  least two active Lords.
+- B Division of labor: A, and never select a Lord with an economic duty; defer
+  when every eligible Lord has one.
+- 150 games per new condition, seeds 5000–5149, base-5000 batch seeding. 300 new
+  games; no errors or unfinished games.
+- Fixed: the approved baseline economy and all educational, conjuration and
+  Archetype rules.
+
+Policy (rules.eduGate, default 0; reversible; js/ai.js)
+- Common: objectives start after the first Charter. One educational Lord per
+  Cestor. Objective = an Initiate Stamp in an eligible discipline the Lord lacks.
+  Lord choice: uncommitted first, then the lowest estimated rounds to completion,
+  then Lord id. Ordinary movement, enrollment and study apply.
+- Active Lord = living, materialized and not resting. Lords already enrolled count.
+- Duties protected in B:
+  (1) the Citadel exchanger: the free Lord nearest the Citadel once a settlement is
+      chartered, the Lord assignRoles gives the Citadel role;
+  (2) a sponsor of an unchartered village;
+  (3) a Lord with an ongoing founding (claim) task.
+  A Lord freed by a Charter, with no new task yet, counts as uncommitted.
+- Deferral: A defers when there are fewer than two active Lords. B defers in that
+  case and also when every eligible Lord is protected.
+- Ongoing objectives are never abandoned when another Lord dies. Such deaths are
+  recorded: 7 in A, 11 in B.
+- Measurement only, applied to every condition: at selection, first Stamp or
+  additional; starting or conjured Lord; Lord population; duty displaced. Ability
+  activations through Stamps earned by objectives.
+
+Reproduction (repro.txt)
+- Original AI vs the archived baseline: 10 of 10 games identical.
+- D re-run on the Playtest 014 code vs the archived Playtest 013 D, with the new
+  measurement fields removed: 150 of 150 games identical. The D values below come
+  from this re-run, so D has ability attribution.
+
+Statistics: paired whole-seed bootstrap, 2,000 resamples, 95% intervals.
+"†" = the interval excludes zero after Bonferroni correction over the five
+comparisons (A−C, B−C, A−D, B−D, B−A); "*" = 95% only; "n.s." = interval includes
+zero.
+
+2. EDUCATION (per Cestor unless stated)
+
+Measure                                 | C    | D     | A     | B     | A − C  | B − C  | B − A
+----------------------------------------|------|-------|-------|-------|--------|--------|-------
+Educated after first Charter (%, chart.)| 1.5  | 95.0  | 85.9  | 84.0  | +84.4† | +82.5† | n.s.
+Levels earned after first Charter       | 0.01 | 3.20  | 2.16  | 1.92  | +2.15† | +1.91† | −0.24†
+  Charter → first City                  | 0    | 1.39  | 0.53  | 0.39  | +0.53† | +0.39† | −0.14†
+  after first City                      | 0    | 1.55  | 1.40  | 1.28  | +1.40† | +1.28† | −0.12†
+First Stamps (unstamped Lords)          | 0    | 1.67  | 1.39  | 1.26  | +1.39† | +1.26† | −0.13†
+Additional Stamps (stamped Lords)       | 0    | 1.26  | 0.54  | 0.41  | +0.54† | +0.41† | −0.13†
+Objective Stamps of conjured Lords      | 0    | 2.11  | 1.64  | 1.61  | +1.64† | +1.61† | n.s.
+Conjured Lords holding any Stamp (%)¹   | 0.0  | 38.6  | 32.6  | 30.6  |        |        |
+Lords with >1 discipline (%)¹           | 0.0  | 18.2  | 9.2   | 7.2   |        |        |
+Educational Lord-rounds (per chartered) | 0    | 14.25 | 9.55  | 8.26  | +9.55† | +8.26† | −1.29†
+Only-exchanger displaced (rounds/chart.)| 0    | 1.91  | 0.06  | 0.01  | +0.06† | n.s.   | −0.05*
+Abilities from objective Stamps / game  | 0    | 8.03  | 4.89  | 4.63  | +4.89† | +4.63† | n.s.
+All ability activations / game          | 6.4  | 14.8  | 11.3  | 11.3  | +4.9†  | +4.8†  | n.s.
+Guardian activations / game             | 0.11 | 0.01  | 0.01  | 0.04  | −0.11* | n.s.   | n.s.
+Village and Lord production / Lord-round| 0.108| 0.094 | 0.103 | 0.106 | n.s.   | n.s.   | n.s.
+Practitioner/Exemplar production        | 2.25 | 2.37  | 2.32  | 2.28  | +0.07* | n.s.   | n.s.
+¹ Control: the 20 instrumented Playtest 013 games; the other conditions: 150 games.
+
+Funnel and selection (150 games each)   | D             | A             | B
+----------------------------------------|---------------|---------------|--------------
+Selected → enrolled → completed         | 2,279 → 1,910 → 1,759 (77%) | 1,641 → 1,290 → 1,157 (71%) | 1,444 → 1,148 → 1,002 (69%)
+Open at end: enrolled / travelling      | 151 / 368     | 133 / 351     | 146 / 296
+Abandoned / interrupted                 | 0 (1 Lord lost) | 0           | 0
+Deferred Cestor-rounds: <2 Lords / protected | — / —    | 2,106 / —     | 2,083 / 492
+Protected Lord-rounds: exchanger / claim / sponsor | — | —           | 1,350 / 1,106 / 440
+Lord's duty when selected: none / exchanger / claim / sponsor | 1,122 / 822 / 315 / 20 | 980 / 299 / 349 / 13 | 1,444 / 0 / 0 / 0
+Selected with 1 / 2 / ≥3 active Lords   | 460 / 819 / 1,000 | 0 / 689 / 952 | 0 / 589 / 855
+Starting / conjured Lord selected       | 549 / 1,730   | 269 / 1,372   | 55 / 1,389
+Mean travel / enrolled rounds           | 2.67 / 1.01   | 2.31 / 1.00   | 2.20 / 1.00
+
+Completion rates of 69–77% reflect objectives still open when the game ended, mostly
+Lords still travelling. No objective was abandoned. Every chartered Cestor has
+exactly one Lord at its first Charter. A second Lord arrives a mean 2.9 rounds later
+(diag-idle.txt), so the gate delays education rather than preventing it: 84–86% of
+chartered Cestors still educate. B concentrates education almost entirely on
+conjured Lords (96% of selections).
+
+Institution utilization, levels earned (C / D / A / B):
+- Bench 105 / 333 / 268 / 248
+- Laboratory 36 / 275 / 190 / 171
+- Observatory 45 / 262 / 219 / 218
+- Weavery 23 / 291 / 208 / 173
+- Conservatory 11 / 309 / 201 / 173
+- Monastery 27 / 236 / 185 / 180
+- Stadium 35 / 262 / 166 / 150
+- Library 29 / 253 / 169 / 148
+All eight remain in use.
+
+3. GAMEPLAY AND ECONOMY
+
+Measure                       | C     | D     | A     | B     | A − C  | B − C  | B − D  | B − A
+------------------------------|-------|-------|-------|-------|--------|--------|--------|------
+Duration mean / median        | 26.0/26 | 30.4/30.5 | 27.8/28 | 27.2/27 | +1.7† | +1.2† | −3.2† | −0.6†
+First Charter / first conj.   | 8.5/9.4 | 8.5/9.4 | 8.5/9.4 | 8.5/9.4 | 0   | 0      | 0      | 0
+First City (game)             | 15.2  | 18.0  | 15.8  | 15.5  | +0.6†  | +0.3†  | −2.6†  | −0.3†
+Reaching Charter / City (%)   | 90.2/69.7 | 93.8/71.7 | 92.2/72.3 | 91.7/72.7 | +2.0†/n.s. | n.s./+3.0* | −2.2*/n.s. | n.s.
+Post-Charter drought ≥5 Devs  | 10.5  | 53.5  | 23.7  | 19.6  | +13.2† | +9.1†  | −33.8† | −4.1*
+Non-winners on 0 VP (%)       | 40.4  | 37.8  | 36.9  | 36.4  | n.s.   | −4.0*  | n.s.   | n.s.
+Runner-up VP                  | 5.89  | 5.81  | 5.73  | 5.65  | n.s.   | n.s.   | n.s.   | n.s.
+Winner City 5 → 10            | 5.99  | 6.34  | 6.09  | 6.16  | n.s.   | n.s.   | n.s.   | n.s.
+First City founder wins (%)   | 77.3  | 66.0  | 73.3  | 69.3  | n.s.   | −8.0*  | n.s.   | n.s.
+Face / Edge / Corner win (%)  | 35.9/24.3/16.7 | 26.8/21.3/28.9 | 39.2/21.3/18.3 | 35.9/23.2/18.3 | n.s. | n.s. | Face +9.2†, Corner −10.6† | n.s.
+Class / Archetype wSD         | 7.18/15.11 | 3.36/11.14 | 8.41/14.97 | 6.73/12.69 | n.s. | n.s. | n.s. | n.s.
+Gross prod. / upkeep / disposable per round | 10.58/5.84/4.74 | 9.91/5.49/4.42 | 10.38/5.78/4.60 | 10.23/5.73/4.50 | n.s. | n.s. | n.s. | n.s.
+Unspent at end / max treasury | 72.2/73.4 | 84.9/85.6 | 78.0/79.1 | 72.7/73.7 | n.s. | n.s. | −12.1† | −5.3*
+Construction expenditure      | 44.9  | 42.7  | 42.6  | 42.6  | −2.3†  | −2.3†  | n.s.   | n.s.
+Private trades / Citadel exch.| 0.34/20.4 | 0.32/21.3 | 0.32/21.7 | 0.28/21.7 | n.s. | n.s./+1.3* | n.s. | n.s.
+Conjurations / living Lords at end | 5.06/6.02 | 4.83/5.81 | 4.81/5.78 | 4.76/5.72 | n.s. | −0.30*/−0.29* | n.s. | n.s.
+Mean living Lords / Development | 2.00 | 2.02 | 2.02 | 1.99 | n.s.  | n.s.   | n.s.   | n.s.
+Villages founded              | 6.50  | 5.81  | 5.88  | 5.85  | −0.62† | −0.65† | n.s.   | n.s.
+
+Residual cost (diag-idle.txt): idle post-Charter Developments per chartered Cestor
+are C 4.74, D 9.23, A 6.64 and B 6.10. Developments with nothing under construction
+("nothing missing") are 0.71 in the control against 1.63–1.75 in every strategy
+condition. Village founding falls by the same amount whether or not the gate is used
+(−0.62 to −0.69). The Lord diverted to study is the Lord that would have founded the
+next village. B protects ongoing founding tasks, but not a Lord just freed by a
+Charter.
+
+Class effects (chartered Cestors; educational Lord-rounds / drought % / win %):
+- D: Face 19.0 / 84 / 28.5; Edge 15.0 / 56 / 23.2; Corner 9.3 / 24 / 30.1.
+- B: Face 10.0 / 16 / 39.0; Edge 8.5 / 21 / 26.1; Corner 6.5 / 21 / 19.3.
+Once diversion is balanced, the Playtest 013 Corner advantage vanishes. That
+advantage was an artifact of unequal diversion, not an educational benefit.
+
+4. ANSWERS
+
+Q1 Does delaying education reduce droughts? Yes, strongly. Droughts fall from 53.5%
+to 23.7% (−29.8†), and duration falls by 2.6 rounds. The two-Lord gate removes
+displacement of a single Lord almost entirely.
+
+Q2 Does protecting assignments help further? Modestly: drought −4.1 (*, not
+Bonferroni-significant), duration −0.6†, first City −0.3†, treasury −5.3*. The
+cost is 0.24 fewer Stamps per Cestor.
+
+Q3 Ability use without delaying municipal development? Largely. Ability activations
+are +4.8† per game (6.4 → 11.3), against a first City +0.3 rounds later and duration
++1.2 rounds in B. The cost is not zero: droughts are +9.1† and villages −0.65†.
+Abilities gained are about 60% of D's, for under a third of D's delay.
+
+Q4 Conjured Lords gaining a first Stamp: 966 completions in B, 982 in A (1,266 in
+D). About 31–33% of conjured Lords hold a Stamp at game end, against 0% in the
+control.
+
+Q5 Multiple disciplines: 9.2% of Lords in A and 7.2% in B (D 18.2%, control 0%).
+For Face and Edge Lords the figure is 16–27%. For Corner Lords it is 0% in every
+condition (a single eligible institution).
+
+Q6 Measurable benefit? Only in ability use. Lord production per Lord-round,
+production, disposable income, City attainment, runner-up VP and the 5→10 City
+interval show no significant gain. Scoreless players −4.0* and City reach +3.0* in
+B are marginal and not Bonferroni-significant.
+
+Q7 Meaningful opportunities for every class? Yes for Face (36% of Lords educated in
+B) and Edge (46%). Corner Lords educate (26%) but cannot diversify beyond one
+institution. Win rates by class match the control.
+
+Q8 Lord availability or reward? Lord availability is now the smaller obstacle. The
+deferral lasts about 2.9 rounds, and Citadel displacement is negligible. The
+remaining cost is foregone expansion (one fewer village). The return is small:
+roughly 4.6 extra ability activations per game, with no production or competitive
+gain. Insufficient reward is the greater obstacle.
+
+5. FINDINGS VERSUS AI LIMITATIONS
+Mechanical findings:
+- conjured Lords start unstamped;
+- Corner Archetypes have one eligible institution;
+- Initiate Stamps give abilities but rarely production;
+- education functions reliably at all stages.
+AI limitations:
+- the gate cannot tell whether a newly freed Lord has a good founding site;
+- abilities are used opportunistically, not planned;
+- the AI still does not value educated Lords when choosing what to conjure or found.
+
+6. RECOMMENDATION (subject to PI approval)
+1. Use condition B as the reference educational AI policy for further research.
+   It is experimental and not adopted.
+2. The next targeted experiment should test educational reward, not timing, using
+   policy B under the approved baseline. Any reward variant is a rule change and
+   requires a PI decision. Candidates already raised are:
+   - conjured Lords arriving with an Initiate Stamp;
+   - advanced Stamps benefiting chartered settlements.
+3. An optional low-cost AI refinement can run alongside: in B, also protect a newly
+   freed Lord that has a viable founding site. This would isolate the remaining
+   −0.65-village expansion cost.
+The Rulebook, GDB, World Bible, Master Matrix and Situation manuscript are unchanged.
+
+FILES (experiments/playtest-014/): run.js, run-A/B/D/R.log, raw-A.json, raw-B.json,
+raw-D.json (Playtest 013 D re-run, verified identical), raw-R.json (10 reproduction
+games), repro.js, repro.txt, analyze.js, analysis.txt, diag-idle.js, diag-idle.txt,
+REPORT.txt.
+Code: js/ai.js (eduGate, eduDuties, selection metadata), js/engine.js (eduGate
+setting; output-only ability attribution and Lord-log field).
+Test: tests/playtest-014-edu-gate.test.js.

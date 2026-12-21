@@ -59,6 +59,10 @@
     // EXPERIMENTAL (AI Playtest 013): AI educational strategy, reversible; 0 = original AI. 'specialize' | 'diversify' (js/ai.js).
     // eduTrace = 1 adds diagnostic output only (Lord records, objective state, opportunity snapshot); it does not change play.
     aiEduStrategy: 0, eduTrace: 0,
+    // EXPERIMENTAL (AI Playtest 014): gate on the AI educational strategy, reversible; 0 = none (Playtest 013 policy).
+    // 'manpower' = select objectives only with at least two active (materialized, non-resting) Lords; 'division' = in addition
+    // never select the Citadel exchanger, a sponsor of an unchartered village or a Lord on a settlement-founding task (js/ai.js).
+    eduGate: 0,
     charterTypes: 4,
     // EXPERIMENTAL (AI Playtest 002), off by default: minimum ordinary production of an Initiate Stamp.
     // 0 = Playtest Edition 0.1 values. 1 = Edge/Face Initiate ordinary production raised from 0 to 1.
@@ -97,7 +101,7 @@
   const d6 = (st, k) => 1 + Math.floor(((k && st.rng && st.rng[k]) || st.rand)() * 6);
   // Generation II (PI Formal Rulings, 15 December 2026): elapsed-round conjuration and education, summoning sickness,
 // educational commitment. The Generation I engine is preserved in versions/generation-I/.
-const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-013';
+const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-014';
   const cellIdx = (x, y) => y * N + x;
   const anchorIdx = (x, y) => y * NA + x;
   const nodeId = (L, x, y) => L * NA * NA + y * NA + x;
@@ -531,6 +535,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-013';
     lord.used.add(inst);
     const a = archById(lord.arch); const key = a.name + ' — ' + a.wedges[inst].ability;
     st.abilityUse[key] = (st.abilityUse[key] || 0) + 1;
+    if (lord.eduAcq && lord.eduAcq[inst] != null) { const o = st.players[lord.owner]; if (o) pstat(o, 'abilityNewStamp'); }   // Playtest 014 measurement
     if (note) log(st, `  ↳ ${a.wedges[inst].ability} (${a.name}): ${note}`, 'ability', lord.owner);
   }
   function guardianReady(st, p, lord) {
@@ -1214,6 +1219,8 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-013';
         if (l.study.target === 2 && p.firstL2 == null) p.firstL2 = st.round;
         if (l.study.target === 3 && p.firstL3 == null) p.firstL3 = st.round;
         if (st.rules.eduTrace) pstat(p, 'eduDone_' + constructionStage(p) + '_L' + l.study.target);   // Playtest 013 diagnostic
+        // Playtest 014 measurement only: mark Stamps earned through an AI educational objective (ability attribution)
+        if (p.eduObj && p.eduObj.lord === l.id && p.eduObj.inst === l.study.inst) { l.eduAcq = l.eduAcq || {}; l.eduAcq[l.study.inst] = st.round; }
         l.study = null;
       }
     }
@@ -1580,7 +1587,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-013';
         charteredAt: s.charteredAt == null ? null : s.charteredAt, cityAt: s.cityAt == null ? null : s.cityAt, kind: s.kind, n: s.foundations.length, removedAt: s.removedAt == null ? null : s.removedAt })),
       held: (() => { const h = new Set(); for (const l of st.lords) { const a = archById(l.arch); for (const [inst, lv] of Object.entries(l.stamps)) if (lv && a.wedges[inst]) h.add(a.name + ' — ' + a.wedges[inst].ability); }
         for (const p of st.players) for (const g of [p.guardian, ...p.ancestral]) if (g != null) h.add('Guardian · ' + archById(g).guardianName); return [...h]; })(),
-      ...(st.rules.eduTrace ? { lordsLog: st.lords.map(l => ({ owner: l.owner, arch: l.arch, cls: archById(l.arch).cls, born: l.born, alive: l.alive, stamps: Object.assign({}, l.stamps) })) } : {}),
+      ...(st.rules.eduTrace ? { lordsLog: st.lords.map(l => ({ owner: l.owner, arch: l.arch, cls: archById(l.arch).cls, born: l.born, alive: l.alive, stamps: Object.assign({}, l.stamps), eduAcq: Object.assign({}, l.eduAcq || {}) })) } : {}),
       stats: Object.assign({}, st.stats), abilityUse: Object.assign({}, st.abilityUse), unaffordable: Object.assign({}, st.unaffordable || {}), sitStats: JSON.parse(JSON.stringify(st.sitStats || {})),
     };
   }
