@@ -52,7 +52,7 @@
     // carry-over. Counts paid village/town foundations (including those completing a Charter or City and replacements).
     // Exempt: starting foundations, village cores, free Situation / ability foundations, bridges, Charters, Cities,
     // conjuration. A failed attempt consumes nothing. Shared metropolitan foundations are not supported by the simulator.
-    foundationLimit: 0,
+    foundationLimit: 0, municipalRate: 1,   // Playtest 009: municipal production rate (1 = 100%; experimental, quarters only)
     charterTypes: 4,
     // EXPERIMENTAL (AI Playtest 002), off by default: minimum ordinary production of an Initiate Stamp.
     // 0 = Playtest Edition 0.1 values. 1 = Edge/Face Initiate ordinary production raised from 0 to 1.
@@ -91,7 +91,7 @@
   const d6 = (st, k) => 1 + Math.floor(((k && st.rng && st.rng[k]) || st.rand)() * 6);
   // Generation II (PI Formal Rulings, 15 December 2026): elapsed-round conjuration and education, summoning sickness,
 // educational commitment. The Generation I engine is preserved in versions/generation-I/.
-const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-008';
+const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-009';
   const cellIdx = (x, y) => y * N + x;
   const anchorIdx = (x, y) => y * NA + x;
   const nodeId = (L, x, y) => L * NA * NA + y * NA + x;
@@ -1086,21 +1086,31 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-008';
   function ordinarilyProduces(st, p, res) { return rawProduction(st, p).some(c => c.amt[res] > 0); }
 
   function produce(st, p) {
-    const got = emptyTreasury();
+    const got = emptyTreasury(), mraw = emptyTreasury(), muniRate = st.rules.municipalRate == null ? 1 : st.rules.municipalRate;
     const srcs = rawProduction(st, p);
     for (const c of srcs) {
       for (const s of sitHooks(st, 'prod')) s.card.fx.prod(st, s, c);
       for (const s of sitHooks(st, 'prodLate')) s.card.fx.prodLate(st, s, c);
       const banned = new Set(sitHooks(st, 'noProd').flatMap(s => s.card.fx.noProd(st, s, c) || []));
-      for (const r of RES) { if (banned.has(r)) c.amt[r] = 0; c.amt[r] = Math.max(0, c.amt[r]); got[r] += c.amt[r]; }
+      const scaleMuni = c.chartered && muniRate !== 1;   // Playtest 009: municipal output is aggregated and scaled below
+      for (const r of RES) { if (banned.has(r)) c.amt[r] = 0; c.amt[r] = Math.max(0, c.amt[r]); if (scaleMuni) mraw[r] += c.amt[r]; else got[r] += c.amt[r]; }
       const d = RES.reduce((t, r) => t + c.amt[r] - c.base[r], 0);
       if (d > 0) pstat(p, 'sitProdGain', d); else if (d < 0) pstat(p, 'sitProdLoss', -d);
       for (const [l, inst, note, v] of c.uses) if (!banned.has(inst === 'Weavery' ? 'Materials' : 'Potential')) { markUse(st, l, inst, note); pstat(p, 'abilityProd_' + (inst === 'Weavery' ? 'Materials' : 'Potential'), v || 0); }
       for (const r of RES) { const dr = c.amt[r] - c.base[r]; if (dr > 0) pstat(p, 'sitProdGain_' + r, dr); else if (dr < 0) pstat(p, 'sitProdLoss_' + r, -dr); }
       // Playtest 004: matrix (base) production by source type and Lord level; municipal production by resource
-      if (c.chartered) for (const r of RES) { if (c.amt[r]) { pstat(p, 'muni_' + r, c.amt[r]); pstat(p, p.firstCity == null ? 'muniPreCity' : 'muniPostCity', c.amt[r]); } }
+      if (c.chartered && muniRate === 1) for (const r of RES) { if (c.amt[r]) { pstat(p, 'muni_' + r, c.amt[r]); pstat(p, p.firstCity == null ? 'muniPreCity' : 'muniPostCity', c.amt[r]); } }
+      else if (c.chartered) { for (const r of RES) if (c.amt[r]) pstat(p, 'muniRaw_' + r, c.amt[r]); }
       else if (c.lord) { const a = archById(c.lord.arch); for (const r of settlementTypes(c.s)) { const inst = INST_OF_RES[r], lv = c.lord.stamps[inst];
         if (lv) { const v = lordProd(st, a, inst, lv); pstat(p, 'base_L' + lv + '_' + r, v); pstat(p, 'baseRounds_L' + lv + '_' + r); if (st.round <= 10) pstat(p, 'baseR10_L' + lv + '_' + r, v); if (st.round <= 5) pstat(p, 'baseR5_L' + lv + '_' + r, v); } } }
+    }
+    // Playtest 009: deterministic fractional municipal production. Per Cestor and discipline, the eligible
+    // (post-Situation) municipal output is multiplied by the rate in quarters, added to the carried remainder,
+    // and whole tokens are delivered; the remainder carries forward. Village (Lord) production is not scaled.
+    if (muniRate !== 1) {
+      const q = Math.round(muniRate * 4); p.muniRem = p.muniRem || emptyTreasury();
+      for (const r of RES) { const units = mraw[r] * q + p.muniRem[r], whole = Math.floor(units / 4); p.muniRem[r] = units - whole * 4;
+        if (whole) { got[r] += whole; pstat(p, 'muni_' + r, whole); pstat(p, p.firstCity == null ? 'muniPreCity' : 'muniPostCity', whole); } }
     }
     let total = 0;
     for (const r of RES) { p.treasury[r] += got[r]; total += got[r]; pstat(p, 'produced_' + r, got[r]); }

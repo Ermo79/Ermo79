@@ -1,0 +1,161 @@
+CESTOR CROSS — AI PLAYTEST 009: THE MUNICIPAL PRODUCTION EXPERIMENT
+Generation II simulator · screening experiment · 21 December 2026
+Status: experimental finding for PI review. Reduced municipal production is NOT adopted.
+
+1. DESIGN
+Independent variable: automatic production from chartered Towns and Cities at 100% (control), 75%, 50% and 25%.
+Each reduced condition ran 150 four-Cestor games on seeds 5000–5149, for 450 new games. Everything else was held fixed:
+- unlimited construction, foundation cost 1, Citadel 3:1;
+- the existing Archetype production, conjuration and education, Charter and City requirements, and AI;
+- all 120 Situation Cards, a 10 VP target and a 400-round cap.
+The control is the Generation II G1 unlimited control (Playtest 008 condition A, games 1–150).
+Reproduction check: 20 fresh games were run at 100% under the modified engine. All 20 matched the stored control
+in every recorded field (repro.txt), so the control data were reused. There were no engine errors and no unfinished
+games in any condition.
+
+Implementation (setting `rules.municipalRate`, default 1; reversible):
+1. Each chartered source is produced exactly as before, with Situation modifiers (bonuses, doubling, bans) applied at
+   full value.
+2. The post-Situation municipal output is summed per Cestor per discipline and multiplied by the rate in quarters.
+3. That amount is added to the Cestor's carried remainder for that discipline. Whole tokens are delivered and the
+   remainder carries forward. Nothing is rounded at random, nothing is exchanged between disciplines, and nothing is
+   discarded.
+4. Village (Lord) production and ability or Situation grants are not scaled.
+At 100% the original code path runs unchanged. Over four Developments, a Town producing 1 token per Development
+delivers 3, 2 and 1 tokens at 75%, 50% and 25%. Five unit tests confirm this
+(tests/playtest-009-municipal-rate.test.js); the 20 Generation II tests and 4 Playtest 008 tests still pass.
+
+Statistics: paired whole-seed bootstrap with 2,000 resamples. Each difference is shown against 100% with its 95% CI.
+"*" means the 95% interval excludes zero. "†" means the interval also excludes zero after a Bonferroni correction
+over the three comparisons. The full output is in analysis.txt.
+
+2. COMPARATIVE TABLE (per Cestor unless stated)
+
+Measure                               | 100%  |  75%  |  50%  |  25%  | 75−100 [95% CI]      | 50−100 [95% CI]      | 25−100 [95% CI]
+--------------------------------------|-------|-------|-------|-------|----------------------|----------------------|---------------------
+Duration, mean / median (rounds)      | 22.1/22 | 22.8/23 | 23.6/23.5 | 28.7/29 | +0.7 [+0.4,+0.9]*† | +1.5 [+1.2,+1.7]*† | +6.6 [+6.1,+7.0]*†
+First Charter in game (round)         |  8.5  |  8.5  |  8.5  |  8.5  | 0.0                  | 0.0                  | 0.0
+First City in game (round)            | 14.1  | 14.7  | 15.5  | 19.2  | +0.6 [+0.4,+0.8]*†   | +1.5 [+1.2,+1.7]*†   | +5.2 [+4.7,+5.6]*†
+Reaching a Charter (%)                | 84.0  | 85.0  | 85.2  | 91.3  | +1.0 [−0.8,+2.7]     | +1.2 [−0.5,+2.8]     | +7.3 [+5.0,+9.7]*†
+Reaching a City (%)                   | 58.0  | 60.0  | 61.8  | 62.7  | +2.0 [−0.2,+4.2]     | +3.8 [+1.3,+6.3]*†   | +4.7 [+1.2,+8.2]*†
+Winner City 1→10 (rounds)             | 7.38  | 7.49  | 7.40  | 8.68  | +0.11 [−0.20,+0.43]  | +0.02 [−0.35,+0.39]  | +1.30 [+0.77,+1.84]*†
+Winner City 5→10 (rounds)             | 3.79  | 3.81  | 3.54  | 3.25  | +0.03 [−0.21,+0.27]  | −0.25 [−0.51,+0.01]  | −0.53 [−0.81,−0.25]*†
+Winner max Cities in one round        | 3.15  | 3.14  | 2.89  | 2.77  | −0.01 [−0.20,+0.17]  | −0.26 [−0.46,−0.06]*†| −0.38 [−0.62,−0.14]*†
+  (largest single-round burst, any)   |   9   |  10   |  10   |   7   |                      |                      |
+Non-winners on 0 VP (%)               | 56.0  | 53.3  | 50.9  | 49.8  | −2.7 [−5.6,+0.2]     | −5.1 [−8.4,−1.8]*†   | −6.2 [−10.9,−1.6]*†
+Runner-up VP                          | 4.46  | 4.50  | 4.41  | 4.12  | +0.04 [−0.31,+0.41]  | −0.05 [−0.45,+0.37]  | −0.34 [−0.86,+0.17]
+First City founder wins (%)           | 76.0  | 76.1  | 76.9  | 73.9  | +0.1 [−6.4,+6.6]     | +0.9 [−6.9,+8.1]     | −2.1 [−9.7,+5.2]
+Municipal resources produced          | 158.5 | 121.1 | 86.0  | 60.8  | −37.5*†              | −72.6*†              | −97.7*†
+Municipal output / municipality / rnd | 5.74  | 4.17  | 2.75  | 1.26  | −1.57*†              | −2.99*†              | −4.49*†
+Unspent at end, mean / median         | 121.2/66 | 82.9/45 | 47.7/27 | 18.9/13 | −38.3 [−45.3,−31.2]*† | −73.5 [−80.7,−66.0]*† | −102.3 [−111.7,−92.8]*†
+Maximum treasury, mean / max          | 122.1/703 | 84.0/491 | 49.3/400 | 21.2/123 | −38.1*†      | −72.8*†              | −100.8*†
+Unspent as % of production            | 74.0  | 65.5  | 52.2  | 27.9  | −8.5 [−9.4,−7.6]*†   | −21.8 [−23.0,−20.5]*†| −46.1 [−47.6,−44.5]*†
+Avg treasury: before own Charter      |  4.0  |  4.0  |  4.0  |  4.1  | 0.0                  | +0.0                 | +0.1
+Avg treasury: Charter → first City    | 23.1  | 15.2  | 10.1  |  6.1  | −7.9*†               | −13.0*†              | −17.1*†
+Avg treasury: after first City        | 57.1  | 33.8  | 19.7  |  7.8  | −23.3*†              | −37.4*†              | −49.3*†
+Avg treasury: after fifth City        | 196.4 | 131.4 | 74.6  | 24.9  | −65.0*†              | −121.8*†             | −171.5*†
+Construction expenditure (tokens)     | 36.7  | 37.8  | 38.3  | 42.9  | +1.1 [−0.3,+2.5]     | +1.6 [+0.3,+3.0]*    | +6.2 [+4.4,+8.2]*†
+Non-municipal share of production (%) |  3.2  |  4.3  |  6.0  | 10.3  | +1.1*†               | +2.8*†               | +7.1*†
+Face / Edge / Corner win (%)          | 41.2/22.5/15.0 | 35.3/23.2/18.9 | 39.2/23.6/15.0 | 39.2/21.7/17.8 | Face −5.9* | −2.0 | −2.0
+Class inequality (wSD, pp)            | 9.98  | 6.30  | 9.08  | 8.48  | −3.68 [−6.55,−0.89]*†| −0.90 [−3.39,+1.78]  | −1.50 [−4.59,+1.66]
+Archetype inequality (wSD, pp)        | 15.39 | 13.36 | 14.80 | 14.42 | −2.03 [−3.85,+0.33]  | −0.59 [−2.74,+1.89]  | −0.97 [−3.56,+2.10]
+Magical − ordinary Stamp gap (pp)     | 25.0  | 21.0  | 23.7  | 17.7  | −4.0 [−8.0,0.0]      | −1.3 [−5.4,+2.7]     | −7.3 [−12.8,−2.0]*†
+Advancing beyond Initiate (%)         | 39.7  | 39.7  | 40.0  | 41.7  | 0.0                  | +0.3                 | +2.0 [+1.0,+3.2]*†
+Additional institutional Stamps       | 0.00  | 0.00  | 0.00  | 0.04  | 0.00                 | 0.00                 | +0.04*†
+Private trades per game / per 10 rnd  | 0.19/0.08 | 0.27/0.12 | 0.51/0.22 | 1.67/0.58 | +0.09*  | +0.33 [+0.21,+0.45]*†| +1.49 [+1.21,+1.75]*†
+Citadel exchanges per game            | 21.4  | 21.8  | 21.5  | 24.6  | +0.4                 | +0.1                 | +3.2 [+1.5,+5.0]*†
+Citadel net loss per Cestor (tokens)  | 10.6  | 10.8  | 10.4  | 11.6  | +0.2                 | −0.2                 | +1.0*
+Post-Charter ≥5-Development drought (% of chartered) | 7.5 | 8.6 | 9.2 | 21.9 | +1.1 [−0.5,+2.7] | +1.7 [+0.0,+3.3]* | +14.4 [+11.1,+17.6]*†
+
+3. ANSWERS
+
+Q1 Treasury accumulation. Yes, strongly and in proportion to the rate. At 50%, unspent wealth at game end falls by
+61% (from 121 to 48 tokens) and the share of production left unspent falls from 74% to 52%. The largest hoard
+falls from 703 to 400. The post-fifth-City treasury falls from 196 to 75.
+Accumulation is not eliminated, however. At 75% and 50%, Cestors still finish with more than half their production
+unspent. Only 25% brings the unspent share below a third.
+Construction spending barely changes, which shows the surplus was never being spent. Cutting the supply removes
+idle tokens; it does not create new construction.
+
+Q2 Early development. Preserved. Pre-Charter production comes entirely from villages, so the first Charter (round
+8.5) and the pre-Charter treasury are identical in all conditions. The first City arrives 0.6, 1.5 and 5.2 rounds
+later at 75%, 50% and 25%. The 25% delay is large: duration +6.6 rounds, close to a 30% longer game.
+
+Q3 Late-game acceleration. Only partly regulated.
+- At 25% the winner's 1→10 City run lengthens by 1.3 rounds, but the 5→10 run gets shorter (−0.53).
+- At 50% the 5→10 run is unchanged within noise (−0.25, CI includes zero).
+- Bursts shrink modestly: the winner's largest single-round City burst falls from 3.15 to 2.89 at 50% and 2.77 at 25%.
+- Single Cestors still completed 10 Cities in one round at 75% and 50%.
+Under reduced production the winner reaches City 5 later, but the City cascade itself still compounds. Production
+scarcity mainly delays the cascade; it does not dampen it. This leaves room for the limit-8 allowance, which acts on
+the cascade directly.
+
+Q4 Participation. Improves modestly.
+- At 50%: scoreless non-winners −5.1 pp, Cities reached +3.8 pp.
+- At 25%: Charters reached +7.3 pp, scoreless non-winners −6.2 pp.
+- Runner-up VP and the first City founder's win rate (about 76%) are unchanged.
+Leaders slow down, which gives laggards more rounds. The gap between leaders and laggards does not narrow: the first
+City founder still wins about three games in four.
+
+Q5 Class and Archetype balance. No dependable improvement.
+- At 75%, class inequality falls (wSD −3.7) and Corner win rate rises by 3.9 pp. These effects are not repeated at
+  50% or 25%, so they show no dose-response and are best treated as a probable chance result among many tests.
+- Archetype inequality does not change significantly at any rate.
+- The magical-Stamp advantage narrows only at 25% (−7.3 pp, from 25.0 to 17.7). It is still large.
+
+Q6 Economic relevance of Lords and education. Restored only marginally.
+- The non-municipal share of production rises from 3.2% to 6.0% at 50% and 10.3% at 25%. Lords remain a minor
+  income source after the Charter.
+- Advancement beyond Initiate is flat (39.7% → 40.0%) except for +2.0 pp at 25%.
+- Additional institutional Stamps stay near zero.
+AI limitation: the AI's education and Lord-enrolment policy does not reprice education when municipal income falls.
+Human players might pursue Lords more actively. The data therefore show only the mechanical ceiling of this effect.
+
+Q7 Commerce or stagnation. Both, depending on the rate.
+- At 50%, private trades nearly triple, but in absolute terms they remain rare (0.5 per game). Post-Charter
+  droughts rise slightly (+1.7 pp, borderline).
+- At 25%, trades reach 1.7 per game and Citadel exchanges rise by 3.2 per game. However, 22% of chartered Cestors
+  suffer a run of five or more Developments without placing a foundation, against 7.5% at 100%. This is the clearest
+  sign of stagnation.
+AI limitation: the AI trades only through narrow, mutually agreed proposals. Commerce among human players might
+respond much more strongly to scarcity, so the trade response is probably understated.
+
+Q8 Rate to advance.
+- 50% gives the best balance:
+  - it removes most surplus wealth (−61% unspent);
+  - it leaves the opening intact and lengthens games by only 1.5 rounds;
+  - participation improves and the largest bursts shrink;
+  - stagnation and Citadel losses barely change.
+- 75% is too weak: unspent share 65.5%, no change in bursts or participation.
+- 25% delivers the strongest treasury control but costs 6.6 rounds and triples droughts. It is not recommended as a
+  standalone rule. It could serve as a bracketing arm.
+
+4. ACTUAL FINDINGS VERSUS AI LIMITATIONS
+Actual (mechanical; robust to AI policy):
+- the treasury reductions;
+- the unchanged opening;
+- slower first Cities and longer games;
+- the persistence of the City cascade;
+- the drought increase at 25%.
+Probably AI-limited:
+- the flat education, Lord and Stamp response;
+- low absolute trade volumes;
+- the continued under-spending of surpluses. The AI's construction heuristics, not resource supply, may cap spending.
+Not interpretable:
+- the 75% class-balance improvement, which has no dose-response.
+
+5. RECOMMENDATION (subject to PI approval)
+- Advance municipal production at 50% to a 400-game confirmation (seeds 5000–5399, paired with the existing G1
+  control).
+- Then run the combined experiment: 50% production × the limit-8 allowance, with 100% × limit 8 and 50% × unlimited
+  as arms.
+- Rationale: reduced production addresses treasury accumulation, which Playtest 008 found the limits worsen. The
+  allowance addresses the City cascade, which reduced production does not dampen. The two mechanisms are
+  complementary.
+- Optionally carry 25% as a bracketing arm in the confirmation.
+- Do not adopt any rate permanently on this evidence. The Rulebook, GDB, World Bible, Master Matrix and Situation
+  manuscript were not modified.
+
+Files (experiments/playtest-009/): run.js, raw-A/B/C.json (75/50/25%), raw-R.json and repro.js/repro.txt
+(reproduction check), run-*.log, analyze.js, analysis.txt, REPORT.txt. Engine setting: js/engine.js
+`municipalRate`, default 1.

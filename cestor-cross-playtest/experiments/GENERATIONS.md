@@ -45,3 +45,4 @@ Generation II implements the PI's Formal Rulings of 15 December 2026 and the Gen
 |---|---|---|
 | Gen II baseline | Corrective implementation and baseline validation | `generation-II-baseline/` |
 | 008 | Municipal acceleration (foundation limit per Development; 4 conditions, 1,600 games; experimental setting `foundationLimit`, default unlimited, not adopted) | `playtest-008/` (REPORT.txt) |
+| 009 | Municipal production (municipalRate 75/50/25%, 450 games, screening; experimental setting `municipalRate`, default 100%, not adopted) | `playtest-009/` (REPORT.txt) |
