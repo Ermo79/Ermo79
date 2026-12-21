@@ -96,10 +96,11 @@ B: built Towns wait a median 9.0 rounds (mean 8.4) for an Exemplar, with 19.0 To
 delayed VP and 1.9 Towns never awarded by game end. A: the Practitioner sponsor usually already holds Exemplar by the
 time the Town is built (sponsor at Charter: L3 71.3%), so the wait is shorter (median 4.0, 2.9 Town-Developments).
 Charter → City 2.2 (M), 2.7 (A), 4.6 (B) rounds*. Qualifier deaths before City: 11 in A, 46 in B. Replacements by a
-present Lord: 14 and 32. Orphaned-Town assignments: 9 and 34. Exemplars are concentrated: 112 distinct Lords
-qualify 3,146 Cities in A (136 for 3,154 in B). 60.7% / 58.8% of qualifying Lords qualify three or more Cities
-(maximum 199 and 200 over the game). The qualifiers are starting Lords in 56.5% / 47.7% of cases. One Exemplar
-therefore unlocks Cities in bulk. If one Lord per City is intended, that would need a separate rule decision.
+present Lord: 14 and 32. Orphaned-Town assignments: 9 and 34. Exemplars are concentrated: 929 qualifying Lords
+cover 3,146 Cities in A (3.39 each; 1.55 per Cestor), and 1,060 cover 3,154 in B (2.98; 1.77). Lords qualifying
+1 / 2 / 3+ Cities: A 38.3 / 13.0 / 48.7%, B 40.9 / 14.8 / 44.2%; maximum 10 in one game. Starting Lords make up
+56.5% (A) and 47.7% (B) of qualifiers. A Cestor usually needs one or two Exemplars, not one per City. If the PI
+intends one per City, that needs a separate rule decision.
 
 6. ECONOMY AND EXPANSION (exploratory)
 Requirements also slow the Cestors' scaling: S2 lasts 9.9 (A) and 11.8 (B) Developments against 6.5 (M). Players

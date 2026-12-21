@@ -183,9 +183,9 @@ B Ex only: first Charter per Cestor — attained 97.7% (censored 14); median 14.
    first City per game — attained 100.0%; median 20.0, mean 19.69. Duration median 39.0, mean 38.69, ≤20: 0.0%, 21–25: 2.0%, 26–30: 6.0%, 31–40: 56.7%, 41–60: 35.3%, >60: 0.0%.
    pre-Charter inactive Developments per Cestor — median 8.0, ≤0: 4.7%, 1–2: 6.0%, 3–5: 17.3%, 6–10: 36.2%, 11–15: 24.7%, >15: 11.2%; longest run median 4.0, max 35.
 A Pr+Ex: ready → Charter wait (rounds) median 7.0, mean 7.04, n 594, zero-wait 0.8%; built → City wait median 4.0, mean 3.65, n 314, zero-wait 0.0%.
-   City qualifiers: 112 distinct Lords for 3146 Cities; Lords qualifying 1 / 2 / 3+ Cities: 18.8% / 20.5% / 60.7%; max 199.
+   City qualifiers: 929 distinct Lords for 3146 Cities; Lords qualifying 1 / 2 / 3+ Cities: 38.3% / 13.0% / 48.7%; max 10.
    qualifying Lords: starting 56.5%, conjured 43.5%; by class Face 190, Edge 352, Corner 387. Charter sponsor level at Charter: L0 0.0%, L1 0.0%, L2 28.7%, L3 71.3%.
 B Ex only: ready → Charter wait (rounds) median —, mean —, n 0; built → City wait median 9.0, mean 8.40, n 525, zero-wait 0.0%.
-   City qualifiers: 136 distinct Lords for 3154 Cities; Lords qualifying 1 / 2 / 3+ Cities: 33.1% / 8.1% / 58.8%; max 200.
+   City qualifiers: 1060 distinct Lords for 3154 Cities; Lords qualifying 1 / 2 / 3+ Cities: 40.9% / 14.8% / 44.2%; max 10.
    qualifying Lords: starting 47.7%, conjured 52.3%; by class Face 260, Edge 416, Corner 384. Charter sponsor level at Charter: L0 38.1%, L1 7.6%, L2 3.4%, L3 51.0%.
 
