@@ -1,0 +1,272 @@
+AI Playtest 015B — Conjuration Scheduling and Manpower Availability: analysis output
+Games per condition: 150 (seeds 5000–5149), paired. Bootstrap 2000 whole-seed resamples. Single comparison A − R; Holm–Bonferroni across 158 bootstrapped measurements ("†").
+R (PT014 B): errors 0, capped 0, unfinished 0
+A same-Dev conjure: errors 0, capped 0, unfinished 0
+Identical games (winner, rounds, VP and final treasuries): 0 of 150; same winner seat 128.
+
+-- 1. Conjuration and manpower (per Cestor unless stated) --
+Measurement                                      | R (PT014 B) | A same-Dev conjure |            A − R [95% CI] |     rel.
+-------------------------------------------------|-------------|--------------------|---------------------------|---------
+Supplemental initiations (A only)                |        0.00 |               5.61 |    +5.61 [+5.35, +5.88]*† |        —
+  Charter-created slots (A only)                 |        0.00 |               5.61 |    +5.61 [+5.35, +5.88]*† |        —
+  Charter Devs with a slot left unused (A only)  |       0.000 |              0.000 |      0.000 [0.000, 0.000] |        —
+Conjurations completed                           |        4.76 |               5.45 |    +0.69 [+0.46, +0.94]*† |   +14.5%
+  Corner                                         |        3.07 |               3.75 |    +0.68 [+0.46, +0.90]*† |   +22.3%
+  Edge                                           |        1.13 |               1.14 |      +0.01 [−0.06, +0.09] |    +1.3%
+  Face                                           |        0.57 |               0.56 |      −0.01 [−0.05, +0.04] |    −1.2%
+Pending conjurations at last Development         |        0.64 |               0.45 |    −0.19 [−0.24, −0.14]*† |   −30.1%
+Capacity per Dev (post-Charter)                  |        4.33 |               4.38 |      +0.05 [−0.07, +0.16] |    +1.1%
+Living Lords per Dev (post-Charter)              |        3.33 |               3.76 |    +0.43 [+0.32, +0.54]*† |   +12.9%
+  resting (materialized this Dev)                |       0.362 |              0.427 | +0.065 [+0.054, +0.076]*† |   +18.0%
+  fully active                                   |        2.97 |               3.34 |    +0.37 [+0.27, +0.46]*† |   +12.3%
+Pending per Dev (post-Charter)                   |        0.61 |               0.61 |      +0.00 [−0.02, +0.02] |    +0.1%
+Unused capacity per Dev (post-Charter)           |       0.384 |              0.000 | −0.384 [−0.395, −0.372]*† |  −100.0%
+Devs with unused capacity (%, post-Charter)      |        37.6 |                0.0 |    −37.6 [−38.7, −36.5]*† |  −100.0%
+Living Lord-Developments per Cestor              |        53.3 |               57.3 |        +4.0 [+1.7, +6.3]* |    +7.5%
+Fully active Lord-Developments per Cestor        |        49.0 |               52.4 |        +3.4 [+1.2, +5.5]* |    +6.9%
+Fully active Lords per Dev (all stages)          |       1.872 |              2.022 | +0.151 [+0.093, +0.206]*† |    +8.1%
+First Charter → first initiation (rounds)        |        0.93 |               0.00 |    −0.93 [−0.95, −0.90]*† |  −100.0%
+First Charter → materialization                  |        2.87 |               1.94 |    −0.93 [−0.95, −0.91]*† |   −32.4%
+First Charter → full activity                    |        3.87 |               2.94 |    −0.93 [−0.95, −0.91]*† |   −24.1%
+First post-Charter initiation in Charter Dev (%) |         7.3 |              100.0 |    +92.7 [+90.3, +94.9]*† | +1264.1%
+Earliest initiation per game (round)             |        9.40 |               8.52 |    −0.88 [−0.93, −0.83]*† |    −9.4%
+First initiation, conjuring Cestors (round)      |       14.60 |              13.93 |    −0.67 [−0.83, −0.50]*† |    −4.6%
+Cestors that ever conjure (%)                    |        90.2 |               92.2 |        +2.0 [+0.5, +3.5]* |    +2.2%
+First materialization per Cestor (round)         |       16.45 |              15.68 |    −0.76 [−0.88, −0.62]*† |    −4.6%
+
+-- 1a. Manpower, stage S1 --
+Measurement                   | R (PT014 B) | A same-Dev conjure |            A − R [95% CI] |     rel.
+------------------------------|-------------|--------------------|---------------------------|---------
+Capacity per Dev              |        1.06 |               1.06 |      +0.00 [−0.00, +0.00] |    +0.0%
+Living Lords per Dev          |        1.00 |               1.00 |      +0.00 [−0.00, +0.00] |    +0.0%
+Fully active Lords per Dev    |        1.00 |               1.00 |      +0.00 [−0.00, +0.00] |    +0.0%
+Pending per Dev               |        0.00 |               0.06 |    +0.06 [+0.05, +0.06]*† | +7263.0%
+Unused capacity per Dev       |       0.058 |              0.000 | −0.058 [−0.061, −0.054]*† |  −100.0%
+Devs with unused capacity (%) |         5.8 |                0.0 |       −5.8 [−6.1, −5.4]*† |  −100.0%
+Cestor-Developments in stage  |       14.61 |              14.57 |      −0.04 [−0.12, +0.04] |    −0.3%
+
+-- 1b. Manpower, stage S2 --
+Measurement                   | R (PT014 B) | A same-Dev conjure |            A − R [95% CI] |    rel.
+------------------------------|-------------|--------------------|---------------------------|--------
+Capacity per Dev              |        2.96 |               2.89 |      −0.07 [−0.14, +0.00] |   −2.4%
+Living Lords per Dev          |        2.15 |               2.37 |    +0.22 [+0.17, +0.27]*† |  +10.2%
+Fully active Lords per Dev    |        1.89 |               2.07 |    +0.19 [+0.14, +0.23]*† |   +9.9%
+Pending per Dev               |        0.61 |               0.52 |    −0.09 [−0.12, −0.07]*† |  −15.3%
+Unused capacity per Dev       |       0.198 |              0.000 | −0.198 [−0.209, −0.187]*† | −100.0%
+Devs with unused capacity (%) |        19.6 |                0.0 |    −19.6 [−20.6, −18.5]*† | −100.0%
+Cestor-Developments in stage  |        6.38 |               6.14 |     −0.24 [−0.39, −0.07]* |   −3.7%
+
+-- 1c. Manpower, stage S3 --
+Measurement                   | R (PT014 B) | A same-Dev conjure |            A − R [95% CI] |    rel.
+------------------------------|-------------|--------------------|---------------------------|--------
+Capacity per Dev              |        4.34 |               4.35 |      +0.01 [−0.10, +0.12] |   +0.2%
+Living Lords per Dev          |        3.41 |               3.74 |    +0.33 [+0.24, +0.43]*† |   +9.8%
+Fully active Lords per Dev    |        3.11 |               3.35 |    +0.24 [+0.16, +0.33]*† |   +7.9%
+Pending per Dev               |        0.45 |               0.61 |    +0.16 [+0.13, +0.18]*† |  +34.6%
+Unused capacity per Dev       |       0.483 |              0.000 | −0.483 [−0.506, −0.460]*† | −100.0%
+Devs with unused capacity (%) |        48.1 |                0.0 |    −48.1 [−50.3, −45.9]*† | −100.0%
+Cestor-Developments in stage  |        3.25 |               3.20 |      −0.05 [−0.23, +0.13] |   −1.5%
+
+-- 1d. Manpower, stage S4 --
+Measurement                   | R (PT014 B) | A same-Dev conjure |            A − R [95% CI] |    rel.
+------------------------------|-------------|--------------------|---------------------------|--------
+Capacity per Dev              |        8.72 |               8.96 |     +0.24 [+0.03, +0.44]* |   +2.7%
+Living Lords per Dev          |        7.02 |               8.05 |    +1.03 [+0.84, +1.22]*† |  +14.7%
+Fully active Lords per Dev    |        6.24 |               7.17 |    +0.92 [+0.73, +1.11]*† |  +14.8%
+Pending per Dev               |        0.88 |               0.91 |      +0.03 [−0.01, +0.07] |   +3.5%
+Unused capacity per Dev       |       0.820 |              0.000 | −0.820 [−0.854, −0.786]*† | −100.0%
+Devs with unused capacity (%) |        78.6 |                0.0 |    −78.6 [−81.9, −75.4]*† | −100.0%
+Cestor-Developments in stage  |        1.98 |               2.01 |      +0.03 [−0.15, +0.22] |   +1.8%
+
+-- 2. Settlement development (per Cestor) --
+Measurement                                        | R (PT014 B) | A same-Dev conjure |            A − R [95% CI] |   rel.
+---------------------------------------------------|-------------|--------------------|---------------------------|-------
+New villages founded (excl. starter)               |        5.85 |               6.18 |     +0.33 [+0.07, +0.60]* |  +5.7%
+Total settlements held at any time (incl. starter) |        6.85 |               7.18 |     +0.33 [+0.07, +0.60]* |  +4.8%
+Charters                                           |        5.75 |               5.88 |      +0.13 [−0.11, +0.36] |  +2.3%
+Cities                                             |        4.87 |               4.85 |      −0.01 [−0.18, +0.15] |  −0.3%
+Founding → Charter (rounds, per settlement)        |        2.55 |               2.56 |      +0.01 [−0.08, +0.10] |  +0.4%
+Charter → City (rounds, per settlement)            |        2.24 |               2.04 |     −0.20 [−0.31, −0.08]* |  −9.0%
+Paid foundations per Cestor                        |        42.6 |               43.3 |         +0.8 [−0.9, +2.3] |  +1.8%
+Paid foundations per Dev (post-Charter)            |       3.140 |              3.283 | +0.142 [+0.062, +0.218]*† |  +4.5%
+Allowance saturated (8) (% post-Charter Devs)      |       28.24 |              29.80 |     +1.56 [+0.55, +2.58]* |  +5.5%
+No placement (% post-Charter Devs)                 |        47.2 |               45.3 |       −1.9 [−2.9, −0.9]*† |  −4.1%
+Nothing missing anywhere (% of all Devs)           |         6.0 |                5.3 |        −0.7 [−1.3, −0.2]* | −12.2%
+Post-Charter drought ≥5 Devs (% of chartered)      |        19.6 |               19.1 |         −0.6 [−3.6, +2.4] |  −3.0%
+
+-- 2a. Construction, stage S1 --
+Measurement                       | R (PT014 B) | A same-Dev conjure |          A − R [95% CI] |  rel.
+----------------------------------|-------------|--------------------|-------------------------|------
+Paid foundations per Dev          |       0.207 |              0.206 | −0.000 [−0.002, +0.001] | −0.2%
+Allowance saturated (%)           |        0.00 |               0.00 |       0.00 [0.00, 0.00] |     —
+No placement (%)                  |        86.7 |               86.7 |       −0.0 [−0.1, +0.1] | −0.0%
+Nothing missing (% of stage Devs) |         0.5 |                0.5 |       −0.0 [−0.2, +0.2] | −3.8%
+Allowance-retained tokens per Dev |       0.000 |              0.000 |    0.000 [0.000, 0.000] |     —
+
+-- 2b. Construction, stage S2 --
+Measurement                       | R (PT014 B) | A same-Dev conjure |          A − R [95% CI] |  rel.
+----------------------------------|-------------|--------------------|-------------------------|------
+Paid foundations per Dev          |       1.558 |              1.558 | −0.000 [−0.067, +0.070] | −0.0%
+Allowance saturated (%)           |        4.99 |               5.02 |    +0.03 [−0.59, +0.71] | +0.6%
+No placement (%)                  |        60.9 |               60.6 |       −0.2 [−1.5, +1.0] | −0.4%
+Nothing missing (% of stage Devs) |         0.0 |                0.0 |          0.0 [0.0, 0.0] |     —
+Allowance-retained tokens per Dev |       0.203 |              0.183 | −0.020 [−0.062, +0.028] | −9.9%
+
+-- 2c. Construction, stage S3 --
+Measurement                       | R (PT014 B) | A same-Dev conjure |           A − R [95% CI] |   rel.
+----------------------------------|-------------|--------------------|--------------------------|-------
+Paid foundations per Dev          |       4.338 |              4.517 | +0.180 [+0.011, +0.349]* |  +4.1%
+Allowance saturated (%)           |       45.30 |              46.79 |     +1.49 [−0.83, +3.89] |  +3.3%
+No placement (%)                  |        37.5 |               34.6 |       −2.9 [−5.1, −0.6]* |  −7.8%
+Nothing missing (% of stage Devs) |        34.4 |               32.1 |        −2.3 [−5.0, +0.4] |  −6.6%
+Allowance-retained tokens per Dev |       1.415 |              1.649 | +0.234 [+0.062, +0.414]* | +16.6%
+
+-- 2d. Construction, stage S4 --
+Measurement                       | R (PT014 B) | A same-Dev conjure |            A − R [95% CI] |   rel.
+----------------------------------|-------------|--------------------|---------------------------|-------
+Paid foundations per Dev          |       6.281 |              6.587 |  +0.306 [+0.086, +0.518]* |  +4.9%
+Allowance saturated (%)           |       75.27 |              78.44 |      +3.17 [−0.18, +6.39] |  +4.2%
+No placement (%)                  |        19.3 |               15.7 |        −3.7 [−6.3, −1.0]* | −18.9%
+Nothing missing (% of stage Devs) |        14.4 |                9.8 |        −4.7 [−7.2, −1.8]* | −32.2%
+Allowance-retained tokens per Dev |       7.207 |              9.542 | +2.336 [+1.481, +3.247]*† | +32.4%
+
+-- 3. Economy (per Cestor-Development unless stated) --
+Measurement                            | R (PT014 B) | A same-Dev conjure |        A − R [95% CI] |   rel.
+---------------------------------------|-------------|--------------------|-----------------------|-------
+Gross production per Dev               |       10.08 |              10.17 |  +0.09 [−0.41, +0.58] |  +0.9%
+Upkeep owed per Dev                    |        5.65 |               5.70 |  +0.06 [−0.23, +0.34] |  +1.0%
+Upkeep paid per Dev                    |        5.65 |               5.70 |  +0.06 [−0.23, +0.34] |  +1.0%
+Disposable income per Dev              |        4.43 |               4.47 |  +0.04 [−0.19, +0.25] |  +0.8%
+Unpaid upkeep (% of owed)              |        0.01 |               0.01 |  +0.00 [−0.00, +0.01] | +37.6%
+Construction expenditure per Cestor    |        42.6 |               43.3 |     +0.8 [−0.9, +2.3] |  +1.8%
+Citadel exchanges per Cestor           |        5.44 |               5.01 | −0.43 [−0.69, −0.15]* |  −7.9%
+  pre-Charter                          |        0.94 |               0.93 |  −0.01 [−0.03, +0.01] |  −1.1%
+  post-Charter                         |        4.50 |               4.08 | −0.42 [−0.68, −0.14]* |  −9.3%
+Private trades per Cestor              |        0.14 |               0.15 |  +0.01 [−0.04, +0.06] |  +9.5%
+Final treasury                         |        72.7 |               72.5 |     −0.2 [−6.2, +5.6] |  −0.3%
+Maximum treasury                       |        73.7 |               73.4 |     −0.3 [−6.2, +5.5] |  −0.4%
+Unspent at end (% of gross production) |        26.5 |               26.5 |     −0.0 [−0.7, +0.6] |  −0.1%
+
+-- 3a. Economy, stage S1 --
+Measurement                                      | R (PT014 B) | A same-Dev conjure |       A − R [95% CI] |  rel.
+-------------------------------------------------|-------------|--------------------|----------------------|------
+Gross production per Dev                         |        0.37 |               0.37 | −0.00 [−0.00, +0.00] | −0.0%
+Upkeep owed per Dev                              |        0.00 |               0.00 |    0.00 [0.00, 0.00] |     —
+Upkeep paid per Dev                              |        0.00 |               0.00 |    0.00 [0.00, 0.00] |     —
+Disposable income per Dev                        |        0.37 |               0.37 | −0.00 [−0.00, +0.00] | −0.0%
+Construction spending per Dev (paid foundations) |        0.21 |               0.21 | −0.00 [−0.00, +0.00] | −0.2%
+Treasury after construction                      |         4.1 |                4.1 |    +0.0 [−0.0, +0.0] | +0.1%
+
+-- 3b. Economy, stage S2 --
+Measurement                                      | R (PT014 B) | A same-Dev conjure |        A − R [95% CI] |  rel.
+-------------------------------------------------|-------------|--------------------|-----------------------|------
+Gross production per Dev                         |        7.89 |               7.58 |  −0.31 [−0.59, +0.02] | −3.9%
+Upkeep owed per Dev                              |        3.54 |               3.40 | −0.14 [−0.25, −0.01]* | −3.9%
+Upkeep paid per Dev                              |        3.54 |               3.40 | −0.14 [−0.25, −0.01]* | −4.0%
+Disposable income per Dev                        |        4.35 |               4.19 |  −0.17 [−0.35, +0.03] | −3.8%
+Construction spending per Dev (paid foundations) |        1.56 |               1.56 |  −0.00 [−0.07, +0.07] | −0.0%
+Treasury after construction                      |        14.3 |               13.3 |    −1.0 [−1.7, −0.2]* | −6.9%
+
+-- 3c. Economy, stage S3 --
+Measurement                                      | R (PT014 B) | A same-Dev conjure |        A − R [95% CI] |  rel.
+-------------------------------------------------|-------------|--------------------|-----------------------|------
+Gross production per Dev                         |       21.90 |              21.83 |  −0.08 [−0.74, +0.61] | −0.3%
+Upkeep owed per Dev                              |       13.11 |              12.99 |  −0.12 [−0.47, +0.24] | −0.9%
+Upkeep paid per Dev                              |       13.11 |              12.99 |  −0.12 [−0.47, +0.24] | −0.9%
+Disposable income per Dev                        |        8.79 |               8.84 |  +0.05 [−0.29, +0.40] | +0.5%
+Construction spending per Dev (paid foundations) |        4.34 |               4.52 | +0.18 [+0.01, +0.35]* | +4.1%
+Treasury after construction                      |        26.3 |               24.1 |    −2.1 [−3.8, −0.6]* | −8.1%
+
+-- 3d. Economy, stage S4 --
+Measurement                                      | R (PT014 B) | A same-Dev conjure |        A − R [95% CI] |  rel.
+-------------------------------------------------|-------------|--------------------|-----------------------|------
+Gross production per Dev                         |       57.10 |              58.18 |  +1.08 [−0.14, +2.26] | +1.9%
+Upkeep owed per Dev                              |       34.40 |              34.98 | +0.58 [+0.08, +1.07]* | +1.7%
+Upkeep paid per Dev                              |       34.40 |              34.98 | +0.58 [+0.08, +1.07]* | +1.7%
+Disposable income per Dev                        |       22.70 |              23.20 |  +0.50 [−0.23, +1.26] | +2.2%
+Construction spending per Dev (paid foundations) |        6.28 |               6.59 | +0.31 [+0.09, +0.52]* | +4.9%
+Treasury after construction                      |        79.0 |               79.5 |     +0.5 [−5.7, +6.6] | +0.6%
+
+-- 4. Education (per Cestor; Lord records) --
+Measurement                              | R (PT014 B) | A same-Dev conjure |         A − R [95% CI] |   rel.
+-----------------------------------------|-------------|--------------------|------------------------|-------
+Objective Stamps completed               |        1.91 |               2.04 |  +0.13 [+0.02, +0.24]* |  +6.8%
+  first Stamps                           |        1.45 |               1.57 |  +0.12 [+0.03, +0.22]* |  +8.3%
+  additional Stamps                      |        0.46 |               0.47 |   +0.01 [−0.03, +0.05] |  +2.2%
+  completed before own first City        |        0.42 |               0.50 |  +0.08 [+0.04, +0.13]* | +19.4%
+  completed after own first City         |        1.49 |               1.54 |   +0.05 [−0.06, +0.15] |  +3.2%
+Practitioner + Exemplar levels           |        0.52 |               0.52 |    0.00 [−0.01, +0.01] |   0.0%
+Objectives completed (AI record)         |        1.67 |               1.83 |  +0.16 [+0.05, +0.26]* |  +9.4%
+Educational Lord-rounds                  |        7.57 |               8.09 |  +0.52 [+0.20, +0.84]* |  +6.9%
+Educational travel rounds                |        4.21 |               4.49 |  +0.29 [+0.02, +0.56]* |  +6.8%
+Educational deferral rounds (manpower)   |        4.29 |               3.59 | −0.70 [−0.83, −0.57]*† | −16.4%
+  deferred: too few Lords                |        3.47 |               2.66 | −0.81 [−0.86, −0.75]*† | −23.3%
+  deferred: protected duty               |        0.82 |               0.93 |   +0.11 [−0.01, +0.23] | +12.8%
+Conjured Lords enrolled                  |        2.05 |               2.23 |  +0.18 [+0.07, +0.30]* |  +9.0%
+Ability activations per game             |        11.3 |               11.6 |      +0.3 [−0.4, +1.1] |  +3.0%
+Abilities from objective Stamps per game |        4.63 |               4.87 |   +0.25 [−0.27, +0.79] |  +5.3%
+Guardian activations per game            |        0.04 |               0.03 |   −0.01 [−0.06, +0.04] | −16.7%
+
+-- 5. Competition --
+Measurement                                    | R (PT014 B) | A same-Dev conjure |       A − R [95% CI] |  rel.
+-----------------------------------------------|-------------|--------------------|----------------------|------
+Duration, mean rounds                          |       27.21 |              26.91 | −0.29 [−0.67, +0.05] | −1.1%
+Duration, median rounds                        |        27.0 |               27.0 |                      |      
+First Charter in game (round)                  |        8.52 |               8.52 |    0.00 [0.00, 0.00] |  0.0%
+First City in game (round)                     |       15.48 |              15.42 | −0.06 [−0.31, +0.23] | −0.4%
+Own first City (round, attainers)              |       19.60 |              19.29 | −0.31 [−0.62, +0.01] | −1.6%
+Cestors reaching a City (%)                    |        72.7 |               71.0 |    −1.7 [−4.0, +0.7] | −2.3%
+Non-winners on 0 VP (%)                        |        36.4 |               38.7 |    +2.2 [−0.9, +5.3] | +6.1%
+Runner-up VP                                   |        5.65 |               5.80 | +0.15 [−0.19, +0.47] | +2.6%
+Winner, City 5 → 10 (rounds)                   |        6.16 |               6.14 | −0.02 [−0.31, +0.27] | −0.3%
+First City founder wins (%)                    |        69.3 |               74.0 |   +4.7 [−2.7, +12.0] | +6.7%
+Face win (%)                                   |        35.9 |               34.6 |    −1.3 [−4.9, +2.1] | −3.6%
+Edge win (%)                                   |        23.2 |               24.7 |     +1.5 [0.0, +3.4] | +6.5%
+Corner win (%)                                 |        18.3 |               17.2 |    −1.1 [−3.7, +1.6] | −6.1%
+Class inequality (wSD, pp)                     |        6.73 |               6.47 | −0.26 [−2.39, +1.89] | −3.8%
+Magical − ordinary starting Stamp win gap (pp) |        18.4 |               17.0 |    −1.3 [−6.0, +3.3] | −7.3%
+
+-- 5a. Leaders vs trailing Cestors (post-Charter Developments; leader = VP ≥ all others that Development) --
+Measurement                               | R (PT014 B) | A same-Dev conjure |           A − R [95% CI] |   rel.
+------------------------------------------|-------------|--------------------|--------------------------|-------
+Leader: living Lords per Dev              |        3.63 |               4.18 |   +0.55 [+0.41, +0.69]*† | +15.1%
+Trailing: living Lords per Dev            |        3.04 |               3.35 |   +0.31 [+0.19, +0.43]*† | +10.3%
+Leader: pending per Dev                   |       0.675 |              0.679 |  +0.004 [−0.017, +0.026] |  +0.7%
+Trailing: pending per Dev                 |       0.551 |              0.547 |  −0.004 [−0.032, +0.025] |  −0.7%
+Leader: paid foundations per Dev          |        3.65 |               3.78 |    +0.13 [+0.02, +0.23]* |  +3.5%
+Trailing: paid foundations per Dev        |        2.63 |               2.79 |    +0.16 [+0.02, +0.29]* |  +6.0%
+Winners: supplemental initiations (A)     |        0.00 |              10.01 | +10.01 [+9.75, +10.31]*† |      —
+Non-winners: supplemental initiations (A) |        0.00 |               4.14 |   +4.14 [+3.82, +4.48]*† |      —
+Winners: conjurations                     |        8.97 |              10.18 |   +1.21 [+0.87, +1.57]*† | +13.5%
+Non-winners: conjurations                 |        3.36 |               3.88 |   +0.52 [+0.28, +0.76]*† | +15.4%
+Non-winners: villages                     |        3.78 |               3.96 |     +0.19 [−0.08, +0.46] |  +5.0%
+Winners: villages                         |       12.06 |              12.82 |    +0.76 [+0.32, +1.23]* |  +6.3%
+
+== DESCRIPTIVE DETAILS ==
+A supplemental step: Charter-created slots 3366; initiations 3366 (Corner 2321, Edge 701, Face 344); by stage after construction S2 1200, S3 778, S4 1388; Developments leaving a slot free 0.
+A conjured Lords 3272: from supplemental initiation 3209 (98.1%); start = born − duration for 100.0% (the rest waited for a legal placement).
+Supplemental initiations, initiation → materialization / → full activity (mean rounds): Corner 1.00 / 2.00 (n 2226); Edge 2.00 / 3.00 (n 655); Face 3.00 / 4.00 (n 328) — required R+1/R+2, R+2/R+3, R+3/R+4.
+R (PT014 B) conjured Lords by class: Corner 64.4%, Edge 23.6%, Face 11.9% of 2857.
+A same-Dev conjure conjured Lords by class: Corner 68.8%, Edge 20.9%, Face 10.3% of 3272.
+R (PT014 B) first Charter → first initiation, distribution (rounds; 6 = 6+): 0: 7.3%, 1: 92.7% (n 532).
+A same-Dev conjure first Charter → first initiation, distribution (rounds; 6 = 6+): 0: 100.0% (n 540).
+
+Lord activity distribution, Lord-rounds by primary activity (instrumented replays, seeds 5000–5019, both conditions verified identical in play to their archives; resting Lords not planned):
+R (PT014 B) stage | Lord-rounds | sponsorHome % | sponsorCitadel % | sponsorStudyTravel % | enrolled % | eduTravel % | founding % | citadel % | combat % | idleNoSite % | other %
+------------------|-------------|---------------|------------------|----------------------|------------|-------------|------------|-----------|----------|--------------|--------
+S1                |        1002 |          45.9 |             35.7 |                  9.3 |        8.5 |         0.0 |        0.6 |       0.0 |      0.0 |          0.0 |     0.0
+S2                |         850 |           0.4 |              0.0 |                  0.0 |        6.2 |        17.6 |       29.5 |      40.1 |      6.0 |          0.1 |     0.0
+S3                |         783 |           4.5 |              0.0 |                  0.0 |        7.5 |        20.2 |       50.3 |       6.1 |     11.4 |          0.0 |     0.0
+S4                |        1186 |          12.8 |              0.0 |                  0.0 |        4.6 |        12.0 |       66.4 |       0.0 |      2.3 |          1.9 |     0.0
+
+A same-Dev conjure stage | Lord-rounds | sponsorHome % | sponsorCitadel % | sponsorStudyTravel % | enrolled % | eduTravel % | founding % | citadel % | combat % | idleNoSite % | other %
+-------------------------|-------------|---------------|------------------|----------------------|------------|-------------|------------|-----------|----------|--------------|--------
+S1                       |        1011 |          45.8 |             35.6 |                  9.5 |        8.2 |         0.0 |        0.9 |       0.0 |      0.0 |          0.0 |     0.0
+S2                       |         820 |           0.5 |              0.0 |                  0.0 |        6.2 |        20.0 |       27.0 |      40.2 |      6.1 |          0.0 |     0.0
+S3                       |         877 |           4.1 |              0.0 |                  0.0 |        6.7 |        20.1 |       54.0 |       5.5 |      9.6 |          0.0 |     0.0
+S4                       |        1560 |          13.5 |              0.0 |                  0.0 |        4.6 |         9.2 |       67.2 |       0.0 |      2.8 |          2.8 |     0.0
+
+R (PT014 B) trace: post-construction Developments with unused Lord capacity 430 of 2000; reasons {"capacityRoseAfterConjuration":430}; no open construction pair 14.2%.
+A same-Dev conjure trace: post-construction Developments with unused Lord capacity 447 of 2012; reasons {"capacityRoseAfterConjuration":447}; no open construction pair 13.9%.
+
+Holm: 158 measurements; 46 survive adjustment; 82 nominal.

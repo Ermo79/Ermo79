@@ -72,6 +72,10 @@
     aiMuniService: 0, muniServiceReward: 0,
     // AI Playtest 015A: developmental capacity trace (output only; js/ai.js). Does not change play.
     capTrace: 0,
+    // EXPERIMENTAL (AI Playtest 015B), reversible; 0 = off. 1 = after a Cestor's construction step (3e), capacity created by
+    // its Municipal Charters in that same Development may be used at once for conjuration initiation (existing eligibility,
+    // template choice and initiation; nothing else in the Development is repeated; no elapsed-time credit).
+    charterConjure: 0,
     charterTypes: 4,
     // EXPERIMENTAL (AI Playtest 002), off by default: minimum ordinary production of an Initiate Stamp.
     // 0 = Playtest Edition 0.1 values. 1 = Edge/Face Initiate ordinary production raised from 0 to 1.
@@ -110,7 +114,7 @@
   const d6 = (st, k) => 1 + Math.floor(((k && st.rng && st.rng[k]) || st.rand)() * 6);
   // Generation II (PI Formal Rulings, 15 December 2026): elapsed-round conjuration and education, summoning sickness,
 // educational commitment. The Generation I engine is preserved in versions/generation-I/.
-const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-015';
+const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-015b';
   const cellIdx = (x, y) => y * N + x;
   const anchorIdx = (x, y) => y * NA + x;
   const nodeId = (L, x, y) => L * NA * NA + y * NA + x;
@@ -692,6 +696,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-015';
 
   function killLord(st, lord, killer) {
     lord.alive = false; lord.life = 0; lord.decl = null;
+    if (st.rules.charterConjure) lord.diedAt = st.round;   // Playtest 015B record
     const p = st.players[lord.owner];
     pstat(p, 'deaths'); stat(st, 'deaths');
     if (killer) pstat(st.players[killer.owner], 'kills');
@@ -1007,7 +1012,9 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-015';
     for (const p of ords) observeFourth(st, p);
     for (const p of ords) observeReady(st, p);
     // 3e construction & chartering
-    for (const p of ords) { const stg = constructionStage(p); CC.AI.devBuild(st, p); recordConstruction(st, p, stg); if (st.over) return; }
+    for (const p of ords) { const stg = constructionStage(p), cap0 = capacity(st, p); CC.AI.devBuild(st, p);
+      if (st.rules.charterConjure) supplementalConjure(st, p, cap0);   // Playtest 015B
+      recordConstruction(st, p, stg); if (st.over) return; }
     for (const p of ords) observeDevelopment(st, p);
   }
   // Playtest 004 measurement: first round a non-chartered village of the Cestor has access to the Charter's number of distinct
@@ -1295,10 +1302,24 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-015';
       if (!site) { log(st, `${p.name}'s ${archById(c.arch).name} waits for a legal placement.`, 'conjure', p.idx); continue; }
       p.conjuring.splice(p.conjuring.indexOf(c), 1);
       const l = makeLord(st, p, c.arch, site.L, site.x, site.y);
+      if (st.rules.charterConjure) { l.conjStart = c.started; l.conjSupp = !!c.supp; }   // Playtest 015B record
       l.resting = true;   // Ruling 2: summoning sickness for the rest of this round (starting Lords are created elsewhere and never rest)
       pstat(p, 'conjured'); stat(st, 'conjured'); pstat(p, 'conjured_' + archById(c.arch).cls); stat(st, 'conjured_' + archById(c.arch).cls); if (p.firstCharter != null) pstat(p, 'conjuredPostCharter');
       log(st, `✨ ${p.name} manifests ${lordName(st, l)} at ${coordCode(lordMacro(l))}.`, 'conjure', p.idx);
     }
+  }
+  // Playtest 015B (experimental): supplemental conjuration initiation after construction, limited to the capacity created
+  // by this Cestor's Charters in the current Development (cap0 = capacity before its construction step). Uses the AI's
+  // ordinary template choice and startConjure (capacity reserved at once). Pending conjurations are not advanced; a
+  // conjuration started here has started = this round, so the initiating Development earns no progress (Ruling R1).
+  function supplementalConjure(st, p, cap0) {
+    if (st.over) return 0;
+    const created = Math.max(0, capacity(st, p) - cap0); if (!created) return 0;
+    pstat(p, 'scCreated', created);
+    const n = CC.AI.conjureSupplement(st, p, created);
+    if (n) { pstat(p, 'scInitiated', n); pstat(p, 'scInitiated_' + constructionStage(p), n); }
+    const left = Math.max(0, capacity(st, p) - livingLords(st, p).length - p.conjuring.length); if (left) pstat(p, 'scUnusedAfter', left);
+    return n;
   }
   function spawnSite(st, p, archId) {
     const a = archById(archId); const L = a.Z > 0 ? 0 : a.Z < 0 ? 2 : 1;
@@ -1639,12 +1660,12 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-015';
         charteredAt: s.charteredAt == null ? null : s.charteredAt, cityAt: s.cityAt == null ? null : s.cityAt, kind: s.kind, n: s.foundations.length, removedAt: s.removedAt == null ? null : s.removedAt })),
       held: (() => { const h = new Set(); for (const l of st.lords) { const a = archById(l.arch); for (const [inst, lv] of Object.entries(l.stamps)) if (lv && a.wedges[inst]) h.add(a.name + ' — ' + a.wedges[inst].ability); }
         for (const p of st.players) for (const g of [p.guardian, ...p.ancestral]) if (g != null) h.add('Guardian · ' + archById(g).guardianName); return [...h]; })(),
-      ...(st.rules.eduTrace ? { lordsLog: st.lords.map(l => ({ owner: l.owner, arch: l.arch, cls: archById(l.arch).cls, born: l.born, alive: l.alive, stamps: Object.assign({}, l.stamps), eduAcq: Object.assign({}, l.eduAcq || {}) })) } : {}),
+      ...(st.rules.eduTrace ? { lordsLog: st.lords.map(l => ({ owner: l.owner, arch: l.arch, cls: archById(l.arch).cls, born: l.born, alive: l.alive, stamps: Object.assign({}, l.stamps), eduAcq: Object.assign({}, l.eduAcq || {}), ...(st.rules.charterConjure ? { conjStart: l.conjStart == null ? null : l.conjStart, conjSupp: !!l.conjSupp, died: l.diedAt == null ? null : l.diedAt } : {}) })) } : {}),
       stats: Object.assign({}, st.stats), abilityUse: Object.assign({}, st.abilityUse), unaffordable: Object.assign({}, st.unaffordable || {}), sitStats: JSON.parse(JSON.stringify(st.sitStats || {})),
     };
   }
 
-  Object.assign(CC, { payUpkeep,
+  Object.assign(CC, { payUpkeep, supplementalConjure,
     fmtList, ringRoom, forfeit, dormantVillages, removeSettlement, destroyFoundations, matchedTradeLords, touchesWater, onDesert, greatFlood,
     ordinarilyProduces, rawProduction, lordProd, SIM_VERSION, remoteEligible, remoteExchange, marketDistance, citadelRate, marketAllowed, situationOffer, bridgeBlocked, sitHooks, sitAny, sitLast, sitName, payAbility, canPayAbility,
     N, NA, LEVELS, RES, INSTS, INST_BY_NAME, INST_OF_RES, RES_COLOR, PHASES, PHASE_LABEL, PLAYER_COLORS, DEFAULT_RULES,

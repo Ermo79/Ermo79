@@ -103,9 +103,19 @@
     if (st.rules.capTrace) p._capAtConj = CC.capacity(st, p);   // Playtest 015A trace
     let guard = 0;
     while (guard++ < 6 && CC.livingLords(st, p).length + p.conjuring.length < CC.capacity(st, p) && p.templates.length) {
-      const opts = p.templates.slice().sort((a, b) => CC.archById(a).conjure - CC.archById(b).conjure || st.rand() - 0.5);
-      if (!CC.startConjure(st, p, opts[0])) break;
+      if (!CC.startConjure(st, p, conjureChoice(st, p))) break;
     }
+  };
+  // the ordinary template choice: shortest conjuration duration, ties at random
+  function conjureChoice(st, p) { return p.templates.slice().sort((a, b) => CC.archById(a).conjure - CC.archById(b).conjure || st.rand() - 0.5)[0]; }
+  // Playtest 015B: at most `slots` initiations with the ordinary eligibility and choice; returns the number started
+  AI.conjureSupplement = function (st, p, slots) {
+    let n = 0;
+    while (n < slots && CC.livingLords(st, p).length + p.conjuring.length < CC.capacity(st, p) && p.templates.length) {
+      const id = conjureChoice(st, p); if (!CC.startConjure(st, p, id)) break;
+      n++; p.conjuring[p.conjuring.length - 1].supp = true; CC.pstat(p, 'scInitiated_' + CC.archById(id).cls);
+    }
+    return n;
   };
 
   AI.devAbilities = function (st, p) {

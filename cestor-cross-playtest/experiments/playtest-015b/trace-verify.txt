@@ -1,0 +1,1 @@
+Trace replay of A: 20 of 20 instrumented games identical to raw-A (seeds 5000–5019) after removing trace fields. Not formal simulations.

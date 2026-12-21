@@ -1,0 +1,261 @@
+CESTOR CROSS — AI PLAYTEST 015B: CONJURATION SCHEDULING AND MANPOWER AVAILABILITY
+Generation II simulator · screening experiment · 21 December 2026
+Reference R: Playtest 015 R (= Playtest 014 B; approved Playtest 012 economy, protected diversification, Municipal Service off).
+Condition A: same-Development conjuration initiation after a Municipal Charter (rules.charterConjure = 1).
+Formal simulations: 150 new (A, seeds 5000–5149). Cumulative 16,200.
+Not formal: 10 reference-reproduction games and 20 traced replays of A.
+No rule or manuscript change. The setting is experimental, reversible and off by default.
+
+SUMMARY
+Same-Development initiation removes the conjuration delay completely.
+- Developments with capacity left unused after construction: 37.6% → 0%.
+- Living Lords after the first Charter: +0.43 per Development (+12.9%, adjusted significant).
+- Fully active Lords: +0.37 (+12.3%, adjusted significant).
+- First Charter to the first new Lord's full activity: 3.87 → 2.94 rounds.
+
+The extra manpower does little downstream.
+- Paid foundations per post-Charter Development: +4.5% (adjusted significant).
+- Villages founded: +0.33 per Cestor (+5.7%). Objective Stamps: +0.13 (+6.8%).
+  Both are significant only at the nominal level.
+- Cities, duration, income, upkeep, treasury and every competitive measure are
+  statistically unchanged.
+- The Corner/Edge/Face timing distinction is intact.
+
+The mechanism works as specified and costs nothing in pacing. Its effect on
+settlement creation is modest.
+
+1. IMPLEMENTATION AND VERIFICATION
+How the setting works (js/engine.js, js/ai.js):
+- The ordinary Development sequence is unchanged.
+- Each Cestor's capacity is recorded before its construction step (3e).
+- After that step, if its Charters raised capacity, a supplemental opportunity
+  allows at most that many initiations.
+- Initiations go through the ordinary AI template choice (shortest duration, random
+  tie-break) and the ordinary startConjure. Capacity is reserved at once.
+- Pending conjurations are not advanced. The new entry carries started = this
+  round, so it earns no credit for the initiating Development (Ruling R1).
+- No other Development process is repeated.
+- No initiation happens once the game has ended through victory.
+
+Situation restrictions:
+- No Situation card restricts or accelerates conjuration. Card 106 explicitly
+  excludes it, and the Situation logic has no conjuration hook.
+- The supplemental step uses the same initiation path, so any restriction there
+  would apply to it equally.
+
+Tests and reproduction:
+- New focused tests (12) cover: Charter-created capacity; multiple Charters in one
+  Development; only Charter-created capacity qualifying; immediate reservation;
+  full durations (Corner R+1, Edge R+2, Face R+3); summoning sickness; no initial
+  Stamps; no duplicate advancement; eligibility and initiation path; Situation
+  behaviour; immediate termination; reference reproduction with the setting off.
+- All 63 project tests pass.
+- Reference reproduction (repro.txt): 10 of 10 games identical to the archive.
+- Traced replay of A (trace-verify.txt): 20 of 20 identical to raw-A.
+
+Observed timing in A:
+- Every supplemental Corner, Edge and Face Lord materialized exactly 1, 2 or 3
+  rounds after initiation and was fully active one round later.
+- Of the conjured Lords in A, 98.1% came from supplemental initiations. In the
+  ordinary step, capacity is almost never free.
+
+Analysis method:
+- Paired whole-seed bootstrap, 2,000 resamples, 95% intervals for A − R.
+- "*" = nominal 95% interval excludes zero.
+- "†" = significant after Holm–Bonferroni adjustment across all 158 bootstrapped
+  measurements: 46 survive, 82 are nominal.
+- Terminal-round Developments are excluded.
+- Stage is the stage at construction. A Development in which the first Charter
+  occurs is therefore S1, which is why S1 now shows 0.06 pending conjurations
+  per Development.
+- The games diverge from the first Charter onward: no game is identical to R, and
+  128 of 150 have the same winning seat.
+
+2. CONJURATION AND MANPOWER (per Cestor-Development after the first Charter unless stated)
+                                          R       A      A − R [95% CI]
+Living Lords                            3.33    3.76    +0.43 [+0.32, +0.54]*†
+  fully active                          2.97    3.34    +0.37 [+0.27, +0.46]*†
+  resting (materialized this Dev)       0.36    0.43    +0.07*†
+Pending conjurations                    0.61    0.61    +0.00
+Unused capacity                         0.38    0.00    −0.38*†
+Devs with unused capacity               37.6%   0.0%    −37.6 pp*†
+Conjurations per Cestor                 4.76    5.45    +0.69 [+0.46, +0.94]*†
+  Corner / Edge / Face             3.07/1.13/0.57  3.75/1.14/0.56   Corner +0.68*†; others ≈0
+Fully active Lord-Devs per Cestor       49.0    52.4    +3.4 [+1.2, +5.5]*
+First Charter → initiation (rounds)     0.93    0.00    −0.93*†
+First Charter → materialization         2.87    1.94    −0.93*†
+First Charter → full activity           3.87    2.94    −0.93*†
+Earliest initiation per game (round)    9.40    8.52    −0.88*†
+First initiation, conjuring Cestors     14.60   13.93   −0.67*†
+Cestors that ever conjure               90.2%   92.2%   +2.0*
+
+By stage, living Lords per Development:
+Stage    Effect           Note
+S2       +0.22†           unused 19.6% → 0%
+S3       +0.33†           unused 48.1% → 0%
+S4       +1.03† (+14.7%)  unused 78.6% → 0%
+
+Charter→initiation intervals:
+- In R, 92.7% of first post-Charter initiations waited exactly one Development.
+- In A, all occur in the Charter's own Development.
+
+The two first-conjuration measures stay distinct and both move earlier:
+- earliest initiation per game: 9.40 → 8.52;
+- mean first initiation among conjuring Cestors: 14.60 → 13.93.
+
+Class mix of conjured Lords shifts toward Corner (64.4% → 68.8%). The AI fills
+freed slots with the shortest template; no class duration changed.
+
+Lord activity (20 traced games per condition, descriptive):
+- S4 Lord-rounds: 1,186 → 1,560.
+- Founding share is almost unchanged: S2 29.5% → 27.0%, S3 50.3% → 54.0%,
+  S4 66.4% → 67.2%.
+- S4 Lords idle with no legal founding site: 1.9% → 2.8%.
+- S4 educational travel share: 12.0% → 9.2%.
+- In the trace, "unused capacity after construction" is still recorded (447
+  Developments) because the trace runs inside the construction step, before the
+  supplemental step. The Development log, recorded afterwards, shows none.
+
+3. SETTLEMENT DEVELOPMENT (per Cestor)
+Settlements:
+- New villages (excluding the starter): 5.85 → 6.18 (+0.33 [+0.07, +0.60]*).
+- Total settlements (including the starter): 6.85 → 7.18 (+0.33*).
+- Charters: 5.75 → 5.88 (n.s.). Cities: 4.87 → 4.85 (n.s.).
+- Founding → Charter: 2.55 → 2.56 rounds.
+- Charter → City: 2.24 → 2.04 rounds (−0.20*).
+
+Construction:
+- Paid foundations per post-Charter Development: 3.14 → 3.28 (+0.14†).
+- Paid foundations per game: 42.6 → 43.3 (n.s.).
+- Allowance saturation: 28.2% → 29.8% of post-Charter Developments (*).
+- No placement at all: 47.2% → 45.3% (†).
+
+By stage:
+- S2 construction is unchanged.
+- S3: paid foundations +0.18*; "nothing missing anywhere" 34.4% → 32.1% (n.s.).
+- S4: paid +0.31*; nothing missing 14.4% → 9.8%*; allowance-retained tokens 7.2 → 9.5
+  per Development†.
+- In other words, the extra Lords in S4 turn into more pending demand at the eight-
+  foundation allowance, not into more villages per round.
+- Post-Charter droughts (≥5 empty Developments): 19.6% → 19.1% (n.s.).
+
+4. ECONOMY
+Whole game:
+- Gross production per Development: 10.08 → 10.17 (n.s.).
+- Upkeep owed and paid: 5.65 → 5.70 (n.s.).
+- Disposable income: 4.43 → 4.47 (n.s.).
+- Unpaid upkeep: 0.01% in both.
+- Construction expenditure: 42.6 → 43.3 tokens (n.s.).
+- Final treasury: 72.7 → 72.5. Maximum treasury: 73.7 → 73.4.
+- Unspent as a share of gross production: 26.5% in both.
+- Private trades: 0.14 → 0.15.
+- Citadel exchanges: 5.44 → 5.01 (−0.43*), all after the Charter.
+
+By stage:
+- S2: upkeep −0.14*; treasury after construction 14.3 → 13.3*.
+- S3: treasury after construction 26.3 → 24.1*.
+- S4: upkeep +0.58*; production +1.08 (n.s.).
+
+The approved economy's pacing is not disturbed.
+
+5. EDUCATION (Lord records, engine-time completion)
+Stamps and objectives:
+- Objective Stamps: 1.91 → 2.04 (+0.13 [+0.02, +0.24]*).
+- First Stamps: 1.45 → 1.57 (+0.12*). Additional Stamps: 0.46 → 0.47 (n.s.).
+- Practitioner + Exemplar levels: unchanged at 0.52.
+- Objectives completed (AI record): 1.67 → 1.83*.
+
+Before and after the first City:
+- Stamps before own first City: 0.42 → 0.50 (+19%*).
+- Stamps after own first City: 1.49 → 1.54 (n.s.).
+
+Activity and deferrals:
+- Educational Lord-rounds: 7.57 → 8.09*. Educational travel: 4.21 → 4.49*.
+- Conjured Lords enrolled: 2.05 → 2.23*.
+- Educational deferral rounds: 4.29 → 3.59 (−16%†).
+  - "Too few Lords" deferrals: 3.47 → 2.66 (−23%†).
+  - Protected-duty deferrals: unchanged.
+
+Abilities:
+- Ability activations: 11.3 → 11.6 (n.s.).
+- Abilities from objective Stamps: 4.63 → 4.87 (n.s.).
+- Guardian activations: 0.04 → 0.03.
+
+Education gains a little and earlier, while expansion is preserved and slightly
+increased.
+
+6. COMPETITION
+- Mean duration: 27.21 → 26.91 rounds (−0.29 [−0.67, +0.05]). Median: 27 in both.
+- First Charter: identical. First City: 15.48 → 15.42.
+- City attainment: 72.7% → 71.0%.
+- Scoreless non-winners: 36.4% → 38.7%.
+- Runner-up VP: 5.65 → 5.80.
+- Winner City 5→10: 6.16 → 6.14 rounds.
+- First City founder wins: 69.3% → 74.0%.
+- Class win rates: Face 35.9% → 34.6%, Edge 23.2% → 24.7%, Corner 18.3% → 17.2%.
+- Weighted class inequality: 6.73 → 6.47 pp.
+- Magical-versus-ordinary starting-Stamp gap: 18.4 → 17.0 pp.
+- None of these differences is significant.
+
+Leaders vs trailing Cestors (post-Charter Developments):
+- Leaders gain more Lords than trailing Cestors (+0.55† vs +0.31†).
+- Paid foundations rise similarly (+0.13* vs +0.16*).
+- Eventual winners received 10.0 supplemental initiations; non-winners 4.1.
+  This follows their Charter counts.
+- Winners' villages: +0.76*. Non-winners' villages: +0.19 (n.s.).
+
+The manpower gain is distributed in proportion to existing municipal success. It
+slightly favours leaders in absolute terms, without a measurable competitive
+consequence here. Because all four seats use the same AI policy, this cannot be
+read as individual competitive superiority.
+
+7. RESEARCH QUESTIONS
+1. Active Lord availability: yes. +0.37 fully active Lords per post-Charter
+   Development; unused capacity eliminated; Charter-to-full-activity reduced by
+   one Development.
+2. Settlement creation and construction demand: slightly. Villages +0.33 (nominal),
+   paid foundations per post-Charter Development +4.5% (adjusted). Charters and
+   Cities are unchanged.
+3. Education while preserving expansion: modestly yes. Stamps +6.8% and earlier;
+   manpower deferrals −23%†; expansion not reduced. This contrasts with the −0.65
+   village cost of the Playtest 014 gate and the −0.38 of Municipal Service.
+4. Competitive participation or leader strength: no measurable change to
+   participation, duration or margins. Absolute manpower gains are larger for
+   leaders.
+5. Corner/Edge/Face distinction: preserved. Exact R+1/R+2/R+3 materialization,
+   summoning sickness and full activity one round later. Class win rates and
+   inequality are unchanged.
+6. Pacing of the approved economy: not undermined. Income, upkeep, treasury and
+   duration are statistically unchanged.
+7. Status: remain provisional. The mechanism is clean and harmless, but its
+   downstream effects are small and only nominally significant. If the PI wants
+   to pursue it, a confirmation run on new seeds would be needed to establish the
+   village and Stamp effects under adjustment.
+
+8. INTERPRETATION LIMITS
+- A small downstream result does not establish that manpower is irrelevant. It
+  shows only that removing this one-Development delay was insufficient to change
+  settlement creation materially.
+- The S4 rise in allowance-retained tokens and the persistent "nothing missing"
+  Developments in S3 are consistent with the bounded construction demand found in
+  Playtest 015A. They do not show that the foundation demand ceiling is the only
+  remaining constraint: site availability, sponsorship, travel and the AI's
+  founding policy also act.
+- All Cestors use the same AI policy, so leader/trailing and class differences
+  describe the system, not individual skill.
+
+9. RECOMMENDATIONS (subject to PI approval)
+1. Keep charterConjure as a provisional experimental setting, default off. Do not
+   adopt it.
+2. If pursued, confirm on new seeds before any rules consideration. If adopted
+   later, it would need Rulebook text written and approved by the PI; none has
+   been drafted.
+3. No change to capacity, durations, costs or eligibility is indicated.
+
+FILES (experiments/playtest-015b/)
+- run.js — reproduction, condition A and the traced replay.
+- raw-A.json — formal games.
+- repro.txt, trace-verify.txt, trace-A-20.json — verification and the
+  observational trace.
+- analyze.js → analysis.txt — full tables, with stage splits and Holm marks.
+- tests/playtest-015b-charter-conjure.test.js — focused tests.
