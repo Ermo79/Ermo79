@@ -1,0 +1,73 @@
+AI Playtest 010 — Municipal Upkeep Experiment: analysis output
+Games per condition: 150 (seeds 5000–5149); bootstrap 2000 whole-seed resamples.
+Control: errors 0, capped 0
+Upkeep: errors 0, capped 0
+50% prod: errors 0, capped 0
+25% prod: errors 0, capped 0
+
+-- Economy (per Cestor) --
+Measurement                                           | Control | Upkeep | 50% prod | 25% prod | Upkeep − Control [95% CI] |     Upkeep − 50% [95% CI] |     Upkeep − 25% [95% CI]
+------------------------------------------------------|---------|--------|----------|----------|---------------------------|---------------------------|--------------------------
+Gross production per round                            |    7.53 |   8.31 |     3.94 |     2.39 |    +0.77 [+0.26, +1.27]*† |    +4.37 [+3.91, +4.85]*† |    +5.91 [+5.43, +6.44]*†
+Municipal production per round                        |    7.29 |   8.08 |     3.70 |     2.15 |    +0.79 [+0.28, +1.29]*† |    +4.38 [+3.92, +4.86]*† |    +5.94 [+5.45, +6.46]*†
+Village and Lord production per round                 |    0.24 |   0.23 |     0.24 |     0.25 |    −0.02 [−0.02, −0.01]*† |    −0.01 [−0.02, −0.01]*† |    −0.02 [−0.03, −0.01]*†
+Upkeep required per round                             |    0.00 |   5.09 |     0.00 |     0.00 |    +5.09 [+4.75, +5.44]*† |    +5.09 [+4.75, +5.44]*† |    +5.09 [+4.75, +5.44]*†
+Upkeep paid per round                                 |    0.00 |   5.07 |     0.00 |     0.00 |    +5.07 [+4.74, +5.43]*† |    +5.07 [+4.74, +5.43]*† |    +5.07 [+4.74, +5.43]*†
+Net disposable income per round (gross − upkeep paid) |    7.53 |   3.24 |     3.94 |     2.39 |    −4.30 [−4.68, −3.92]*† |    −0.70 [−0.92, −0.50]*† |    +0.84 [+0.67, +1.03]*†
+Upkeep paid as % of gross production                  |     0.0 |   61.0 |      0.0 |      0.0 |    +61.0 [+60.6, +61.4]*† |    +61.0 [+60.6, +61.4]*† |    +61.0 [+60.6, +61.4]*†
+Lifetime upkeep paid                                  |     0.0 |  124.0 |      0.0 |      0.0 | +124.0 [+114.1, +134.3]*† | +124.0 [+114.1, +134.3]*† | +124.0 [+114.1, +134.3]*†
+Lifetime gross production                             |   163.8 |  203.1 |     91.5 |     67.8 |    +39.4 [+24.7, +53.8]*† |  +111.7 [+98.5, +125.6]*† | +135.3 [+121.3, +150.5]*†
+Construction expenditure (tokens)                     |    36.7 |   40.1 |     38.3 |     42.9 |       +3.4 [+1.6, +5.2]*† |          +1.8 [0.0, +3.5] |       −2.8 [−4.6, −1.1]*†
+Citadel net loss (tokens)                             |    10.6 |    7.5 |     10.4 |     11.6 |       −3.1 [−3.8, −2.4]*† |       −2.9 [−3.5, −2.3]*† |       −4.0 [−4.7, −3.4]*†
+Unspent at game end, mean                             |   121.2 |   36.6 |     47.7 |     18.9 |    −84.6 [−93.6, −75.8]*† |     −11.1 [−15.8, −6.7]*† |    +17.7 [+14.3, +21.5]*†
+Unspent at game end, median                           |    66.0 |   17.0 |     27.0 |     13.0 |                           |                           |                          
+Maximum treasury, mean of Cestors                     |   122.1 |   38.0 |     49.3 |     21.2 |    −84.0 [−93.0, −75.4]*† |     −11.2 [−15.8, −6.9]*† |    +16.8 [+13.3, +20.6]*†
+Maximum treasury, largest                             |     703 |    315 |      400 |      123 |                           |                           |                          
+Unspent as % of gross production                      |    74.0 |   18.0 |     52.2 |     27.9 |    −56.0 [−57.2, −54.8]*† |    −34.1 [−35.7, −32.7]*† |      −9.9 [−11.2, −8.6]*†
+Avg treasury — before own first Charter               |     4.0 |    4.1 |      4.0 |      4.1 |       +0.0 [+0.0, +0.1]*† |         +0.0 [−0.0, +0.0] |       −0.1 [−0.1, −0.0]*†
+Avg treasury — Charter → first City                   |    23.1 |    7.4 |     10.1 |      6.1 |    −15.8 [−17.5, −14.3]*† |       −2.8 [−3.5, −2.2]*† |       +1.3 [+0.8, +1.8]*†
+Avg treasury — Cities 1–4                             |    57.1 |   17.5 |     19.7 |      7.8 |    −39.6 [−43.4, −35.9]*† |        −2.2 [−4.2, −0.1]* |      +9.8 [+7.5, +11.7]*†
+Avg treasury — Cities 5–9                             |   196.4 |   59.9 |     74.6 |     24.9 | −136.6 [−147.7, −125.6]*† |     −14.7 [−22.2, −7.5]*† |    +34.9 [+28.1, +41.9]*†
+
+-- Upkeep by stage (upkeep condition; per Cestor). Per round = per Development spent in the stage; cumulative = per Cestor that reached the stage --
+Stage                | Cestors | Devs | Gross/rd | Muni/rd | Village/rd | Owed/rd | Paid/rd | Net/rd | Paid % gross | Short devs % | Cum gross | Cum paid | Cum net | Cum foundations
+---------------------|---------|------|----------|---------|------------|---------|---------|--------|--------------|--------------|-----------|----------|---------|----------------
+Before first Charter |     600 | 8703 |     0.37 |    0.00 |       0.37 |    0.00 |    0.00 |   0.37 |          0.0 |          0.0 |       5.4 |      0.0 |     5.4 |             2.9
+Charter → first City |     516 | 4359 |     9.36 |    9.34 |       0.01 |    6.29 |    6.23 |   3.12 |         66.6 |          2.3 |      79.0 |     52.6 |    26.4 |            17.0
+Cities 1–4           |     311 | 1016 |    27.82 |   27.82 |       0.00 |   16.82 |   16.82 |  11.00 |         60.5 |          0.0 |      90.9 |     55.0 |    35.9 |            22.2
+Cities 5–9           |     238 |  814 |    60.94 |   60.92 |       0.01 |   37.04 |   37.04 |  23.90 |         60.8 |          0.0 |     208.4 |    126.7 |    81.7 |            27.7
+
+-- Unpaid upkeep and disciplines surrendered (upkeep condition) --
+Developments with upkeep owed: 6152 of 14892; with a shortfall: 102 (1.7% of owing Developments).
+Cestors ever short: 6 of 600 (1.0%). Shortfall total 254 of 74664 owed (0.3%); mean per short Development 2.49 tokens.
+Upkeep paid by discipline (% of all upkeep): Governance 18.2, Technology 17.1, Essence 13.8, Materials 16.6, Culture 8.5, Potential 11.3, Athleticism 7.8, Knowledge 6.6
+
+-- Pace, participation, balance, commerce --
+Measurement                                                         | Control | Upkeep | 50% prod | 25% prod | Upkeep − Control [95% CI] |     Upkeep − 50% [95% CI] |     Upkeep − 25% [95% CI]
+--------------------------------------------------------------------|---------|--------|----------|----------|---------------------------|---------------------------|--------------------------
+Duration, mean rounds                                               |    22.1 |   24.8 |     23.6 |     28.7 |       +2.7 [+2.3, +3.1]*† |       +1.2 [+0.9, +1.6]*† |       −3.9 [−4.2, −3.5]*†
+Duration, median rounds                                             |    22.0 |   25.0 |     23.5 |     29.0 |                           |                           |                          
+First Charter in game (round)                                       |     8.5 |    8.5 |      8.5 |      8.5 |            0.0 [0.0, 0.0] |            0.0 [0.0, 0.0] |            0.0 [0.0, 0.0]
+First City in game (round)                                          |    14.1 |   17.4 |     15.5 |     19.2 |       +3.3 [+2.9, +3.7]*† |       +1.8 [+1.5, +2.2]*† |       −1.9 [−2.3, −1.5]*†
+Cestors reaching a Charter (%)                                      |    84.0 |   86.5 |     85.2 |     91.3 |       +2.5 [+0.7, +4.3]*† |          +1.3 [0.0, +2.8] |       −4.8 [−7.0, −2.7]*†
+Cestors reaching a City (%)                                         |    58.0 |   56.0 |     61.8 |     62.7 |         −2.0 [−5.3, +1.0] |       −5.8 [−8.7, −3.0]*† |      −6.7 [−10.0, −3.5]*†
+Winner, City 1 → 10 (rounds)                                        |    7.38 |   6.81 |     7.40 |     8.68 |     −0.57 [−1.05, −0.07]* |    −0.59 [−0.99, −0.17]*† |    −1.87 [−2.37, −1.35]*†
+Winner, City 5 → 10 (rounds)                                        |    3.79 |   3.60 |     3.54 |     3.25 |      −0.19 [−0.58, +0.22] |      +0.06 [−0.24, +0.36] |       +0.35 [0.00, +0.71]
+Winner, most Cities in one round                                    |    3.15 |   3.27 |     2.89 |     2.77 |      +0.12 [−0.11, +0.36] |    +0.38 [+0.17, +0.58]*† |    +0.50 [+0.25, +0.74]*†
+Non-winners on 0 VP (%)                                             |    56.0 |   58.7 |     50.9 |     49.8 |         +2.7 [−1.6, +7.1] |      +7.8 [+4.0, +11.6]*† |      +8.9 [+4.7, +13.3]*†
+Runner-up VP                                                        |    4.46 |   4.38 |     4.41 |     4.12 |      −0.08 [−0.57, +0.38] |      −0.03 [−0.44, +0.38] |      +0.26 [−0.15, +0.65]
+Class inequality (wSD, pp)                                          |    9.98 |   8.49 |     9.08 |     8.48 |      −1.49 [−4.18, +1.16] |      −0.59 [−2.86, +1.41] |      +0.00 [−2.47, +2.34]
+Archetype inequality (wSD, 26, pp)                                  |   15.39 |  14.29 |    14.80 |    14.42 |      −1.10 [−3.65, +1.87] |      −0.52 [−2.87, +1.88] |      −0.13 [−2.51, +2.14]
+Advancing beyond Initiate (%)                                       |    39.7 |   40.0 |     40.0 |     41.7 |          +0.3 [0.0, +0.8] |          0.0 [−0.5, +0.5] |       −1.7 [−2.8, −0.8]*†
+Private trades per game                                             |    0.19 |   0.79 |     0.51 |     1.67 |    +0.60 [+0.45, +0.77]*† |    +0.27 [+0.12, +0.44]*† |    −0.89 [−1.13, −0.64]*†
+Private trades per 10 rounds                                        |   0.084 |  0.317 |    0.218 |    0.583 | +0.233 [+0.171, +0.300]*† | +0.099 [+0.036, +0.166]*† | −0.266 [−0.354, −0.176]*†
+Citadel exchanges per game                                          |   21.39 |  15.95 |    21.47 |    24.63 |    −5.45 [−6.85, −4.01]*† |    −5.53 [−6.69, −4.42]*† |   −8.69 [−10.09, −7.35]*†
+Post-Charter run ≥5 Developments without placement (% of chartered) |     7.5 |   17.5 |      9.2 |     21.9 |     +10.0 [+7.3, +12.9]*† |      +8.3 [+5.5, +11.4]*† |       −4.4 [−7.7, −1.0]*†
+
+-- City completion (settlement level) --
+Measurement                                                                  | Control | Upkeep | 50% prod | 25% prod | Upkeep − Control [95% CI] |  Upkeep − 50% [95% CI] |  Upkeep − 25% [95% CI]
+-----------------------------------------------------------------------------|---------|--------|----------|----------|---------------------------|------------------------|-----------------------
+Charter → City, rounds (Towns that became Cities)                            |    1.57 |   3.08 |     2.32 |     5.07 |    +1.51 [+1.30, +1.74]*† | +0.76 [+0.58, +0.95]*† | −2.00 [−2.22, −1.78]*†
+Towns ending the game one discipline short of a City (% of unfinished Towns) |     9.9 |   10.0 |     12.3 |     13.0 |         +0.1 [−3.3, +3.9] |      −2.2 [−5.6, +1.3] |      −2.9 [−6.5, +0.9]
+Unfinished Towns at game end per game                                        |    3.83 |   6.17 |     4.46 |     8.95 |    +2.34 [+1.67, +2.94]*† | +1.71 [+1.11, +2.29]*† | −2.78 [−3.46, −2.07]*†
+

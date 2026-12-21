@@ -53,6 +53,9 @@
     // Exempt: starting foundations, village cores, free Situation / ability foundations, bridges, Charters, Cities,
     // conjuration. A failed attempt consumes nothing. Shared metropolitan foundations are not supported by the simulator.
     foundationLimit: 0, municipalRate: 1,   // Playtest 009: municipal production rate (1 = 100%; experimental, quarters only)
+    // EXPERIMENTAL (AI Playtest 010: Municipal Upkeep), reversible; 0 = no upkeep (Rulebook default). Tokens owed each
+    // Development per Town / City chartered or completed in an earlier round. Paid after production; any disciplines.
+    townUpkeep: 0, cityUpkeep: 0,
     charterTypes: 4,
     // EXPERIMENTAL (AI Playtest 002), off by default: minimum ordinary production of an Initiate Stamp.
     // 0 = Playtest Edition 0.1 values. 1 = Edge/Face Initiate ordinary production raised from 0 to 1.
@@ -91,7 +94,7 @@
   const d6 = (st, k) => 1 + Math.floor(((k && st.rng && st.rng[k]) || st.rand)() * 6);
   // Generation II (PI Formal Rulings, 15 December 2026): elapsed-round conjuration and education, summoning sickness,
 // educational commitment. The Generation I engine is preserved in versions/generation-I/.
-const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-009';
+const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-010';
   const cellIdx = (x, y) => y * N + x;
   const anchorIdx = (x, y) => y * NA + x;
   const nodeId = (L, x, y) => L * NA * NA + y * NA + x;
@@ -974,6 +977,8 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-009';
     for (const p of ords) { p.preDevT = RES.reduce((t, r) => t + p.treasury[r], 0); p.preDevMuni = RES.reduce((t, r) => t + (p.stats['muni_' + r] || 0), 0); }   // Playtest 008 measurement
     // 3a production
     for (const p of ords) produce(st, p);
+    // Playtest 010: municipal upkeep, immediately after production (no effect when both rates are 0)
+    if (st.rules.townUpkeep || st.rules.cityUpkeep) for (const p of ords) payUpkeep(st, p);
     // 3b education & conjuration progress (and AI decisions to enroll/conjure)
     for (const p of ords) { CC.AI.devEducation(st, p); advanceEducation(st, p); }
     for (const p of ords) { CC.AI.devConjure(st, p); advanceConjuration(st, p); }
@@ -1085,6 +1090,26 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-009';
   }
   function ordinarilyProduces(st, p, res) { return rawProduction(st, p).some(c => c.amt[res] > 0); }
 
+  // Playtest 010 (experimental convention, not an approved rule): each Town owes rules.townUpkeep and each City
+  // rules.cityUpkeep tokens, beginning the Development after it was chartered / completed. The Cestor pays token by
+  // token with the AI's existing surrender policy (AI.chooseLosses: the discipline with the largest surplus over the
+  // tokens reserved for currently intended foundations). An unaffordable remainder is recorded as a shortfall and
+  // forgiven: no debt, no destruction, no revocation.
+  function payUpkeep(st, p) {
+    const stg = constructionStage(p);
+    let towns = 0, cities = 0;
+    for (const s of st.settlements) { if (s.owner !== p.idx || !s.chartered || s.kind === 'ghost') continue;
+      if (s.kind === 'city' && s.cityAt < st.round) cities++; else if (s.charteredAt < st.round) towns++; }
+    const owed = towns * st.rules.townUpkeep + cities * st.rules.cityUpkeep;
+    const prod = (p.stats.produced || 0) - (p._prodSeen || 0), muni = RES.reduce((t, r) => t + (p.stats['muni_' + r] || 0), 0) - (p._muniSeen || 0);
+    p._prodSeen = p.stats.produced || 0; p._muniSeen = (p._muniSeen || 0) + muni;
+    const list = owed ? CC.AI.chooseLosses(st, p, owed) : [];
+    for (const r of list) { p.treasury[r]--; pstat(p, 'upkeepPaid_' + r); }
+    const paid = list.length, short = owed - paid;
+    for (const [k, v] of [['upkeepDevs', 1], ['upkeepOwed', owed], ['upkeepPaid', paid], ['upkeepShort', short], ['upkeepGross', prod], ['upkeepMuni', muni]]) { if (v) { pstat(p, k, v); pstat(p, k + '_' + stg, v); } }
+    if (short) { pstat(p, 'upkeepShortDevs'); pstat(p, 'upkeepShortDevs_' + stg); }
+    p.upLog = p.upLog || []; p.upLog.push([st.round, +stg[1], prod, muni, owed, paid, towns, cities]);
+  }
   function produce(st, p) {
     const got = emptyTreasury(), mraw = emptyTreasury(), muniRate = st.rules.municipalRate == null ? 1 : st.rules.municipalRate;
     const srcs = rawProduction(st, p);
@@ -1541,7 +1566,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-009';
         citDist0: p.citDist0, firstExchange: p.firstExchange == null ? null : p.firstExchange, firstRemote: p.firstRemote == null ? null : p.firstRemote,
         native: archById(p.startArch).custodians[2],
         fourthType: p.fourthType == null ? null : p.fourthType, firstL2: p.firstL2 == null ? null : p.firstL2, firstL3: p.firstL3 == null ? null : p.firstL3,
-        cityRounds: (p.cityRounds || []).slice(), devLog: (p.devLog || []).slice(), tradePartners: p.tradePartners ? [...p.tradePartners] : [],
+        cityRounds: (p.cityRounds || []).slice(), devLog: (p.devLog || []).slice(), ...(p.upLog ? { upLog: p.upLog.slice() } : {}), tradePartners: p.tradePartners ? [...p.tradePartners] : [],
         instsHeld: (() => { const h = new Set(); for (const l of livingLords(st, p)) for (const [i, v] of Object.entries(l.stamps)) if (v) h.add(i); return h.size; })(), treasAtCharter: p.treasAtCharter == null ? null : p.treasAtCharter, treasAtCity: p.treasAtCity == null ? null : p.treasAtCity,
         starterFate: (() => { const v = st.settlements.find(x => x.starter && (x.owner === p.idx || x.formerOwner === p.idx)); return !v ? 'removed' : v.kind === 'ghost' ? 'ghost' : v.chartered ? 'chartered' : 'village'; })(),
       })),
@@ -1555,7 +1580,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-009';
     };
   }
 
-  Object.assign(CC, {
+  Object.assign(CC, { payUpkeep,
     fmtList, ringRoom, forfeit, dormantVillages, removeSettlement, destroyFoundations, matchedTradeLords, touchesWater, onDesert, greatFlood,
     ordinarilyProduces, rawProduction, lordProd, SIM_VERSION, remoteEligible, remoteExchange, marketDistance, citadelRate, marketAllowed, situationOffer, bridgeBlocked, sitHooks, sitAny, sitLast, sitName, payAbility, canPayAbility,
     N, NA, LEVELS, RES, INSTS, INST_BY_NAME, INST_OF_RES, RES_COLOR, PHASES, PHASE_LABEL, PLAYER_COLORS, DEFAULT_RULES,

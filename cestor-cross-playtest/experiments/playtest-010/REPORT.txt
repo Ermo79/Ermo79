@@ -1,0 +1,175 @@
+CESTOR CROSS — AI PLAYTEST 010: THE MUNICIPAL UPKEEP EXPERIMENT
+Generation II simulator · screening experiment · 21 December 2026
+Status: experimental finding for PI review. Upkeep and reduced production are NOT adopted.
+
+SUMMARY
+Upkeep (Town 3, City 5) is the strongest treasury control tested so far. Unspent
+wealth falls from 74% of production to 18%, and the opening is untouched. The cost
+lands on the Town stage: upkeep takes 67% of income between Charter and first City,
+building droughts more than double, and City attainment does not improve. Upkeep
+does not regulate the late-game City cascade. Recommendation: advance upkeep to the
+combined experiment with the limit-8 allowance, alongside 50% production as the
+comparison arm. All recommendations are subject to PI approval.
+
+1. DESIGN
+- New: 150 four-Cestor games, seeds 5000–5149, upkeep Town 3 / City 5 / Village 0,
+  municipal production 100%.
+- Fixed: unlimited construction, foundation cost 1, Citadel 3:1, existing education,
+  conjuration, abilities and all 120 Situation Cards, 10 VP, 400-round cap.
+- Archived comparisons (same seeds): G1 control (100%, no upkeep); Playtest 009 at
+  50% and 25% production.
+- Reproduction check: 20 games without upkeep on the modified engine matched the G1
+  control in every field (repro.txt). No engine errors; no capped games.
+
+Implementation (rules.townUpkeep / rules.cityUpkeep, default 0; reversible):
+1. Upkeep is paid immediately after production, before education, conjuration,
+   abilities, Situations, the Citadel and construction.
+2. Towns chartered and Cities completed in an earlier round pay; new ones start the
+   following Development. Nothing is surrendered or destroyed.
+3. Payment priority: token by token, the AI's existing surrender policy
+   (AI.chooseLosses), which pays from the discipline with the largest surplus over
+   the tokens reserved for the foundations the AI currently intends to build.
+   No new AI strategy was added.
+4. Shortfall (screening convention only): available tokens are surrendered; owed,
+   paid and shortfall are recorded; no debt, destruction or Charter revocation.
+Five new unit tests pass, as do the 20 Generation II, 4 Playtest 008 and 5
+Playtest 009 tests.
+
+Statistics: paired whole-seed bootstrap, 2,000 resamples, 95% intervals. "†" = the
+interval excludes zero after Bonferroni correction over three comparisons;
+"*" = 95% only; "n.s." = interval includes zero.
+
+2. ECONOMIC TABLE (per Cestor)
+
+Measure                              | Control | Upkeep | 50% prod | 25% prod | Upkeep − Control
+-------------------------------------|---------|--------|----------|----------|------------------------
+Gross production per round           | 7.53    | 8.31   | 3.94     | 2.39     | +0.77 [+0.26, +1.27]†
+Municipal production per round       | 7.29    | 8.08   | 3.70     | 2.15     | +0.79†
+Village and Lord production per round| 0.24    | 0.23   | 0.24     | 0.25     | −0.02†
+Upkeep required per round            | —       | 5.09   | —        | —        |
+Upkeep paid per round                | —       | 5.07   | —        | —        |
+Net disposable income per round      | 7.53    | 3.24   | 3.94     | 2.39     | −4.30 [−4.68, −3.92]†
+Upkeep as % of gross production      | —       | 61.0   | —        | —        |
+Lifetime upkeep paid                 | —       | 124.0  | —        | —        |
+Lifetime gross production            | 163.8   | 203.1  | 91.5     | 67.8     | +39.4†
+Construction expenditure             | 36.7    | 40.1   | 38.3     | 42.9     | +3.4 [+1.6, +5.2]†
+Citadel net loss                     | 10.6    | 7.5    | 10.4     | 11.6     | −3.1†
+Unspent at end, mean / median        | 121/66  | 37/17  | 48/27    | 19/13    | −84.6 [−93.6, −75.8]†
+Maximum treasury, mean / largest     | 122/703 | 38/315 | 49/400   | 21/123   | −84.0†
+Unspent as % of gross production     | 74.0    | 18.0   | 52.2     | 27.9     | −56.0 [−57.2, −54.8]†
+Upkeep vs 50%: unspent −11.1†, unspent share −34.1 pp†. Upkeep vs 25%: unspent +17.7†.
+
+Upkeep by stage (upkeep condition). Per round = per Development in the stage;
+cumulative = per Cestor reaching the stage.
+
+Stage                | Cestors | Gross/rd | Upkeep paid/rd | Net/rd | Paid % gross | Short devs % | Cum gross | Cum paid | Cum net | Cum foundations
+---------------------|---------|----------|----------------|--------|--------------|--------------|-----------|----------|---------|----------------
+Before first Charter | 600     | 0.37     | 0.00           | 0.37   | 0            | 0.0          | 5.4       | 0.0      | 5.4     | 2.9
+Charter → first City | 516     | 9.36     | 6.23           | 3.12   | 66.6         | 2.3          | 79.0      | 52.6     | 26.4    | 17.0
+Cities 1–4           | 311     | 27.82    | 16.82          | 11.00  | 60.5         | 0.0          | 90.9      | 55.0     | 35.9    | 22.2
+Cities 5–9           | 238     | 60.94    | 37.04          | 23.90  | 60.8         | 0.0          | 208.4     | 126.7    | 81.7    | 27.7
+
+Average treasury by stage (Control / Upkeep / 50% / 25%):
+- before first Charter: 4.0 / 4.1 / 4.0 / 4.1
+- Charter → first City: 23.1 / 7.4 / 10.1 / 6.1
+- Cities 1–4: 57.1 / 17.5 / 19.7 / 7.8
+- Cities 5–9: 196.4 / 59.9 / 74.6 / 24.9
+
+Unpaid upkeep: 102 of 6,152 owing Developments (1.7%), all between Charter and
+first City; 6 of 600 Cestors (1.0%) were ever short; 254 of 74,664 tokens owed went
+unpaid (0.3%), 2.5 tokens per short Development.
+Disciplines surrendered: Governance 18.2%, Technology 17.1%, Materials 16.6%,
+Essence 13.8%, Potential 11.3%, Culture 8.5%, Athleticism 7.8%, Knowledge 6.6%.
+
+3. OTHER OUTCOMES
+
+Measure                              | Control | Upkeep | 50% prod | 25% prod | Upkeep − Control
+-------------------------------------|---------|--------|----------|----------|------------------------
+Duration, mean / median (rounds)     | 22.1/22 | 24.8/25| 23.6/23.5| 28.7/29  | +2.7 [+2.3, +3.1]†
+First Charter in game (round)        | 8.5     | 8.5    | 8.5      | 8.5      | 0
+First City in game (round)           | 14.1    | 17.4   | 15.5     | 19.2     | +3.3 [+2.9, +3.7]†
+Cestors reaching a Charter (%)       | 84.0    | 86.5   | 85.2     | 91.3     | +2.5 [+0.7, +4.3]†
+Cestors reaching a City (%)          | 58.0    | 56.0   | 61.8     | 62.7     | −2.0 [−5.3, +1.0] n.s.
+Winner, City 1 → 10 (rounds)         | 7.38    | 6.81   | 7.40     | 8.68     | −0.57 [−1.05, −0.07]*
+Winner, City 5 → 10 (rounds)         | 3.79    | 3.60   | 3.54     | 3.25     | −0.19 n.s.
+Winner, most Cities in one round     | 3.15    | 3.27   | 2.89     | 2.77     | +0.12 n.s.
+Non-winners on 0 VP (%)              | 56.0    | 58.7   | 50.9     | 49.8     | +2.7 n.s. (vs 50%: +7.8†)
+Runner-up VP                         | 4.46    | 4.38   | 4.41     | 4.12     | −0.08 n.s.
+Class inequality (wSD, pp)           | 9.98    | 8.49   | 9.08     | 8.48     | −1.49 n.s.
+Archetype inequality (wSD, pp)       | 15.39   | 14.29  | 14.80    | 14.42    | −1.10 n.s.
+Advancing beyond Initiate (%)        | 39.7    | 40.0   | 40.0     | 41.7     | +0.3 n.s.
+Private trades per game / per 10 rds | 0.19/0.08 | 0.79/0.32 | 0.51/0.22 | 1.67/0.58 | +0.60 [+0.45, +0.77]†
+Citadel exchanges per game           | 21.4    | 16.0   | 21.5     | 24.6     | −5.5†
+Post-Charter ≥5-Dev drought (%)      | 7.5     | 17.5   | 9.2      | 21.9     | +10.0 [+7.3, +12.9]†
+Charter → City per Town (rounds)     | 1.57    | 3.08   | 2.32     | 5.07     | +1.51†
+Unfinished Towns at game end, /game  | 3.83    | 6.17   | 4.46     | 8.95     | +2.34†
+Unfinished Towns one short of a City | 9.9%    | 10.0%  | 12.3%    | 13.0%    | +0.1 n.s.
+
+City delay. Towns take twice as long to become Cities (3.1 vs 1.6 rounds), and
+2.3 more unfinished Towns remain per game. The share of Towns parked one
+discipline short of a City is unchanged (10%), so there is no sign of deliberate
+postponement. Observed: the delay is resource-driven, because upkeep leaves less to
+build with. Not evaluable: the AI never weighs upkeep when building, so it cannot
+choose to hold a Town at seven disciplines to avoid the extra 2 tokens. A human
+might, although the City's Victory Point would usually outweigh 2 tokens a round.
+
+4. ANSWERS
+
+Q1 Earned vs maintenance cost. A Cestor earns 8.3 tokens per round and pays 5.1 in
+upkeep, keeping 3.2. Upkeep takes 61% of lifetime production (124 of 203 tokens),
+and the share is nearly constant across stages (67%, 61%, 61%) because the cost
+grows with the civilization.
+
+Q2 Treasury accumulation. Yes, substantially. Unspent wealth falls 70% (121 to 37);
+the unspent share falls from 74% to 18%, below 50% (52%) and 25% (28%) production.
+The largest hoard falls from 703 to 315.
+
+Q3 Late-game expansion. No. The winner's 1→10 run gets shorter (−0.57), 5→10 is
+unchanged, and bursts are unchanged (3.27 Cities in one round). Large civilizations
+still out-earn their upkeep 61 to 37 per round.
+
+Q4 Early development. Preserved before the Charter: the first Charter (8.5) and
+pre-Charter treasury are unchanged. The Town stage is squeezed: the first City comes
+3.3 rounds later, and droughts rise from 7.5% to 17.5%.
+
+Q5 Resource management and commerce. Partly. Private trades quadruple (0.19 to 0.79
+per game, more than at 50%) but remain rare. Citadel exchanges fall by 5.5 per game
+and Citadel losses by 3.1 tokens, because less surplus is left to convert.
+Education is unchanged. AI limitation: trading is narrow, and the AI does not plan
+around upkeep.
+
+Q6 Inability to maintain. Rare: 1.7% of owing Developments, 1.0% of Cestors, all in
+the Charter-to-first-City stage. The forgiveness convention therefore matters little
+here.
+
+Q7 Upkeep vs reduced production. Upkeep controls treasury better, using 100% gross
+production. 50% production is gentler on players: more Cestors reach Cities (61.8% vs
+56.0%), fewer finish scoreless (50.9% vs 58.7%), droughts are lower (9.2% vs 17.5%),
+and games are shorter (23.6 vs 24.8 rounds). 25% production controls treasury
+slightly better than upkeep but costs 3.9 more rounds. Neither mechanism regulates
+the late cascade.
+
+Q8 Advance to the combined experiment? Yes, with caution. Upkeep consumes the
+surplus that the limit-8 allowance leaves idle, and the allowance targets the cascade
+that upkeep does not. The risk is compounding: limit 8 plus upkeep may deepen the
+Town-stage drought.
+
+5. FINDINGS VERSUS AI LIMITATIONS
+Rule effects: treasury reduction; upkeep's share of production; unchanged opening;
+slower Town-to-City conversion; the persistent cascade; rare shortfalls.
+Probably limited by the AI: low trade volume; continued chartering of Towns without
+regard to upkeep (+2.3 unfinished Towns per game); flat education; no deliberate
+City postponement.
+
+6. RECOMMENDATION (subject to PI approval)
+1. Combined experiment: limit 8 × upkeep (3/5), with limit 8 × 50% production and
+   limit 8 alone as arms, against the G1 control.
+2. Watch the Charter-to-first-City stage: drought rate, Cities reached, scoreless
+   players.
+3. Do not adopt upkeep, its payment policy or the shortfall convention permanently.
+   The Rulebook and design documents were not modified.
+
+FILES (experiments/playtest-010/): run.js, run-U.log, raw-U.json (upkeep), run-R.log,
+raw-R.json, repro.js, repro.txt (reproduction check), analyze.js, analysis.txt,
+REPORT.txt. Engine: rules.townUpkeep / cityUpkeep in js/engine.js (default 0).
+Tests: tests/playtest-010-municipal-upkeep.test.js
