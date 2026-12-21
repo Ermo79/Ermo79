@@ -183,6 +183,7 @@
   const NAMES_A = ['Cor', 'Ove', 'Mar', 'Spin', 'Cin', 'Still', 'Pel', 'Lau', 'Rad', 'Cres', 'Thren', 'Yul', 'Mor', 'Lux', 'Umb', 'Ast', 'Bel', 'Hal'];
   const NAMES_B = ['ward', 'holm', 'stead', 'mere', 'gate', 'cross', 'hollow', 'reach', 'mount', 'fold', 'haven', 'brook', 'spire', 'field'];
   function townName(st) { return NAMES_A[Math.floor(st.rand() * NAMES_A.length)] + NAMES_B[Math.floor(st.rand() * NAMES_B.length)]; }
+  AI.townName = townName;   // Playtest 017: Charters granted by the engine's Development re-evaluation
 
   // Playtest 008 measurement only: each (settlement, missing type) the construction step considers, once per Development,
   // with its outcome. Pairs once blocked by the allowance are remembered to count deferred installations.
@@ -322,6 +323,7 @@
       if (!a.wedges[inst]) continue; const lv = l.stamps[inst] || 0;
       if (mode === 'specialize' && lv >= 1 && lv < 3) out.push({ inst, level: lv + 1 });
       if (mode === 'diversify' && lv === 0) out.push({ inst, level: 1 });
+      if (mode === 'mastery' && lv < 3) out.push({ inst, level: lv + 1 });   // Playtest 017: every legal objective
     }
     return out;
   }
@@ -373,13 +375,17 @@
     let best = null, anyOpt = false, anyReach = false, anyProt = false;
     for (const l of CC.livingLords(st, p)) {
       if (CC.isResting(l) || l.study) continue;
+      if (l.req) continue;   // Playtest 017: a Lord under a mandatory qualification objective is managed by reqManage
       if (gate === 'division' && duty[l.id]) { if (eduOpts(st, l, mode).length) { anyProt = true; CC.pstat(p, 'eduProtected_' + duty[l.id]); } continue; }
       const opts = eduOpts(st, l, mode); if (!opts.length) continue; anyOpt = true;
       const pr = CC.paths(st, l, false), com = sponsoring(st, p, l) ? 1 : 0;
       for (const op of opts) {
         const r = eduReach(st, l, pr, op.inst); if (r.any) anyReach = true; if (!r.free) continue;
         const est = Math.ceil(r.free.d / MEAN_MP) + st.rules.eduIntervals[op.level - 1] + 1;
-        const key = [com, est, l.id, CC.INSTS.findIndex(i => i.name === op.inst)];
+        // Playtest 017 'mastery': advancement of a qualified Lord first (Practitioner/Exemplar), then first qualification of
+        // an unstamped Lord, then diversification (an additional Initiate); within a category the original key
+        const mcat = mode !== 'mastery' ? 0 : op.level >= 2 ? 0 : Object.values(l.stamps).some(v => v > 0) ? 2 : 1;
+        const key = [mcat, com, est, l.id, CC.INSTS.findIndex(i => i.name === op.inst)];
         const j = best ? key.findIndex((v, i) => v !== best.key[i]) : -1;   // lexicographic comparison of the keys
         if (!best || (j >= 0 && key[j] < best.key[j])) best = { key, l, op, est, d: r.free.d, com };
       }
@@ -460,6 +466,62 @@
     CC.pstat(p, 'svcLordRounds');
     return p.svcObj;
   }
+  // ------------------------------------------------------------- Playtest 017: mandatory qualification objectives
+  // When municipal advancement depends on a Lord's mastery, that Lord receives a mandatory objective (l.req), one per Lord,
+  // any number per Cestor at once. Needs: (Charter, rules.eduCharterReq) the sponsor of an own unchartered Village with at
+  // least REQ_ANTICIPATE distinct foundation types (anticipation before the Village is complete; a starting Village with
+  // one free foundation qualifies as soon as a second type is installed) lacks the required level; (City, rules.eduCityReq)
+  // the qualifying Lord of an own Town not yet a City lacks Exemplar (anticipated from the Charter). The discipline
+  // minimizes the estimated rounds to the required level (remaining study intervals + enrolment Developments + travel at
+  // 3.5 MP per round to the nearest free slot), ties to the higher current level, then institution order; once chosen it is
+  // kept while still valid. Mandatory objectives override the two-active-Lord gate, protected duties, sponsorship and the
+  // pre-Charter restriction on objectives; study itself uses ordinary movement, enrolment and full intervals.
+  // An orphaned Town (qualifying Lord dead) is assigned the uncommitted Lord with the highest mastery, which travels there
+  // so that the engine lets it assume qualification at the next Development.
+  const REQ_ANTICIPATE = 2;
+  function reqNeeds(st, p) {
+    const need = {};
+    for (const s of ownSettlements(st, p)) {
+      if (st.rules.eduCharterReq && !s.chartered && s.kind === 'village' && s.sponsor != null && CC.settlementTypes(s).size >= REQ_ANTICIPATE) {
+        const l = st.lords.find(x => x.id === s.sponsor && x.alive); if (l && CC.mastery(l) < st.rules.eduCharterReq) need[l.id] = Math.max(need[l.id] || 0, st.rules.eduCharterReq); }
+      if (st.rules.eduCityReq && s.chartered && !s.cityAwarded) {
+        const l = s.qualLord != null ? st.lords.find(x => x.id === s.qualLord && x.alive) : null; if (l && CC.mastery(l) < st.rules.eduCityReq) need[l.id] = Math.max(need[l.id] || 0, st.rules.eduCityReq); }
+    }
+    return need;
+  }
+  function reqPlan(st, l, level) {
+    const a = CC.archById(l.arch), pr = CC.paths(st, l, false); let best = null;
+    for (const inst of CC.INSTS.map(i => i.name)) {
+      if (!a.wedges[inst]) continue; const lv = l.stamps[inst] || 0; if (lv >= level) continue;
+      const r = eduReach(st, l, pr, inst), n = r.free || r.any; if (!n) continue;
+      let rem = 0; for (let k = lv; k < level; k++) rem += st.rules.eduIntervals[k] + 1;
+      const key = [rem + Math.ceil(n.d / MEAN_MP), -lv, CC.INSTS.findIndex(i => i.name === inst)];
+      const j = best ? key.findIndex((v, i) => v !== best.key[i]) : -1;
+      if (!best || (j >= 0 && key[j] < best.key[j])) best = { key, inst };
+    }
+    return best ? best.inst : null;
+  }
+  function reqManage(st, p) {
+    const need = reqNeeds(st, p);
+    for (const l of CC.livingLords(st, p)) {
+      const lvl = need[l.id];
+      if (!lvl) { if (l.req) { CC.pstat(p, 'reqCompleted'); CC.pstat(p, 'reqCompleted_L' + l.req.level); CC.pstat(p, 'reqRounds', st.round - l.req.since); l.req = null; } continue; }
+      if (l.req && (l.req.level !== lvl || (l.stamps[l.req.inst] || 0) >= lvl)) l.req = null;
+      if (!l.req) { const inst = reqPlan(st, l, lvl); if (!inst) { CC.pstat(p, 'reqUnreachable'); continue; }
+        l.req = { level: lvl, inst, since: st.round }; CC.pstat(p, 'reqSelected'); CC.pstat(p, 'reqSelected_L' + lvl); if (p.firstCharter == null) CC.pstat(p, 'reqSelectedPre');
+        if (p.eduObj && p.eduObj.lord === l.id) eduEnd(st, p, 'mandatory'); }
+      CC.pstat(p, 'reqLordRounds'); CC.pstat(p, l.study ? 'reqEnrolledRounds' : 'reqTravelRounds');
+      if (p.firstCharter == null) CC.pstat(p, 'reqLordRoundsPre');
+    }
+    // orphaned Towns: the qualifying Lord is dead and no friendly Lord holds the role
+    if (st.rules.eduCityReq) {
+      const orphans = ownSettlements(st, p).filter(s => s.chartered && !s.cityAwarded && !(s.qualLord != null && st.lords.some(x => x.id === s.qualLord && x.alive)));
+      for (const l of CC.livingLords(st, p)) if (l.qualTown != null && !orphans.some(s => s.id === l.qualTown)) l.qualTown = null;
+      for (const s of orphans) { if (CC.livingLords(st, p).some(l => l.qualTown === s.id)) continue;
+        const c = CC.livingLords(st, p).filter(l => !CC.isResting(l) && !l.req && !l.study && l.qualTown == null && !sponsoring(st, p, l)).sort((a, b) => CC.mastery(b) - CC.mastery(a) || a.id - b.id)[0];
+        if (c) { c.qualTown = s.id; CC.pstat(p, 'qualAssigned'); } }
+    }
+  }
   AI.serviceChoice = function (st, p, opts) {   // the discipline most needed for intended foundations; ties in resource order
     const w = wants(st, p);
     return opts.slice().sort((a, b) => ((w[b] - p.treasury[b]) - (w[a] - p.treasury[a])) || CC.RES.indexOf(a) - CC.RES.indexOf(b))[0];
@@ -468,6 +530,9 @@
   function planLord(st, p, l, pr, roles) {
     const P = pers(p);
     if (l.study) return { type: 'study', inst: l.study.inst, level: l.study.target, stay: true, label: `Studying at ${l.study.inst}` };
+    if (l.req) return { type: 'study', inst: l.req.inst, level: (l.stamps[l.req.inst] || 0) + 1, req: true, label: `Required qualification: ${['Initiate', 'Practitioner', 'Exemplar'][l.stamps[l.req.inst] || 0]} at the ${l.req.inst}` };   // Playtest 017
+    if (l.qualTown != null) { const t = st.settlements.find(x => x.id === l.qualTown);   // Playtest 017: assume qualification of an orphaned Town
+      if (t) return { type: 'qualify', target: [CC.nodeId(t.L, t.x, t.y)], label: `Assuming City qualification at ${t.name}` }; }
     if (roles.edu && roles.edu.lord === l.id) return { type: 'study', inst: roles.edu.inst, level: roles.edu.level, label: `Educational objective: ${['Initiate', 'Practitioner', 'Exemplar'][roles.edu.level - 1]} at the ${roles.edu.inst}` };   // Playtest 013
     if (roles.svc && roles.svc.lord === l.id) {   // Playtest 015
       const s = st.settlements.find(x => x.id === roles.svc.sid);
@@ -582,6 +647,7 @@
     if (st.rules.eduTrace && p.firstCharter != null && !p.eduSnap) eduSnapshot(st, p);   // Playtest 013 diagnostic (output only)
     const edu = st.rules.aiEduStrategy ? eduManage(st, p) : null;                         // Playtest 013 experimental strategy
     const svc = st.rules.aiMuniService ? svcManage(st, p) : null;                         // Playtest 015 experimental assignment
+    if (st.rules.eduCharterReq || st.rules.eduCityReq) reqManage(st, p);                   // Playtest 017 mandatory qualification
     const roles = assignRoles(st, p, edu); if (edu) roles.edu = edu; if (svc) roles.svc = svc;
     for (const l of CC.livingLords(st, p).sort((a, b) => a.id - b.id)) {
       // Generation II: a newly materialized Lord rests (no plan, no movement, no Guardian)
@@ -597,7 +663,7 @@
       else if (task.type === 'study') targets = freeAnchorTargets(st, l, st.board.slots.filter(s => s.insts.includes(task.inst)));
       else if (task.type === 'citadel') targets = freeAnchorTargets(st, l, CC.MARKET.map(m => ({ L: 1, x: m.x, y: m.y })));
       else if (task.type === 'claim') targets = [CC.nodeId(task.site.L, task.site.x, task.site.y)];
-      else if (task.type === 'serve') targets = task.target || [];
+      else if (task.type === 'serve' || task.type === 'qualify') targets = task.target || [];
       else if (task.type === 'hunt') {
         const o = st.lords.find(x => x.id === task.prey);
         for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === 2) {

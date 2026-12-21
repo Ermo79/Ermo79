@@ -81,6 +81,14 @@
     conjureStamp: 0,
     // MEASUREMENT (AI Playtest 016), output only; 0 = off. Per-Lord timing / usefulness records (no decision, no random draw).
     lordTrace: 0,
+    // EXPERIMENTAL (AI Playtest 017), reversible; 0 = off. Educational mastery requirements for municipal advancement:
+    // eduCharterReq = 2: a Village's sponsoring Lord must hold Practitioner (level II) or higher in one discipline before
+    // its Charter; eduCityReq = 3: a Town's qualifying Lord (its sponsor at Charter) must hold Exemplar (level III) in one
+    // discipline before City recognition. Infrastructure requirements are unchanged; advancement is re-evaluated each
+    // Development (eduAdvance). Settings off leave the engine unchanged.
+    eduCharterReq: 0, eduCityReq: 0,
+    // MEASUREMENT (AI Playtest 017), output only; 0 = off. Single-Lord pre-Charter activity / inactivity records.
+    inactTrace: 0,
     charterTypes: 4,
     // EXPERIMENTAL (AI Playtest 002), off by default: minimum ordinary production of an Initiate Stamp.
     // 0 = Playtest Edition 0.1 values. 1 = Edge/Face Initiate ordinary production raised from 0 to 1.
@@ -119,7 +127,7 @@
   const d6 = (st, k) => 1 + Math.floor(((k && st.rng && st.rng[k]) || st.rand)() * 6);
   // Generation II (PI Formal Rulings, 15 December 2026): elapsed-round conjuration and education, summoning sickness,
 // educational commitment. The Generation I engine is preserved in versions/generation-I/.
-const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-016';
+const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-017';
   const cellIdx = (x, y) => y * N + x;
   const anchorIdx = (x, y) => y * NA + x;
   const nodeId = (L, x, y) => L * NA * NA + y * NA + x;
@@ -704,10 +712,11 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-016';
 
   function killLord(st, lord, killer) {
     lord.alive = false; lord.life = 0; lord.decl = null;
-    if (st.rules.charterConjure || st.rules.lordTrace) lord.diedAt = st.round;   // Playtest 015B / 016 record
+    if (st.rules.charterConjure || st.rules.lordTrace || st.rules.eduCityReq || st.rules.inactTrace) lord.diedAt = st.round;   // Playtest 015B / 016 record
     const p = st.players[lord.owner];
     pstat(p, 'deaths'); stat(st, 'deaths');
     if (killer) pstat(st.players[killer.owner], 'kills');
+    if (st.rules.eduCityReq && st.settlements.some(s => s.qualLord === lord.id && s.chartered && !s.cityAwarded)) pstat(p, 'qualDied');   // Playtest 017
     log(st, `☠ ${lordName(st, lord)} dies.`, 'death', lord.owner);
     if (lord.sponsorOf != null) {
       const s = st.settlements.find(x => x.id === lord.sponsorOf);
@@ -1004,6 +1013,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-016';
 
   function development(st) {
     const ords = order(st);
+    if (st.rules.inactTrace) for (const p of ords) p._inT0 = { charter: p.firstCharter, prod: p.stats.produced || 0, ex: p.stats.citadelExchanges || 0, vil: p._inVilPrev || 0 };   // Playtest 017 (claims resolve before Development: count from the previous Development)
     for (const p of ords) { p.preDevT = RES.reduce((t, r) => t + p.treasury[r], 0); p.preDevMuni = RES.reduce((t, r) => t + (p.stats['muni_' + r] || 0), 0); }   // Playtest 008 measurement
     // Playtest 016 measurement (output only): each fully active Lord at the start of the Development, whether it holds a
     // Stamp with non-zero printed production at its level, and whether it is enrolled
@@ -1027,8 +1037,33 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-016';
     // 3e construction & chartering
     for (const p of ords) { const stg = constructionStage(p), cap0 = capacity(st, p); CC.AI.devBuild(st, p);
       if (st.rules.charterConjure) supplementalConjure(st, p, cap0);   // Playtest 015B
+      if (st.rules.eduCharterReq || st.rules.eduCityReq) eduAdvance(st, p);   // Playtest 017
       recordConstruction(st, p, stg); if (st.over) return; }
     for (const p of ords) observeDevelopment(st, p);
+    if (st.rules.inactTrace) for (const p of ords) inactObserve(st, p);   // Playtest 017 measurement
+  }
+  // Playtest 017 measurement (output only): Developments in which a Cestor, before its first Charter, has a single living
+  // Lord. The Lord's activity this round (task / enrolment), whether anything productive was realized (Lord production,
+  // a foundation, a Citadel exchange or a founding), whether education progressed, and whether any productive action was
+  // available at all (an affordable missing foundation, a 3:1 Citadel exchange, or non-zero production where it stands).
+  function inactObserve(st, p) {
+    const T = p._inT0; p._inT0 = null; p._inVilPrev = p.stats.villages || 0; if (!T || T.charter != null) return;
+    const L = livingLords(st, p); if (L.length !== 1) { if (p._inRun) p._inRun = 0; return; }
+    const l = L[0], task = l.task || {};   // the task planned in the previous movement, carried out until this Development
+    const eduProg = !!(l.study && l.study.started < st.round) || l.completedDev === st.round;
+    const cat = l.study || l.completedDev === st.round ? 'enrolled' : task.type === 'study' ? 'eduTravel' : task.type === 'citadel' ? 'citadel' : task.type === 'home' ? 'sponsor' : task.type === 'claim' ? 'founding' : task.type === 'rest' ? 'rest' : 'other';
+    const prod = (p.stats.produced || 0) - T.prod, ex = (p.stats.citadelExchanges || 0) - T.ex, vil = (p.stats.villages || 0) - T.vil, built = paidThisDev(st, p) + (p.devFreeRound === st.round ? p.devFree : 0);
+    const productive = prod > 0 || ex > 0 || vil > 0 || built > 0;
+    const own = st.settlements.filter(s => s.owner === p.idx && s.kind === 'village' && !s.chartered);
+    const afford = own.some(s => ringRoom(st, s) > 0 && RES.some(r => !settlementTypes(s).has(r) && p.treasury[r] >= st.rules.foundationCost));
+    const conv = RES.some(r => p.treasury[r] >= st.rules.citadelRate);
+    const canProd = own.some(s => s.sponsor === l.id && [...settlementTypes(s)].some(r => (l.stamps[INST_OF_RES[r]] || 0) > 0 && lordProd(st, archById(l.arch), INST_OF_RES[r], l.stamps[INST_OF_RES[r]]) > 0));
+    pstat(p, 'in_devs'); pstat(p, 'in_cat_' + cat);
+    if (productive) pstat(p, 'in_prod'); if (eduProg) pstat(p, 'in_edu');
+    const idle = !productive && !eduProg;
+    if (idle) { pstat(p, 'in_idle'); pstat(p, 'in_idle_' + cat); if (!afford && !conv && !canProd) pstat(p, 'in_noLegal'); p._inRun = (p._inRun || 0) + 1; if (p._inRun > (p.stats.in_longest || 0)) p.stats.in_longest = p._inRun; }
+    else p._inRun = 0;
+    if (!productive) { p._inNP = (p._inNP || 0) + 1; if (p._inNP > (p.stats.in_longestNP || 0)) p.stats.in_longestNP = p._inNP; } else p._inNP = 0;
   }
   // Playtest 004 measurement: first round a non-chartered village of the Cestor has access to the Charter's number of distinct
   // types (installed foundations plus treasury types), Governance included, at the moment it occurs (no ring-room condition)
@@ -1477,12 +1512,41 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-016';
     return true;
   }
   function charterEligible(st, s) {
-    const t = settlementTypes(s); return !s.chartered && s.kind === 'village' && t.size >= st.rules.charterTypes && t.has('Governance');
+    const t = settlementTypes(s); if (!(!s.chartered && s.kind === 'village' && t.size >= st.rules.charterTypes && t.has('Governance'))) return false;
+    return !st.rules.eduCharterReq || charterQualified(st, s);   // Playtest 017 (experimental)
+  }
+  // Playtest 017: completed mastery = the highest level held in any single discipline (several Initiates are not mastery)
+  function mastery(l) { return l ? Math.max(0, ...Object.values(l.stamps || {})) : 0; }
+  function charterQualified(st, s) { const l = st.lords.find(x => x.id === s.sponsor && x.alive); return !!l && mastery(l) >= st.rules.eduCharterReq; }
+  function cityQualified(st, s) { const l = s.qualLord != null ? st.lords.find(x => x.id === s.qualLord && x.alive) : null; return !!l && mastery(l) >= st.rules.eduCityReq; }
+  // Playtest 017: Development re-evaluation of municipal advancement (after the Cestor's construction step). Records Villages
+  // that are infrastructure-ready but awaiting their sponsor's Practitioner, and fully built Towns awaiting an Exemplar; lets a
+  // living friendly Lord physically present at a Town assume qualification once the Town's qualifying Lord has died.
+  function eduAdvance(st, p) {
+    for (const s of st.settlements.filter(x => x.owner === p.idx && x.kind !== 'ghost')) {
+      if (st.over) return;
+      const t = settlementTypes(s);
+      if (st.rules.eduCharterReq && !s.chartered && s.kind === 'village' && t.size >= st.rules.charterTypes && t.has('Governance')) {
+        if (s.readyAt == null) s.readyAt = st.round;
+        if (charterEligible(st, s)) { petitionCharter(st, p, s, CC.AI.townName(st)); if (s.chartered) pstat(p, 'qCharterReeval'); }
+        else { pstat(p, 'qWaitCharter'); pstat(p, 'qWaitCharter_' + constructionStage(p)); }
+      }
+      if (s.chartered && !s.cityAwarded && st.rules.eduCityReq) {
+        const q = s.qualLord != null ? st.lords.find(x => x.id === s.qualLord) : null;
+        if (!q || !q.alive) { const here = livingLords(st, p).filter(l => l.L === s.L && overlaps(l.x, l.y, s.x, s.y)).sort((a, b) => mastery(b) - mastery(a) || a.id - b.id)[0];
+          if (here) { s.qualLord = here.id; pstat(p, 'qualReplaced'); log(st, `  ${lordName(st, here)} assumes City qualification for ${s.name}.`, 'build', p.idx); }
+          else if (t.size >= 8) pstat(p, 'qWaitCityNoLord'); }
+        if (t.size >= 8) { if (s.cityReadyAt == null) s.cityReadyAt = st.round; checkCity(st, p, s); if (!s.cityAwarded) { pstat(p, 'qWaitCity'); pstat(p, 'qWaitCity_' + constructionStage(p)); } }
+      }
+    }
   }
   function petitionCharter(st, p, s, name) {
     if (!charterEligible(st, s) || s.owner !== p.idx) return false;
     s.chartered = true; s.kind = 'town'; s.name = name;
-    const l = st.lords.find(x => x.id === s.sponsor); if (l) l.sponsorOf = null; s.sponsor = null;
+    const l = st.lords.find(x => x.id === s.sponsor); if (l) l.sponsorOf = null;
+    if (st.rules.eduCityReq) s.qualLord = s.sponsor;   // Playtest 017 convention: the Village sponsor keeps City-qualification identity (no residency)
+    if (st.rules.eduCharterReq || st.rules.eduCityReq) s.charterSponsorLv = mastery(l);
+    s.sponsor = null;
     pstat(p, 'charters'); stat(st, 'charters');
     if (p.firstCharter == null) { p.firstCharter = st.round; p.treasAtCharter = RES.reduce((t, r) => t + p.treasury[r], 0); }
     s.charteredAt = st.round;
@@ -1492,6 +1556,8 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-016';
   }
   function checkCity(st, p, s) {
     if (!s.chartered || s.cityAwarded || settlementTypes(s).size < 8) return;
+    if (st.rules.eduCityReq && !cityQualified(st, s)) return;   // Playtest 017 (experimental): awaiting an Exemplar
+    if (st.rules.eduCityReq) { s.cityQual = s.qualLord; const q = st.lords.find(x => x.id === s.qualLord); if (q) q.qualCities = (q.qualCities || 0) + 1; }
     s.kind = 'city'; s.cityAwarded = true; p.vp++; pstat(p, 'cities'); stat(st, 'cities');
     if (p.firstCity == null) { p.firstCity = st.round; p.treasAtCity = RES.reduce((t, r) => t + p.treasury[r], 0); }
     s.cityAt = st.round; (p.cityRounds = p.cityRounds || []).push(st.round);
@@ -1691,16 +1757,18 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-016';
       simVersion: SIM_VERSION, rules: st.rules, setupSignature: st.setupSignature,
       foundByRound: Object.assign({}, st.foundByRound || {}),
       settlementsLog: [...st.settlements, ...(st.removedSettlements || [])].map(s => ({ owner: s.owner != null ? s.owner : s.formerOwner, starter: !!s.starter, founded: s.founded,
-        charteredAt: s.charteredAt == null ? null : s.charteredAt, cityAt: s.cityAt == null ? null : s.cityAt, kind: s.kind, n: s.foundations.length, removedAt: s.removedAt == null ? null : s.removedAt })),
+        charteredAt: s.charteredAt == null ? null : s.charteredAt, cityAt: s.cityAt == null ? null : s.cityAt, kind: s.kind, n: s.foundations.length, removedAt: s.removedAt == null ? null : s.removedAt,
+        ...(st.rules.eduCharterReq || st.rules.eduCityReq ? { readyAt: s.readyAt == null ? null : s.readyAt, cityReadyAt: s.cityReadyAt == null ? null : s.cityReadyAt, qualLord: s.qualLord == null ? null : s.qualLord,
+          cityQual: s.cityQual == null ? null : s.cityQual, charterSponsorLv: s.charterSponsorLv == null ? null : s.charterSponsorLv } : {}) })),
       held: (() => { const h = new Set(); for (const l of st.lords) { const a = archById(l.arch); for (const [inst, lv] of Object.entries(l.stamps)) if (lv && a.wedges[inst]) h.add(a.name + ' — ' + a.wedges[inst].ability); }
         for (const p of st.players) for (const g of [p.guardian, ...p.ancestral]) if (g != null) h.add('Guardian · ' + archById(g).guardianName); return [...h]; })(),
-      ...(st.rules.eduTrace ? { lordsLog: st.lords.map(l => ({ owner: l.owner, arch: l.arch, cls: archById(l.arch).cls, born: l.born, alive: l.alive, stamps: Object.assign({}, l.stamps), eduAcq: Object.assign({}, l.eduAcq || {}), ...(st.rules.lordTrace ? { grantInst: l.grantInst || null, died: l.diedAt == null ? null : l.diedAt, tFound: l.tFound == null ? null : l.tFound, nFound: l.nFound || 0, tSponsor: l.tSponsor == null ? null : l.tSponsor,
+      ...(st.rules.eduTrace ? { lordsLog: st.lords.map(l => ({ owner: l.owner, arch: l.arch, cls: archById(l.arch).cls, born: l.born, alive: l.alive, stamps: Object.assign({}, l.stamps), eduAcq: Object.assign({}, l.eduAcq || {}), ...(st.rules.eduCityReq || st.rules.inactTrace ? { id: l.id, qualCities: l.qualCities || 0, died: l.diedAt == null ? null : l.diedAt } : {}), ...(st.rules.lordTrace ? { grantInst: l.grantInst || null, died: l.diedAt == null ? null : l.diedAt, tFound: l.tFound == null ? null : l.tFound, nFound: l.nFound || 0, tSponsor: l.tSponsor == null ? null : l.tSponsor,
         tAbility: l.tAbility == null ? null : l.tAbility, nAbility: l.nAbility || 0, vprod: l.vprod || 0, eduRounds: l.eduRounds || 0, activeRounds: l.activeRounds || 0, accRounds: l.accRounds || 0, prodRounds: l.prodRounds || 0 } : {}), ...(st.rules.charterConjure ? { conjStart: l.conjStart == null ? null : l.conjStart, conjSupp: !!l.conjSupp, died: l.diedAt == null ? null : l.diedAt } : {}) })) } : {}),
       stats: Object.assign({}, st.stats), abilityUse: Object.assign({}, st.abilityUse), unaffordable: Object.assign({}, st.unaffordable || {}), sitStats: JSON.parse(JSON.stringify(st.sitStats || {})),
     };
   }
 
-  Object.assign(CC, { payUpkeep, supplementalConjure, grantInst, grantStamp,
+  Object.assign(CC, { payUpkeep, mastery, charterQualified, cityQualified, eduAdvance, supplementalConjure, grantInst, grantStamp,
     fmtList, ringRoom, forfeit, dormantVillages, removeSettlement, destroyFoundations, matchedTradeLords, touchesWater, onDesert, greatFlood,
     ordinarilyProduces, rawProduction, lordProd, SIM_VERSION, remoteEligible, remoteExchange, marketDistance, citadelRate, marketAllowed, situationOffer, bridgeBlocked, sitHooks, sitAny, sitLast, sitName, payAbility, canPayAbility,
     N, NA, LEVELS, RES, INSTS, INST_BY_NAME, INST_OF_RES, RES_COLOR, PHASES, PHASE_LABEL, PLAYER_COLORS, DEFAULT_RULES,

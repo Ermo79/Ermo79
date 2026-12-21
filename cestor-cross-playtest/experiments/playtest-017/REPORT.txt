@@ -1,0 +1,137 @@
+CESTOR CROSS — AI PLAYTEST 017: EDUCATIONAL MASTERY AND MUNICIPAL ADVANCEMENT
+Generation II simulator · screening experiment · 21 December 2026
+R: archived Playtest 015 R (= Playtest 014 B; approved Playtest 012 economy; Municipal Service, charterConjure and
+conjureStamp off). M: voluntary mastery-oriented AI (aiEduStrategy 'mastery'). A: M + Practitioner required for
+Village → Town and Exemplar for Town → City (eduCharterReq 2, eduCityReq 3). B: M + Exemplar for City only.
+Formal simulations: 450 new (M, A, B; seeds 5000–5149). Cumulative 16,800. Not formal: 10 reproduction games and a
+150-game output-only instrumented replay of R (verified identical). Settings default off; no rule or manuscript change.
+
+SUMMARY
+Mastery AI alone (M) raises Practitioner + Exemplar 0.52 → 1.78 per Cestor† with no change in tempo or results.
+Requirements produce the education they demand: about 5.3–6.0 higher-level courses per Cestor (A, B), conjured Lords
+reaching Practitioner 0% (R) → 30–34%, Exemplar 19–21%. They also reduce scoreless non-winners from 38.0% (M) to
+16.4% (A)† and 20.2% (B)†. The cost is tempo: games lengthen by 11–13 rounds† (all 450 finished, none capped). A
+delays the first Charter by 3.7 rounds† and adds 2.6 inactive solo Developments†. B leaves the opening almost intact
+(+0.45 round†) and delays only Cities (+4.1†), but Towns wait about 8.4 rounds for an Exemplar. B is the better
+candidate for further study; A's Practitioner gate is the main source of early inactivity.
+
+1. IMPLEMENTATION AND VERIFICATION
+Rules (experimental settings, default 0). Mastery is the highest level held in one discipline; several Initiates
+do not count. Village founding and foundation installation are unrestricted. A Village with full infrastructure
+whose sponsor lacks the required mastery stays a Village (no Charter, capacity, VP or card). A built Town whose
+qualifier lacks Exemplar stays a Town (no City VP or Archetype card, no win check). Development re-evaluates each
+settlement after construction and charters or awards it the moment it qualifies, without residency. The Village
+sponsor is kept as the City qualifier. A dead qualifier may be replaced only by a living friendly Lord present at
+the Town (highest mastery). Living qualifiers are never replaced. One Lord may qualify several Towns. Education is
+never consumed or revoked. Town production is independent of the Lord.
+
+AI (one framework in M, A and B; PT014 B gates retained in M). Voluntary objectives offer every discipline below
+level 3 at the next level. Priorities: (1) advancement to Practitioner or Exemplar; (2) a first Initiate for an
+uneducated Lord; (3) diversification. Mandatory objectives (A, B) are set by a separate manager each Movement. They
+outrank gates and protected duties, end any conflicting voluntary objective, and are anticipated: a sponsor once
+its Village has two types (REQ_ANTICIPATE = 2), a qualifier once its Town is chartered. Discipline choice minimizes
+remaining intervals plus enrolment and travel time, with ties going to the higher current level. In A the starting
+Lord may study before the first Charter. Orphaned Towns receive the uncommitted Lord with the highest mastery.
+Adaptation: 36 Lord-rounds in A found no reachable institution (reqUnreachable) and waited.
+
+Tests: 11 new tests cover gates, multiple Initiates, unrestricted installation, delayed Charter and City, no early
+capacity or VP, independent production, death and replacement, multi-Town qualification and reproduction. All
+84 project tests pass. Reproduction: 10/10 identical. The R replay (inactTrace, output only) is identical in
+150/150 games. Errors 0, capped 0, unfinished 0 in every condition.
+
+Analysis: paired whole-seed bootstrap, 2,000 resamples, 95% intervals. Primary family: 9 outcomes × 4 contrasts
+(M−R, A−M, B−M, A−B), Holm-adjusted ("†"); 24 of 36 survive. Everything else is exploratory ("*" = nominal only).
+Timings unattained by game end are right-censored at the final round (primary rows) and also reported as
+attainment rates and attainer-only means. No game was excluded and no victory was imputed.
+
+2. PRIMARY OUTCOMES (per Cestor unless stated)
+                                     R      M      A      B     M−R      A−M      B−M      A−B
+First Charter (round, censored)    14.77  14.75  18.41  15.20  −0.02   +3.66†   +0.45†   +3.21†
+2nd fully active Lord (round)      18.20  18.21  22.14  18.91  +0.02   +3.93†   +0.70†   +3.23†
+Pre-Charter inactive Devs          8.83   8.82  11.39   9.21  −0.02   +2.57†   +0.40†   +2.17†
+First City in game (round)         15.48  15.55  21.11  19.69  +0.07   +5.55†   +4.14†   +1.41†
+Practitioner + Exemplar earned      0.52   1.78   5.33   5.96  +1.26†  +3.55†   +4.18†   −0.63†
+New villages                        5.85   5.79   7.13   7.98  −0.06   +1.34†   +2.19†   −0.85†
+Scoreless non-winners (%)           36.4   38.0   16.4   20.2   +1.6   −21.6†   −17.8†   −3.8
+Duration (mean rounds)             27.21  27.50  40.21  38.69  +0.29   +12.71†  +11.19†  +1.52†
+Completion (% with winner)          100    100    100    100     0        0        0        0
+A−M first Charter +3.66 [+3.17, +4.15]; B−M +0.45 [+0.23, +0.67]; A−M scoreless −21.6 [−26.0, −17.1] pp.
+
+Censoring. Cestors chartering: R 91.7%, M 91.8%, A 97.8%, B 97.7%. Among attainers the first Charter is at 13.9 /
+13.9 / 18.0 / 14.8. Censoring is therefore not why A is later; longer games give more Cestors time to charter.
+Second active Lord attained 89.3 / 89.3 / 97.2 / 96.8%. Every game reached a City. Cestors reaching their own City:
+72.7 / 71.5 / 87.7 / 84.8%*. Median duration 27 / 27.5 / 40 / 39. A games over 40 rounds: 49.3% (B 35.3%, R 0%).
+
+3. EARLY-GAME INACTIVITY (single-Lord pre-Charter Developments; proxy for human waiting)
+Solo pre-Charter Developments: 14.6 (R, M), 18.3 (A), 15.1 (B). In A the increase is education: travelling to an
+institution 0.93 → 2.18*, enrolled 1.66 → 4.15*. Time at the Citadel and sponsoring is unchanged. Of the
+Developments: (a) no realized productive action and no education progress 8.82 → 11.39 (A)† and 9.21 (B)†; (b) no
+productive action legally available 0.73 / 0.79 / 0.83 (no significant change: the waiting is chosen, not forced);
+(c) education progressing 1.14 → 2.81 (A)*. Longest run without productive action 6.2 → 8.5 (A)*; B 6.2.
+Starting Village dormant rounds before Charter 10.5 → 14.4 (A)*. Lost Lord production 16.1 → 30.1 tokens (A)*,
+6.0 of it while studying. In A a ready Village waits a median 7.0 rounds (mean 7.4) for a Practitioner sponsor, and
+13.7 ready-Village Developments per Cestor have their capacity blocked. Inactivity longer than 15 solo Developments
+rises from 10.7% (M) to 22.0% of Cestors (A); worst case 35. B's opening is the same as M's.
+
+4. EDUCATIONAL ATTAINMENT AND USE (exploratory)
+                                      R      M      A      B
+Initiate / Practitioner / Exemplar  1.92/0.40/0.12  0.99/1.17/0.61  2.83/3.07/2.26  3.14/3.41/2.55
+Starting Lord final mastery          1.52   1.58   2.97   2.95
+Conjured → Practitioner+ (%)         0.0   14.8   33.5   29.8
+Conjured → Exemplar (%)              0.0    9.4   21.1   19.3
+Enrolments                           2.64   3.24   9.33  10.38
+Mastery AI swaps breadth for depth: Initiates −0.93*, Practitioner +0.77*, Exemplar +0.49*. Practitioner+ by class
+in M: Face 27.0%, Edge 25.3%, Corner 8.8%. Requirements raise all classes (A: 49 / 49 / 27%). Mandatory
+objectives: A 5.11 selected and 2.22 completed per Cestor; B 4.01 and 1.58. Mandatory Lord-rounds: A 26.7, B 31.1,
+about 60% of them travelling. Abandoned studies: none. Abandoned voluntary objectives ≤ 0.13.
+
+Does education become meaningful ability use? Not in M: ability activations per game fall 11.3 → 7.8*. The R AI
+trained Initiates in ability disciplines; the mastery AI deepens fewer disciplines (objective-Stamp activations
+4.6 → 1.0*). In A and B activations recover to 13.2–13.5 (+5.5* over M; about +2 over R). Potential gain per Cestor
+rises 2.5 → 9.2 / 8.9*, Essence 0.5 → 1.8 / 1.4*, and Guardian activations 0.03 → 0.30 / 0.28 per game*. Absolute
+use stays modest: most Exemplar levels serve as qualifications, not as abilities in play.
+
+5. MUNICIPAL QUALIFICATION (exploratory)
+B: built Towns wait a median 9.0 rounds (mean 8.4) for an Exemplar, with 19.0 Town-Developments per Cestor of
+delayed VP and 1.9 Towns never awarded by game end. A: the Practitioner sponsor usually already holds Exemplar by the
+time the Town is built (sponsor at Charter: L3 71.3%), so the wait is shorter (median 4.0, 2.9 Town-Developments).
+Charter → City 2.2 (M), 2.7 (A), 4.6 (B) rounds*. Qualifier deaths before City: 11 in A, 46 in B. Replacements by a
+present Lord: 14 and 32. Orphaned-Town assignments: 9 and 34. Exemplars are concentrated: 112 distinct Lords
+qualify 3,146 Cities in A (136 for 3,154 in B). 60.7% / 58.8% of qualifying Lords qualify three or more Cities
+(maximum 199 and 200 over the game). The qualifiers are starting Lords in 56.5% / 47.7% of cases. One Exemplar
+therefore unlocks Cities in bulk. If one Lord per City is intended, that would need a separate rule decision.
+
+6. ECONOMY AND EXPANSION (exploratory)
+Requirements also slow the Cestors' scaling: S2 lasts 9.9 (A) and 11.8 (B) Developments against 6.5 (M). Players
+keep building while they wait. Paid foundations 42.9 → 57.4 / 62.6*, new villages up, Charters 5.8 → 6.2 / 8.3*,
+Cities 4.8 → 5.2 / 5.3*. Post-Charter drought (≥5 Developments without a new foundation) 19.4% → 70.5% / 79.5%*:
+mature economies mainly accumulate while waiting. Final treasury 74 → 152 / 261*; B's gross production per
+Development 10.1 → 16.5*, with 4.1 living Lords. B accumulates surplus that it cannot convert into VP.
+
+7. COMPETITION (exploratory)
+Runner-up VP 5.8 → 6.3 (A)* / 6.1 (B). Winner's City 5 → 10 takes 6.2 → 10.4 / 9.6 rounds*. The first City founder
+wins 70.7% / 67.3% / 64.0% (no significant change). In A, Face wins fall 35.9% → 24.8%* and Edge wins rise to 27.0%*.
+Class inequality is 2.0 pp (A−M −4.5, CI crosses 0; A−B −5.8*). The magical − ordinary starting-Stamp win gap shrinks 21.0 → 6.3 pp*.
+B leaves inequality and the magical advantage as in M (7.8 pp; 21.0 pp).
+
+8. INTERPRETATION AND LIMITS
+1. Voluntary mastery is neutral for tempo but costs ability use. It is not a substitute for a rule incentive.
+2. The Practitioner Charter gate (A) works through early waiting. Solo, non-productive Developments rise about 30%,
+   and a fifth of Cestors spend more than 15 Developments alone before a Charter. This is the experience the
+   inactivity proxy is meant to warn about.
+3. The Exemplar City gate (B) keeps the opening and gives most of the educational and participation gains. Its
+   costs are long Town waits, a 39-round game and treasury surplus without a use.
+4. A's balance gains (class, magical gap) are its strongest argument. They come with A's tempo cost.
+Limits: one AI framework with fixed priorities, including REQ_ANTICIPATE 2 and qualifier assignment. AI players do
+not feel frustration, and inactivity is only a human-playtest proxy. Simulations cannot establish enjoyment.
+Bulk qualification follows the specified convention.
+
+9. OPTIONS FOR PI DECISION (none adopted)
+a. Discontinue A as specified. If the PI wants the Charter link, test a softer form (for example Practitioner
+   counted at enrolment, or a requirement only from the second Charter).
+b. Continue B with shorter waits: Exemplar as an alternative City path, or partial VP for an unqualified Town.
+c. Decide whether one Exemplar may qualify unlimited Cities (current convention), then retest.
+d. Bring B's opening and Town-waiting behaviour to human playtest.
+
+ARCHIVE experiments/playtest-017/: run.js, repro.txt, traceR.json, traceR-verify.txt, raw-M.json, raw-A.json,
+raw-B.json, runlog.txt, analyze.js, analysis.txt, REPORT.txt. Tests: tests/playtest-017-edu-advancement.test.js.

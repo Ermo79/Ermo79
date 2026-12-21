@@ -1,0 +1,5 @@
+Reference reproduction (settings off): 10 of 10 games identical to archived Playtest 014 B (seeds 5000–5009) after removing simVersion/rules and output-only trace fields; 5.1s. Not formal simulations.
+Instrumented reference replay (inactTrace only): 150 of 150 games identical to archived Playtest 014 B (seeds 5000–5149) after removing simVersion/rules and output-only trace fields; 69.8s. Not formal simulations.
+M: 150 games, errors 0, capped 0, unfinished 0, mean rounds 27.5, 62s
+A: 150 games, errors 0, capped 0, unfinished 0, mean rounds 40.2, 86s
+B: 150 games, errors 0, capped 0, unfinished 0, mean rounds 38.7, 119s
