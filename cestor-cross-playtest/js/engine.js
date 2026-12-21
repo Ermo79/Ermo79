@@ -94,6 +94,12 @@
     // completed Exemplar (level III) education with at least one Lord (permanent once achieved; no tie to a settlement or
     // sponsor; later Cities unaffected). 0 = off. openTrace = 1: output-only opening / concurrency records.
     lordCapBase: 1, cityMilestone: 0, openTrace: 0,
+    // EXPERIMENTAL (AI Playtest 019), reversible; 0 = off (Rulebook: VP = Cities). eduVP = 1: every actual completion of
+    // Exemplar (level III) education in a discipline grants one educational VP held by that Lord; when the Lord dies all of
+    // its educational VP are removed (any cause). Total VP = municipal VP + living educational VP; vpTarget is the
+    // threshold. The first-Exemplar milestone (cityMilestone) stays permanent. scoreTrace = 1: output-only score events,
+    // combat targeting and exposure records.
+    eduVP: 0, scoreTrace: 0,
     charterTypes: 4,
     // EXPERIMENTAL (AI Playtest 002), off by default: minimum ordinary production of an Initiate Stamp.
     // 0 = Playtest Edition 0.1 values. 1 = Edge/Face Initiate ordinary production raised from 0 to 1.
@@ -132,7 +138,7 @@
   const d6 = (st, k) => 1 + Math.floor(((k && st.rng && st.rng[k]) || st.rand)() * 6);
   // Generation II (PI Formal Rulings, 15 December 2026): elapsed-round conjuration and education, summoning sickness,
 // educational commitment. The Generation I engine is preserved in versions/generation-I/.
-const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-018';
+const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-019';
   const cellIdx = (x, y) => y * N + x;
   const anchorIdx = (x, y) => y * NA + x;
   const nodeId = (L, x, y) => L * NA * NA + y * NA + x;
@@ -705,6 +711,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-018';
       }
     }
     const taken = dmg - prevented;
+    if (st.rules.scoreTrace && prevented) { pstat(p, 'defPrevented', prevented); pstat(p, 'defPreventEvents'); }   // Playtest 019 measurement
     if (taken > 0) {
       target.life -= taken;
       pstat(p, 'damageTaken', taken);
@@ -721,6 +728,15 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-018';
     const p = st.players[lord.owner];
     pstat(p, 'deaths'); stat(st, 'deaths');
     if (killer) pstat(st.players[killer.owner], 'kills');
+    if (st.rules.eduVP || st.rules.scoreTrace) { lord.killedBy = killer ? killer.owner : null; lord.deathEx = Object.values(lord.stamps).filter(v => v >= 3).length;   // Playtest 019 records
+      pstat(p, 'death_' + (killer ? 'combat' : 'other')); pstat(p, 'death_' + archById(lord.arch).cls); pstat(p, 'death_L' + Math.max(0, ...Object.values(lord.stamps))); }
+    if (st.rules.eduVP && lord.eduVP > 0) {   // Playtest 019: all educational VP of this Lord are removed (once; never below zero)
+      const n = Math.min(lord.eduVP, p.eduVP || 0), before = p.vp, rk = vpRank(st, p), top = Math.max(...st.players.map(x => x.vp)), lead = st.players.filter(q => q.vp === top).map(q => q.idx);
+      lord.eduVP = 0; p.eduVP -= n; p.vp -= n; p.eduVPLost = (p.eduVPLost || 0) + n;
+      pstat(p, 'eduVPLost', n); pstat(p, 'eduVPLost_' + (killer ? 'combat' : 'other'), n); pstat(p, 'eduVPLossEvents'); if (n > (p.stats.eduVPLossMax || 0)) p.stats.eduVPLossMax = n;
+      if (killer) pstat(st.players[killer.owner], 'eduVPDestroyed', n);
+      log(st, `  ${p.name} loses ${n} educational Victory Point${n > 1 ? 's' : ''} (${before} → ${p.vp}).`, 'death', lord.owner);
+      scoreEvent(st, p, 'loss', -n, { l: lord.id, k: killer ? killer.owner : null, rk0: rk, rk1: vpRank(st, p), lead0: lead, cls: archById(lord.arch).cls }); }
     if (st.rules.eduCityReq && st.settlements.some(s => s.qualLord === lord.id && s.chartered && !s.cityAwarded)) pstat(p, 'qualDied');   // Playtest 017
     log(st, `☠ ${lordName(st, lord)} dies.`, 'death', lord.owner);
     if (lord.sponsorOf != null) {
@@ -914,7 +930,11 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-018';
       }
       done.add(a.id); stat(st, 'attacks'); pstat(st.players[a.owner], 'attacks');
       { const tp = st.players[t.owner], top = Math.max(...st.players.map(x => x.vp));   // Playtest 008 measurement: attacks on the VP leader
-        if (top > 0 && tp.vp === top) stat(st, 'attacksOnLeader'); else stat(st, 'attacksOnOther'); }
+        if (top > 0 && tp.vp === top) stat(st, 'attacksOnLeader'); else stat(st, 'attacksOnOther');
+        if (st.rules.scoreTrace) { const ap = st.players[a.owner], m = Math.max(0, ...Object.values(t.stamps));   // Playtest 019 measurement
+          pstat(ap, 'atk_L' + m); if (t.eduVP > 0) { pstat(ap, 'atk_edVP'); pstat(ap, 'atk_edVPsum', t.eduVP); }
+          pstat(ap, ap.vp > tp.vp ? 'atk_onLower' : ap.vp < tp.vp ? 'atk_onHigher' : 'atk_onEqual'); if (ap.vp === top && top > 0) pstat(ap, 'atk_byLeader');
+          if (ap._lastTarget === t.owner) pstat(ap, 'atk_repeatTarget'); ap._lastTarget = t.owner; pstat(tp, 'atk_received'); } }
       const tDecl = t.decl && !t.decl.invalid ? t.decl : null;
       if (tDecl && tDecl.type === 'attack' && tDecl.target === a.id && !done.has(t.id)) {
         done.add(t.id); stat(st, 'mutualAttacks');
@@ -1031,7 +1051,8 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-018';
     // Playtest 010: municipal upkeep, immediately after production (no effect when both rates are 0)
     if (st.rules.townUpkeep || st.rules.cityUpkeep) for (const p of ords) payUpkeep(st, p);
     // 3b education & conjuration progress (and AI decisions to enroll/conjure)
-    for (const p of ords) { CC.AI.devEducation(st, p); advanceEducation(st, p); }
+    for (const p of ords) { CC.AI.devEducation(st, p); advanceEducation(st, p); if (st.over) break; }
+    if (st.over) { for (const p of ords) recordConstruction(st, p, constructionStage(p)); return; }   // Playtest 019: victory by an Exemplar completion
     for (const p of ords) { CC.AI.devConjure(st, p); advanceConjuration(st, p); }
     // 3c development abilities and Situation offers (exchanges granted by an active card)
     for (const p of ords) CC.AI.devAbilities(st, p);
@@ -1346,6 +1367,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-018';
   }
   function advanceEducation(st, p) {
     for (const l of livingLords(st, p)) {
+      if (st.over) return;
       if (!l.study) continue;
       const slot = slotOf(st, l);
       if (!slot || slot.id !== l.study.slot) { abandonStudy(st, l, 'not at its enrollment slot'); continue; }
@@ -1365,6 +1387,12 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-018';
         if (l.study.target > 1 && p.firstCharter == null) pstat(p, 'eduPreCharter');
         pstat(p, 'stampL' + l.study.target + '_' + l.study.inst);
         if (st.rules.openTrace && p.firstL3 != null) pstat(p, 'stampPostL3_L' + l.study.target);   // Playtest 018 measurement
+        if (st.rules.eduVP && l.study.target === 3) {   // Playtest 019: one educational VP per Exemplar completion, held by this Lord
+          l.eduVP = (l.eduVP || 0) + 1; p.eduVP = (p.eduVP || 0) + 1; p.eduVPEarned = (p.eduVPEarned || 0) + 1; p.vp++;
+          pstat(p, 'eduVPEarned'); if (l.eduVP > (l.eduVPMax || 0)) l.eduVPMax = l.eduVP; if (p.eduVP > (p.stats.eduVPMax || 0)) p.stats.eduVPMax = p.eduVP;
+          log(st, `🎓 ${lordName(st, l)}'s Exemplar qualification is worth 1 Victory Point (${p.name}: ${p.vp}).`, 'edu', p.idx);
+          scoreEvent(st, p, 'ex', 1, { l: l.id, cls: archById(l.arch).cls });
+          checkWin(st, p); }
         if (st.rules.cityMilestone && l.study.target >= st.rules.cityMilestone && p.exMilestone == null) {   // Playtest 018
           p.exMilestone = st.round; p.exMilestoneLord = l.id; pstat(p, 'msAchieved'); if (p.firstCharter == null) pstat(p, 'msAchievedPreCharter');
           log(st, `🏛 ${p.name} achieves its educational milestone: ${lordName(st, l)} is an Exemplar.`, 'edu', p.idx); }
@@ -1602,18 +1630,31 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-018';
     checkCity(st, p, s);
     return true;
   }
+  // Playtest 019: competitive rank (1 = leader; ties share the better rank) and output-only score events
+  const vpRank = (st, p) => 1 + st.players.filter(q => q.vp > p.vp).length;
+  function scoreEvent(st, p, type, delta, extra) {
+    if (!st.rules.scoreTrace) return;
+    (st.scoreLog = st.scoreLog || []).push(Object.assign({ r: st.round, t: type, o: p.idx, d: delta, vps: st.players.map(q => q.vp), mu: st.players.map(q => q.muniVP || 0), ed: st.players.map(q => q.eduVP || 0) }, extra || {}));
+  }
+  // victory at the existing resolution point: immediately after the award that completes the triggering event; the
+  // first Cestor (in processing order) to reach the threshold wins and the game ends (existing convention)
+  function checkWin(st, p) {
+    if (p.vp >= st.rules.vpTarget && !st.over) { st.over = true; st.winner = p.idx; log(st, `🏆 ${p.name} reaches ${p.vp} Victory Points and wins in round ${st.round}.`, 'end', p.idx); }
+  }
   function checkCity(st, p, s) {
     if (!s.chartered || s.cityAwarded || settlementTypes(s).size < 8) return;
     if (st.rules.eduCityReq && !cityQualified(st, s)) return;   // Playtest 017 (experimental): awaiting an Exemplar
     if (st.rules.cityMilestone && p.exMilestone == null) { if (s.cityReadyAt == null) s.cityReadyAt = st.round; return; }   // Playtest 018: awaiting the milestone
     if (st.rules.eduCityReq) { s.cityQual = s.qualLord; const q = st.lords.find(x => x.id === s.qualLord); if (q) q.qualCities = (q.qualCities || 0) + 1; }
     s.kind = 'city'; s.cityAwarded = true; p.vp++; pstat(p, 'cities'); stat(st, 'cities');
+    if (st.rules.eduVP) p.muniVP = (p.muniVP || 0) + 1;   // Playtest 019: municipal VP kept separately
+    scoreEvent(st, p, 'city', 1);
     if (p.firstCity == null) { p.firstCity = st.round; p.treasAtCity = RES.reduce((t, r) => t + p.treasury[r], 0); }
     s.cityAt = st.round; (p.cityRounds = p.cityRounds || []).push(st.round);
     let card = '';
     if (st.archDeck.length) { const id = st.archDeck.shift(); p.templates.push(id); card = ` and draws ${archById(id).name}`; } else card = ' (Archetype pile empty — no card)';
     log(st, `🏙 ${s.name} becomes a CITY! ${p.name} earns a Victory Point (${p.vp})${card}.`, 'city', p.idx);
-    if (p.vp >= st.rules.vpTarget && !st.over) { st.over = true; st.winner = p.idx; log(st, `🏆 ${p.name} reaches ${p.vp} Victory Points and wins in round ${st.round}.`, 'end', p.idx); }
+    checkWin(st, p);
   }
 
   function bridgeCostFor(st, p, nearLords) {
@@ -1799,6 +1840,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-018';
         citDist0: p.citDist0, firstExchange: p.firstExchange == null ? null : p.firstExchange, firstRemote: p.firstRemote == null ? null : p.firstRemote,
         native: archById(p.startArch).custodians[2],
         fourthType: p.fourthType == null ? null : p.fourthType, firstL2: p.firstL2 == null ? null : p.firstL2, firstL3: p.firstL3 == null ? null : p.firstL3,
+        ...(st.rules.eduVP ? { muniVP: p.muniVP || 0, eduVP: p.eduVP || 0, eduVPEarned: p.eduVPEarned || 0, eduVPLost: p.eduVPLost || 0 } : {}),
         ...(st.rules.cityMilestone ? { exMilestone: p.exMilestone == null ? null : p.exMilestone, exMilestoneLord: p.exMilestoneLord == null ? null : p.exMilestoneLord } : {}),
         cityRounds: (p.cityRounds || []).slice(), devLog: (p.devLog || []).slice(), ...(p.upLog ? { upLog: p.upLog.slice() } : {}), ...(st.rules.eduTrace ? { eduObj: p.eduObj || null, ...(st.rules.aiMuniService ? { svcObj: p.svcObj || null } : {}), ...(st.rules.capTrace ? { ctDev: p.ctDev || [], ctSites: p.ctSites || [] } : {}), eduSnap: p.eduSnap || null } : {}), tradePartners: p.tradePartners ? [...p.tradePartners] : [],
         instsHeld: (() => { const h = new Set(); for (const l of livingLords(st, p)) for (const [i, v] of Object.entries(l.stamps)) if (v) h.add(i); return h.size; })(), treasAtCharter: p.treasAtCharter == null ? null : p.treasAtCharter, treasAtCity: p.treasAtCity == null ? null : p.treasAtCity,
@@ -1814,12 +1856,13 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-018';
       held: (() => { const h = new Set(); for (const l of st.lords) { const a = archById(l.arch); for (const [inst, lv] of Object.entries(l.stamps)) if (lv && a.wedges[inst]) h.add(a.name + ' — ' + a.wedges[inst].ability); }
         for (const p of st.players) for (const g of [p.guardian, ...p.ancestral]) if (g != null) h.add('Guardian · ' + archById(g).guardianName); return [...h]; })(),
       ...(st.rules.eduTrace ? { lordsLog: st.lords.map(l => ({ owner: l.owner, arch: l.arch, cls: archById(l.arch).cls, born: l.born, alive: l.alive, stamps: Object.assign({}, l.stamps), eduAcq: Object.assign({}, l.eduAcq || {}), ...(st.rules.eduCityReq || st.rules.inactTrace ? { id: l.id, qualCities: l.qualCities || 0, died: l.diedAt == null ? null : l.diedAt } : {}), ...(st.rules.lordTrace ? { grantInst: l.grantInst || null, died: l.diedAt == null ? null : l.diedAt, tFound: l.tFound == null ? null : l.tFound, nFound: l.nFound || 0, tSponsor: l.tSponsor == null ? null : l.tSponsor,
-        tAbility: l.tAbility == null ? null : l.tAbility, nAbility: l.nAbility || 0, vprod: l.vprod || 0, eduRounds: l.eduRounds || 0, activeRounds: l.activeRounds || 0, accRounds: l.accRounds || 0, prodRounds: l.prodRounds || 0 } : {}), ...(st.rules.charterConjure ? { conjStart: l.conjStart == null ? null : l.conjStart, conjSupp: !!l.conjSupp, died: l.diedAt == null ? null : l.diedAt } : {}), ...(st.rules.openTrace ? { conjStart: l.conjStart == null ? null : l.conjStart, died: l.diedAt == null ? null : l.diedAt } : {}) })) } : {}),
+        tAbility: l.tAbility == null ? null : l.tAbility, nAbility: l.nAbility || 0, vprod: l.vprod || 0, eduRounds: l.eduRounds || 0, activeRounds: l.activeRounds || 0, accRounds: l.accRounds || 0, prodRounds: l.prodRounds || 0 } : {}), ...(st.rules.charterConjure ? { conjStart: l.conjStart == null ? null : l.conjStart, conjSupp: !!l.conjSupp, died: l.diedAt == null ? null : l.diedAt } : {}), ...(st.rules.openTrace ? { conjStart: l.conjStart == null ? null : l.conjStart, died: l.diedAt == null ? null : l.diedAt } : {}), ...(st.rules.eduVP || st.rules.scoreTrace ? { eduVP: l.eduVP || 0, eduVPMax: l.eduVPMax || 0, killedBy: l.killedBy == null ? null : l.killedBy, deathEx: l.deathEx == null ? null : l.deathEx } : {}) })) } : {}),
+      ...(st.rules.scoreTrace ? { scoreLog: (st.scoreLog || []).slice() } : {}),
       stats: Object.assign({}, st.stats), abilityUse: Object.assign({}, st.abilityUse), unaffordable: Object.assign({}, st.unaffordable || {}), sitStats: JSON.parse(JSON.stringify(st.sitStats || {})),
     };
   }
 
-  Object.assign(CC, { payUpkeep, mastery, charterQualified, cityQualified, eduAdvance, msAdvance, supplementalConjure, grantInst, grantStamp,
+  Object.assign(CC, { payUpkeep, mastery, charterQualified, cityQualified, eduAdvance, msAdvance, checkWin, vpRank, supplementalConjure, grantInst, grantStamp,
     fmtList, ringRoom, forfeit, dormantVillages, removeSettlement, destroyFoundations, matchedTradeLords, touchesWater, onDesert, greatFlood,
     ordinarilyProduces, rawProduction, lordProd, SIM_VERSION, remoteEligible, remoteExchange, marketDistance, citadelRate, marketAllowed, situationOffer, bridgeBlocked, sitHooks, sitAny, sitLast, sitName, payAbility, canPayAbility,
     N, NA, LEVELS, RES, INSTS, INST_BY_NAME, INST_OF_RES, RES_COLOR, PHASES, PHASE_LABEL, PLAYER_COLORS, DEFAULT_RULES,

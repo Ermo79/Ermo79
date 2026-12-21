@@ -699,10 +699,14 @@
     if (st.rules.eduCharterReq || st.rules.eduCityReq) reqManage(st, p);                   // Playtest 017 mandatory qualification
     if (st.rules.cityMilestone) msManage(st, p);                                           // Playtest 018 milestone objective
     const roles = assignRoles(st, p, edu); if (edu) roles.edu = edu; if (svc) roles.svc = svc;
+    // Playtest 019 measurement (output only): enemy Lords holding educational VP, and whether any own active Lord can reach
+    // them under Law Zero (static passability for its Archetype) at all / within 30 MP, from start-of-movement positions
+    const edFoes = st.rules.scoreTrace ? st.lords.filter(o => o.alive && o.owner !== p.idx && o.eduVP > 0) : [], edReach = new Set(), edNear = new Set();
     for (const l of CC.livingLords(st, p).sort((a, b) => a.id - b.id)) {
       // Generation II: a newly materialized Lord rests (no plan, no movement, no Guardian)
       if (CC.isResting(l)) { l.task = { type: 'rest', stay: true, label: 'Resting (newly materialized)' }; continue; }
       const pr = CC.paths(st, l, false);
+      for (const o of edFoes) { const d = pr.dist[CC.nodeId(o.L, o.x, o.y)]; if (d < 1e9) { edReach.add(o.id); if (d <= 30) edNear.add(o.id); } }
       const task = planLord(st, p, l, pr, roles);
       l.task = task;
       if (st.rules.capTrace) ctLord(st, p, l, task, pr, roles);   // Playtest 015A trace
@@ -762,6 +766,7 @@
       }
       if (res.moved) CC.log(st, `${CC.lordName(st, l)} moves ${res.spent}/${mp} → ${CC.coordCode(CC.lordMacro(l))}${notes.length ? ' (' + notes.join(', ') + ')' : ''}. Task: ${task.label}.`, 'move', p.idx);
     }
+    if (edFoes.length) { CC.pstat(p, "acc_edTargets", edFoes.length); CC.pstat(p, "acc_edReach", edReach.size); CC.pstat(p, "acc_edNear", edNear.size); CC.pstat(p, "acc_rounds"); }   // Playtest 019
   };
 
 
@@ -905,6 +910,8 @@
 
   AI.declare = function (st, p) {
     const P = pers(p);
+    if (st.rules.scoreTrace) for (const l of CC.livingLords(st, p)) if (l.eduVP > 0) {   // Playtest 019 measurement: exposure of own scoring Lords
+      CC.pstat(p, 'expo_edLordRounds'); if (st.lords.some(o => o.alive && o.owner !== p.idx && CC.adjacentFp(o, l))) CC.pstat(p, 'expo_edAdjacent'); }
     for (const l of CC.livingLords(st, p)) {
       l.decl = { type: 'pass' };
       if (!CC.canAct(st, l, 'declare')) continue;   // Generation II: resting and enrolled Lords pass
@@ -924,6 +931,9 @@
         if (betray && st.rand() < (P.betray || 0)) { l.decl = { type: 'attack', target: betray.id }; CC.pstat(p, 'betrayals'); CC.stat(st, 'betrayals'); continue; }
         l.decl = Object.assign({ type: 'trade' }, l.agreement); continue;
       }
+      if (st.rules.scoreTrace && foes.length) {   // Playtest 019 measurement: does the existing AI single out scoring Lords?
+        CC.pstat(p, 'dec_withFoe'); const ed = foes.some(f => f.eduVP > 0); if (ed) CC.pstat(p, 'dec_withEdFoe');
+        if (attack) { CC.pstat(p, 'dec_attack'); if (ed) CC.pstat(p, 'dec_attackWithEdFoe'); if (attack.eduVP > 0) CC.pstat(p, 'dec_attackEd'); } }
       if (attack) { l.decl = { type: 'attack', target: attack.id }; continue; }
     }
   };
