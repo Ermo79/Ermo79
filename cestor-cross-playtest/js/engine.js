@@ -47,6 +47,12 @@
     // the price of every ordinary paid foundation in identical tokens of its own type. Free foundations (starting foundation,
     // ability and Situation placements) stay free; municipal production, bridges and the Citadel rate are unchanged.
     foundationCost: 1,
+    // EXPERIMENTAL (AI Playtest 008: Municipal Acceleration), reversible; 0 = unlimited (Rulebook default).
+    // Maximum ordinary PAID foundations a Cestor may install per Development, counted across all of its settlements, no
+    // carry-over. Counts paid village/town foundations (including those completing a Charter or City and replacements).
+    // Exempt: starting foundations, village cores, free Situation / ability foundations, bridges, Charters, Cities,
+    // conjuration. A failed attempt consumes nothing. Shared metropolitan foundations are not supported by the simulator.
+    foundationLimit: 0,
     charterTypes: 4,
     // EXPERIMENTAL (AI Playtest 002), off by default: minimum ordinary production of an Initiate Stamp.
     // 0 = Playtest Edition 0.1 values. 1 = Edge/Face Initiate ordinary production raised from 0 to 1.
@@ -85,7 +91,7 @@
   const d6 = (st, k) => 1 + Math.floor(((k && st.rng && st.rng[k]) || st.rand)() * 6);
   // Generation II (PI Formal Rulings, 15 December 2026): elapsed-round conjuration and education, summoning sickness,
 // educational commitment. The Generation I engine is preserved in versions/generation-I/.
-const SIM_VERSION = 'playtest-lab 2026-12-16 / generation-II';
+const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-008';
   const cellIdx = (x, y) => y * N + x;
   const anchorIdx = (x, y) => y * NA + x;
   const nodeId = (L, x, y) => L * NA * NA + y * NA + x;
@@ -860,6 +866,8 @@ const SIM_VERSION = 'playtest-lab 2026-12-16 / generation-II';
         a.decl.invalid = true; done.add(a.id); continue;
       }
       done.add(a.id); stat(st, 'attacks'); pstat(st.players[a.owner], 'attacks');
+      { const tp = st.players[t.owner], top = Math.max(...st.players.map(x => x.vp));   // Playtest 008 measurement: attacks on the VP leader
+        if (top > 0 && tp.vp === top) stat(st, 'attacksOnLeader'); else stat(st, 'attacksOnOther'); }
       const tDecl = t.decl && !t.decl.invalid ? t.decl : null;
       if (tDecl && tDecl.type === 'attack' && tDecl.target === a.id && !done.has(t.id)) {
         done.add(t.id); stat(st, 'mutualAttacks');
@@ -963,6 +971,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-16 / generation-II';
 
   function development(st) {
     const ords = order(st);
+    for (const p of ords) { p.preDevT = RES.reduce((t, r) => t + p.treasury[r], 0); p.preDevMuni = RES.reduce((t, r) => t + (p.stats['muni_' + r] || 0), 0); }   // Playtest 008 measurement
     // 3a production
     for (const p of ords) produce(st, p);
     // 3b education & conjuration progress (and AI decisions to enroll/conjure)
@@ -976,11 +985,31 @@ const SIM_VERSION = 'playtest-lab 2026-12-16 / generation-II';
     for (const p of ords) observeFourth(st, p);
     for (const p of ords) observeReady(st, p);
     // 3e construction & chartering
-    for (const p of ords) { CC.AI.devBuild(st, p); if (st.over) return; }
+    for (const p of ords) { const stg = constructionStage(p); CC.AI.devBuild(st, p); recordConstruction(st, p, stg); if (st.over) return; }
     for (const p of ords) observeDevelopment(st, p);
   }
   // Playtest 004 measurement: first round a non-chartered village of the Cestor has access to the Charter's number of distinct
   // types (installed foundations plus treasury types), Governance included, at the moment it occurs (no ring-room condition)
+  // Playtest 008 measurement (no effect on play): paid / free installations of this Development by the Cestor's stage
+  function recordConstruction(st, p, stg) {
+    const n = paidThisDev(st, p), f = p.devFreeRound === st.round ? p.devFree : 0, lim = st.rules.foundationLimit;
+    pstat(p, 'cDev_' + stg); pstat(p, 'cPaid_' + stg, n); if (f) pstat(p, 'cFree_' + stg, f);
+    if (lim > 0 && n >= lim) pstat(p, 'cAtLimit_' + stg);
+    for (const k of [4, 8, 12]) if (n >= k) pstat(p, 'cGe' + k + '_' + stg);
+    if (n > (p.stats.cMaxDev || 0)) p.stats.cMaxDev = n;
+    // tokens retained because the allowance prevented otherwise affordable, placeable foundations (per type: min(held/cost, blocked))
+    const blk = p.devBlkRound === st.round ? p.devBlk : {}; let kept = 0;
+    for (const [r, c] of Object.entries(blk)) kept += Math.min(Math.floor(p.treasury[r] / st.rules.foundationCost), c) * st.rules.foundationCost;
+    if (kept) pstat(p, 'cRetained_' + stg, kept);
+    // a Development without any placement, classified by the AI's construction outcomes this Development
+    const fl = p.devFlagRound === st.round ? p.devFlags : {};
+    if (!n && !f) { const why = fl.situation ? 'situation' : fl.resources ? 'resources' : fl.placement ? 'placement' : fl.sponsorshipStudy ? 'education' : fl.sponsorship ? 'sponsorship' : 'nothingMissing'; pstat(p, 'cIdle_' + why); pstat(p, 'cIdle_' + why + '_' + stg); }
+    const own = st.settlements.filter(s => s.owner === p.idx && s.chartered).length;
+    const cls = c => st.lords.filter(l => l.alive && l.owner === p.idx && archById(l.arch).cls === c).length;
+    const muni = RES.reduce((t, r) => t + (p.stats['muni_' + r] || 0), 0) - (p.preDevMuni || 0);
+    (p.devLog = p.devLog || []).push([st.round, +stg[1], n, f, RES.map(r => p.treasury[r]), p.vp, p.preDevT == null ? null : p.preDevT, kept, own, muni,
+      capacity(st, p), p.conjuring.length, [cls('Corner'), cls('Edge'), cls('Face')], st.lords.filter(l => l.alive && l.owner === p.idx && l.study).length, p.stats.stamps || 0]);
+  }
   function observeFourth(st, p) {
     if (p.fourthType != null || p.firstCharter != null && p.firstCharter < st.round) return;
     if (st.settlements.some(s => s.owner === p.idx && s.kind === 'village' && !s.chartered && (() => {
@@ -1248,6 +1277,20 @@ const SIM_VERSION = 'playtest-lab 2026-12-16 / generation-II';
     log(st, `${p.name} exchanges ${n} ${from} for 1 ${to} (${label}).`, 'situation', p.idx); return true;
   }
 
+  // Playtest 008: per-Development allowance of ordinary paid foundations (Infinity when unlimited)
+  function paidThisDev(st, p) { return p.devPaidRound === st.round ? p.devPaid : 0; }
+  function foundationAllowance(st, p) { const lim = st.rules.foundationLimit; return lim > 0 ? Math.max(0, lim - paidThisDev(st, p)) : Infinity; }
+  // measurement: why a paid installation of `res` at `s` would fail now, in the engine's own check order (null = it would succeed)
+  function installBlockReason(st, p, s, res) {
+    if (!canInstall(st, p, s)) return 'sponsorship';
+    if (sitAny(st, 'noConstruction')) return 'situation';
+    if (foundationAllowance(st, p) <= 0) return 'limit';
+    if (p.treasury[res] < st.rules.foundationCost) return 'resources';
+    if (!ringCells(s.x, s.y).some(([cx, cy]) => foundationCellOk(st, s.L, cx, cy, s))) return 'placement';
+    return null;
+  }
+  // a Cestor's own construction stage, by its own milestones
+  function constructionStage(p) { const c = (p.cityRounds || []).length; return p.firstCharter == null ? 'S1' : c === 0 ? 'S2' : c < 5 ? 'S3' : 'S4'; }
   function canInstall(st, p, s) {
     if (s.owner !== p.idx || s.kind === 'ghost') return false;
     if (s.chartered) return true;
@@ -1257,12 +1300,15 @@ const SIM_VERSION = 'playtest-lab 2026-12-16 / generation-II';
   // free === 'situation': granted by a Situation card (no cost, no Lord presence, ignores construction bans)
   function installFoundation(st, p, s, res, free) {
     if (free === 'situation') { if (s.owner !== p.idx || s.kind === 'ghost') return false; }
-    else { if (!canInstall(st, p, s)) return false; if (sitAny(st, 'noConstruction')) return false; }
+    else { if (!canInstall(st, p, s)) return false; if (sitAny(st, 'noConstruction')) return false;
+      if (!free && foundationAllowance(st, p) <= 0) { pstat(p, 'foundLimitRefused'); return false; } }   // Playtest 008 (engine-level; free ability foundations are exempt)
     const cost = free ? 0 : st.rules.foundationCost;
     if (p.treasury[res] < cost) return false;
     const cell = ringCells(s.x, s.y).find(([cx, cy]) => foundationCellOk(st, s.L, cx, cy, s));
     if (!cell) { pstat(p, 'ringFull'); return false; }
     p.treasury[res] -= cost;
+    if (!free) { if (p.devPaidRound !== st.round) { p.devPaidRound = st.round; p.devPaid = 0; } p.devPaid++; }
+    else { if (p.devFreeRound !== st.round) { p.devFreeRound = st.round; p.devFree = 0; } p.devFree++; }
     // Playtest 006 measurements (no effect on play): paid vs free, spending by type and stage, rebuilding, per-round activity
     const stage = p.firstCharter == null ? 'Pre' : p.firstCity == null ? 'Mid' : 'Post';
     if (!free) { pstat(p, 'paidFound'); pstat(p, 'buildSpend', cost); pstat(p, 'buildSpend_' + res, cost); pstat(p, 'buildSpend' + stage, cost); pstat(p, 'paidFound' + stage);
@@ -1485,7 +1531,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-16 / generation-II';
         citDist0: p.citDist0, firstExchange: p.firstExchange == null ? null : p.firstExchange, firstRemote: p.firstRemote == null ? null : p.firstRemote,
         native: archById(p.startArch).custodians[2],
         fourthType: p.fourthType == null ? null : p.fourthType, firstL2: p.firstL2 == null ? null : p.firstL2, firstL3: p.firstL3 == null ? null : p.firstL3,
-        cityRounds: (p.cityRounds || []).slice(), tradePartners: p.tradePartners ? [...p.tradePartners] : [],
+        cityRounds: (p.cityRounds || []).slice(), devLog: (p.devLog || []).slice(), tradePartners: p.tradePartners ? [...p.tradePartners] : [],
         instsHeld: (() => { const h = new Set(); for (const l of livingLords(st, p)) for (const [i, v] of Object.entries(l.stamps)) if (v) h.add(i); return h.size; })(), treasAtCharter: p.treasAtCharter == null ? null : p.treasAtCharter, treasAtCity: p.treasAtCity == null ? null : p.treasAtCity,
         starterFate: (() => { const v = st.settlements.find(x => x.starter && (x.owner === p.idx || x.formerOwner === p.idx)); return !v ? 'removed' : v.kind === 'ghost' ? 'ghost' : v.chartered ? 'chartered' : 'village'; })(),
       })),
@@ -1507,7 +1553,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-16 / generation-II';
     archById, makeRng, shuffle, macroOf, coordCode, lawZero, footprintCells, overlaps, adjacentFp, ringCells, anchorIdx, cellIdx, nodeId, nodeL, nodeX, nodeY,
     newGame, stepPhase, stepRound, runToEnd, summary, log, stat, pstat,
     passFor, paths, pathTo, moveAlong, baseMovement, lordAt, settlementAtCore, foundationAt, settlementTypes, capacity, livingLords,
-    canClaimSite, ringQuality, foundationCellOk, enroll, startConjure, citadelEligible, citadelExchange, canInstall, installFoundation,
+    canClaimSite, ringQuality, foundationCellOk, enroll, startConjure, citadelEligible, citadelExchange, canInstall, installFoundation, foundationAllowance, installBlockReason, constructionStage, paidThisDev,
     charterEligible, petitionCharter, buildBridge, bridgeCostFor, ordinaryMod, abilityVal, abilityLevel, canUse, markUse, friendsAdjacent,
     lordName, lordMacro, slotOf, order, isResting, isEnrolled, canAct, abilityEligible, abandonStudy, guardianReady, advanceConjuration, advanceEducation, produce, resolution, development, movement, negotiation, declaration, checkCity, fmtRes, declText, emptyTreasury, sitFlag, sitMod, inNative, onOwnSettlement, killLord, applyDamage,
   });

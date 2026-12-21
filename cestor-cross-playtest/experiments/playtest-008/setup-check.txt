@@ -1,0 +1,1 @@
+Complete starting state identical across A, B, C and D: 400 of 400 seeds.

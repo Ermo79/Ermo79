@@ -173,15 +173,39 @@
   const NAMES_B = ['ward', 'holm', 'stead', 'mere', 'gate', 'cross', 'hollow', 'reach', 'mount', 'fold', 'haven', 'brook', 'spire', 'field'];
   function townName(st) { return NAMES_A[Math.floor(st.rand() * NAMES_A.length)] + NAMES_B[Math.floor(st.rand() * NAMES_B.length)]; }
 
+  // Playtest 008 measurement only: each (settlement, missing type) the construction step considers, once per Development,
+  // with its outcome. Pairs once blocked by the allowance are remembered to count deferred installations.
+  function demand(st, p, s, r, why) {
+    const stg = CC.constructionStage(p), key = s.id + ':' + r;
+    if (why === 'sponsorship') { const l = st.lords.find(x => x.id === s.sponsor && x.alive); if (l && l.study) why = 'sponsorshipStudy'; }
+    CC.pstat(p, 'dem_' + why); CC.pstat(p, 'dem_' + why + '_' + stg);
+    if (s.chartered) CC.pstat(p, 'demTown_' + why);
+    if (p.devFlagRound !== st.round) { p.devFlagRound = st.round; p.devFlags = {}; }
+    p.devFlags[why] = true;
+    if (why === 'limit') { if (p.devBlkRound !== st.round) { p.devBlkRound = st.round; p.devBlk = {}; } p.devBlk[r] = (p.devBlk[r] || 0) + 1; }
+    // unique (settlement, type) pairs: each counted once per outcome over the game, however often it recurs
+    p.demSeen = p.demSeen || {};
+    if (!p.demSeen.any) p.demSeen.any = new Set();
+    if (!p.demSeen.any.has(key)) { p.demSeen.any.add(key); CC.pstat(p, 'demU_requested'); }
+    if (!p.demSeen[why]) p.demSeen[why] = new Set();
+    if (!p.demSeen[why].has(key)) { p.demSeen[why].add(key); CC.pstat(p, 'demU_' + why); }
+    p.limBlocked = p.limBlocked || new Set();
+    if (why === 'limit' && !p.limBlocked.has(key)) { p.limBlocked.add(key); CC.pstat(p, 'limUniquePairs'); }
+    if (why === 'installed' && p.limBlocked.has(key)) { p.limBlocked.delete(key); CC.pstat(p, 'limDeferredInstalled'); }
+  }
   AI.devBuild = function (st, p) {
     const sets = ownSettlements(st, p).sort((a, b) => (b.chartered - a.chartered) || (CC.settlementTypes(b).size - CC.settlementTypes(a).size));
     for (const s of sets) {
-      if (s.kind === 'city' || !CC.canInstall(st, p, s)) continue;
+      if (s.kind === 'city') continue;
+      if (!CC.canInstall(st, p, s)) { for (const r of missing(s)) demand(st, p, s, r, 'sponsorship'); continue; }
       const miss = missing(s).sort((a, b) => (b === 'Governance') - (a === 'Governance'));
       for (const r of miss) {
-        if (p.treasury[r] < st.rules.foundationCost) continue;
-        // villages: only install charter-useful types beyond Governance if Governance is installable/installed
-        CC.installFoundation(st, p, s, r);
+        // Playtest 008: the AI respects the remaining per-Development allowance (unlimited by default); order and priorities unchanged
+        // a pair counts as prevented by capacity only when it is otherwise affordable and placeable (exclusive capacity prevention)
+        if (CC.foundationAllowance(st, p) <= 0) { const w = p.treasury[r] < st.rules.foundationCost ? 'resources' : CC.ringRoom(st, s) > 0 ? 'limit' : 'placement'; demand(st, p, s, r, w); continue; }
+        if (p.treasury[r] < st.rules.foundationCost) { demand(st, p, s, r, 'resources'); continue; }
+        const why = CC.installBlockReason(st, p, s, r);
+        if (CC.installFoundation(st, p, s, r)) demand(st, p, s, r, 'installed'); else demand(st, p, s, r, why || 'other');
         if (st.over) return;
       }
       if (CC.charterEligible(st, s)) CC.petitionCharter(st, p, s, townName(st));

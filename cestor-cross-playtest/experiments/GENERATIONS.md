@@ -36,7 +36,7 @@ Generation II implements the PI's Formal Rulings of 15 December 2026 and the Gen
 
 | Step | Status | Location |
 |---|---|---|
-| Corrected simulator | Done | `../js/`, tests in `../tests/` (20 passing) |
+| Corrected simulator | Done | `../js/`, tests in `../tests/` (20 passing; 4 more for the Playtest 008 setting) |
 | Independent verification | Done | `generation-II-baseline/verification/` |
 | New control baseline (G1–G6) | Done | `generation-II-baseline/` |
 | Revalidation of 1·8, 1·10 and 2·6 | Done | `generation-II-baseline/REPORT.txt` §5 |
@@ -44,4 +44,4 @@ Generation II implements the PI's Formal Rulings of 15 December 2026 and the Gen
 | Playtest | Topic | Location |
 |---|---|---|
 | Gen II baseline | Corrective implementation and baseline validation | `generation-II-baseline/` |
-| 008 | Municipal acceleration (foundation limit per Development) | `playtest-008/` |
+| 008 | Municipal acceleration (foundation limit per Development; 4 conditions, 1,600 games; experimental setting `foundationLimit`, default unlimited, not adopted) | `playtest-008/` (REPORT.txt) |

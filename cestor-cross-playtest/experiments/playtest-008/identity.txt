@@ -1,0 +1,4 @@
+Control reproduction (raw-A.json vs Generation II G1): 400 of 400 games identical in every recorded field and counter.
+Starting configuration identical, B vs A: 400 of 400 (setup signature + personalities, Archetypes, Stamps, seats, First Cestor).
+Starting configuration identical, C vs A: 400 of 400 (setup signature + personalities, Archetypes, Stamps, seats, First Cestor).
+Starting configuration identical, D vs A: 400 of 400 (setup signature + personalities, Archetypes, Stamps, seats, First Cestor).

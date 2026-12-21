@@ -1,0 +1,30 @@
+playtest-lab 2026-12-15 cases 20 winner 16
+ cities from towns chartered in an earlier round: 171 of 171 ; same-round charters: 12 ; via village charter: 0
+ Cities: mean 8.6 [8–10]
+ Towns at SOR: mean 10.8 [8–19]
+ types missing per Town: mean 2.5 [1–4]
+ distinct missing types: mean 2.9 [1–4]
+ treasury SOR: mean 246.2 [44–538]
+ production: mean 59.9 [38–111]
+ paid foundations: mean 25.6 [9–45]
+ free: mean 0.0 [0–0]
+ Lords: mean 9.7 [6–17]
+ villages: mean 0.1 [0–2]
+ citadel exchanges: mean 22.9 [13–30]
+ town age (rounds since Charter): mean 7.1 [3.25–12.875]
+ exchanges at AI guard 30: 5 ; bottleneck held 0 at SOR in all missing types: 18
+playtest-lab 2026-12-21 cases 27 winner 20
+ cities from towns chartered in an earlier round: 234 of 235 ; same-round charters: 29 ; via village charter: 1
+ Cities: mean 8.7 [8–10]
+ Towns at SOR: mean 10.1 [7–20]
+ types missing per Town: mean 2.4 [1–3.95]
+ distinct missing types: mean 2.5 [1–4]
+ treasury SOR: mean 244.6 [72–580]
+ production: mean 59.2 [33–104]
+ paid foundations: mean 26.2 [9–48]
+ free: mean 0.0 [0–0]
+ Lords: mean 7.6 [4–12]
+ villages: mean 0.0 [0–0]
+ citadel exchanges: mean 20.5 [8–30]
+ town age (rounds since Charter): mean 7.0 [3.2857142857142856–15.25]
+ exchanges at AI guard 30: 4 ; bottleneck held 0 at SOR in all missing types: 24

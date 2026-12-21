@@ -1,0 +1,1034 @@
+CESTOR CROSS — AI PLAYTEST 008: THE MUNICIPAL ACCELERATION EXPERIMENT
+==========================================================================================================
+
+Principal Investigator: Jeremy M. Smith
+Research generation:    Generation II
+Simulator:              playtest-lab 2026-12-21 / generation-II / experiment-008
+Rules revision:         Official Rulebook, Playtest Edition 0.1, as amended by the PI Formal Rulings of
+                        15 December 2026 (Generation II). Provisional readings E1–E5 (Amendment Register,
+                        Generation II, Part E) remain provisional and unchanged.
+Supporting references:  Archetype Master Matrix V2; Situation Card Deck Version Three; Playtests 001–007
+                        (Generation I); Generation II validation (experiments/generation-II-baseline/).
+Design:                 4 conditions × 400 four-Cestor games = 1,600 games; seeds 5000–5399 in every condition.
+                        Foundation cost 1, Citadel 3:1. One independent variable: the construction allowance.
+Date:                   21 December 2026
+Archive:                experiments/playtest-008/
+
+With this experiment the formal research programme reaches 13,600 simulated games, the PI's figure,
+which excludes supplemental diagnostic runs. Generation II validation (G1–G6) contributed 2,400 and
+Playtest 008 contributes 1,600.
+
+Conventions. "U" = unlimited (control). Differences are limited − unlimited (or the stated pair), as paired
+whole-seed bootstrap means with 95% intervals. "*" = the 95% interval excludes zero. "†" = the Bonferroni
+interval for six comparisons (99.17%) also excludes zero. Every table marked "(analysis.txt)" is copied
+verbatim from the analysis output.
+
+
+==========================================================================================================
+1. EXECUTIVE SUMMARY
+==========================================================================================================
+
+Question. Can limiting how many paid foundations a Cestor installs per Development regulate late-game
+municipal expansion without delaying the opening?
+
+Answer. Yes, with one important cost.
+
+- The opening is untouched. The limit has no effect on development before the Municipal Charter. Paired by
+  seed and seat, 99.4% of Cestors under limit 8 found their first Charter in exactly the same round as in the
+  control. 95.0% found their first City in the same round. The first Charter in the game (8.83) and the first
+  City in the game (14.48) are identical in all four conditions.
+- The late game slows, in proportion to the limit. The winner's fifth-to-tenth City interval is:
+  3.87 (U), 4.75 (12), 6.04 (8), 11.60 (4) rounds.
+  Every one of the six pairwise comparisons is significant at the Bonferroni level.
+- Mass completions disappear. The largest one-round City burst per game averages 3.46 / 2.71 / 2.11 / 1.35.
+  Games containing a round in which one Cestor completes five or more Cities: 14.8% / 2.5% / 0.8% / 0%.
+- Participation improves strongly and monotonically.
+  - Scoreless non-winners: 55.4% / 48.3% / 40.7% / 17.0%.
+  - Runner-up VP: 4.48 / 5.03 / 5.67 / 7.09.
+  - Cestors reaching a City: 58.4% / 63.8% / 69.5% / 87.3%.
+  - Games become longer: 22.46 / 23.70 / 25.52 / 34.38 rounds.
+- Balance does not improve. Class, Archetype, Stamp and native-level inequality are statistically
+  unchanged under every limit. Face still wins about 44%; the Face − Corner gap is 27–30 pp.
+- Treasuries grow: the PI's stated concern is confirmed.
+  - Unspent tokens at game end per Cestor: 123 / 159 / 211 / 524.
+  - About 78% of everything produced is never spent, even in the control; under limit 4 it is 85%.
+  - The limit restricts the conversion of wealth into infrastructure. It does not restrain municipal
+    production, which increases, because more Cestors charter more Towns over longer games.
+  - This is direct evidence for Playtest 009 (municipal production).
+- Strategic diversity barely moves.
+  - Education and private trade are unchanged. The AI does not substitute them for blocked construction;
+    this is a documented AI limitation.
+  - Conflict rises: attacks per 10 rounds are 1.85 / 2.06 / 2.38 / 4.96.
+  - Ability use rises: 25 / 25 / 29 / 36 distinct abilities.
+  - Free-foundation sources (Abyss Eater, the Weavery Stamp) gain under limit 4. This is suggestive at the
+    95% level, not Bonferroni-significant.
+- On the PI's hypothesis:
+  - The evidence supports 8 as the most balanced of the three tested limits.
+  - Limit 12 is a mild, rarely binding regulator, not a useless one: it binds in 7% of Developments, and
+    48% of Cestors never reach it.
+  - Limit 4 over-restricts: games are +53% longer, 85% of production is unspent, 24% of Cestors are blocked
+    between Charter and first City, and every City interval flattens to about two rounds.
+  - None of the limits addresses class or Archetype imbalance.
+- No material implementation error was found in the audit. The 8–10-City rounds are a legitimate
+  consequence of the rules. One latent defect in the new setting was found and corrected: free ability
+  foundations were not formally exempt. It had no effect on any game (see §23).
+
+Recommendation (subject to PI approval):
+- Keep the construction allowance as an experimental lever, with 8 as the leading candidate.
+- Do not adopt it permanently yet.
+- Run Playtest 009 (municipal production) next. A later combined condition (limit 8 plus reduced municipal
+  production) should test whether the two levers together solve pacing and treasury accumulation.
+
+
+==========================================================================================================
+2. GENERATION II PREREQUISITE VERIFICATION
+==========================================================================================================
+
+Generation II validation is complete (commit 7215fa1, experiments/generation-II-baseline/REPORT.txt).
+Before the experiment started, the simulator was confirmed to enforce every approved PI ruling:
+
+ Ruling                                                   Status   Verified by
+ Full elapsed conjuration durations                       yes      test: all 26 Archetypes born R + duration
+ Corner 1 / Edge 2 / Face 3 elapsed rounds                yes      same test, against Matrix V2 durations
+ Summoning sickness for the entire materialization round  yes      tests: rests; engine voids negotiation and
+                                                                   declaration; active from the next round
+ Starting Lords exempt                                    yes      test
+ Approved educational timing and participation            yes      tests: Initiate 1 / Practitioner +2 /
+                                                                   Exemplar +3 at all 8 Institutions;
+                                                                   3 slots per Institution
+ Immediate abandonment on leaving the enrollment slot     yes      test
+ Production timing (3a before education/conjuration)      yes      full-game invariant test, 24 seeds
+ Conjuration capacity and pending-slot reservation        yes      tests: R2, R3, reusable templates
+ Situation durations and educational Situations           yes      tests: #9, #26, #3, #30, #54
+ Marketplace (Citadel) eligibility                        yes      resting/enrolled Lords refused; remote 0
+ Declaration and Resolution timing                        yes      engine forces "pass" for ineligible Lords
+ Institutional/Guardian frequency restrictions            yes      used-sets cleared only at round start
+
+Test suites:
+- tests/generation-II-temporal.test.js: 20 of 20 pass.
+- tests/playtest-008-foundation-limit.test.js (new): 4 of 4 pass.
+
+Proposed educational rulings were not treated as approved. Readings E1–E5 stay provisional. The rule
+switch enrolledReactiveAbilities keeps its default (false).
+
+Control reproduction: condition A (unlimited) reproduces Generation II G1 game for game, identical in every
+recorded field and counter in 400 of 400 games. The new Playtest 008 measurement counters are excluded from
+that comparison because they do not exist in G1.
+
+Starting configuration: the complete initial-state hash is identical across A–D for 400 of 400 seeds. The
+hash covers terrain, blocks, gnome cells, settlements, Lords, treasuries, personalities, First Cestor, and
+the full Situation and Archetype deck order. Personalities, starting Archetypes, Stamps and seats match.
+
+Generation I results are kept as historical research under Rulebook 0.1. Differences between Generation I
+and Generation II are not attributed to this experiment (§20).
+
+
+==========================================================================================================
+3. PRELIMINARY MUNICIPAL ACCELERATION AUDIT
+==========================================================================================================
+
+The full audit is in audit/AUDIT.txt, with per-case data in audit/cases.jsonl and the table in
+audit/table.txt.
+
+Scope. Every Cestor-round in which one Cestor completed 8 or more Cities, in seeds 5000–5399:
+- 20 Generation I cases: PT007 A1–A5 and B5, replayed with the preserved Generation I engine.
+- 27 Generation II cases: G1–G6.
+
+Each case was replayed, with snapshots at the start of the round, after production, before construction and
+after construction.
+
+Chain traced. The eleven links were checked against the Rulebook and the PI rulings:
+village establishment → foundations → Charter → municipal production → capacity → conjuration →
+materialization → summoning sickness → further sponsorship → City → City-sponsored expansion.
+All implemented links behave as the rules require. City-sponsored neighbouring villages, which the Rulebook
+allows, are not implemented (0 occurrences). That limitation cannot create acceleration.
+
+What the multi-City rounds are:
+- Whether the Cities were previously established Towns: yes, almost always.
+  - Generation I: 171 of 171 Cities came from Towns chartered in earlier rounds; mean Town age 7.1 rounds.
+  - Generation II: 234 of 235 came from earlier Towns; mean age 7.0. One came through a same-round village
+    charter (G6 game 136).
+- Whether they were newly established settlements: no. None was founded that round.
+- Foundations installed that Development: 25.6 on average in Generation I (range 9–45) and 26.2 in
+  Generation II (range 9–48). Free foundations: 0.
+- How the Cestor obtained the types:
+  - Towns waited for the same 1–4 types (2.5 missing per Town on average). In 18 of 20 Generation I cases
+    and 24 of 27 Generation II cases, the Cestor held zero of every bottleneck type at the start of the round.
+  - Municipal production had built a treasury of 246 tokens on average (44–538 in Generation I).
+  - One Lord (a starting Lord or one at least two rounds old, never newborn) then made 8–30 Citadel
+    exchanges at 3:1 in a single visit.
+  - All the waiting Towns completed in step 3e of the same Development.
+
+Examples:
+- A3 g145, r25: 13 Towns all missing Essence and Potential; 326 tokens; 24 exchanges; 20 paid; 10 Cities.
+- A5 g146, r29: 14 Towns all missing Knowledge; 528 tokens; 13 exchanges; 10 paid; 10 Cities.
+- Generation II G2 g197, r23: 13 Towns; 30 exchanges; 30 paid; 10 Cities.
+
+Errors examined and excluded:
+- premature production;
+- newborn or resting contributors;
+- same-phase City sponsorship;
+- double-counted Cities;
+- illegal unsponsored construction (Towns legitimately need no resident Lord);
+- exchanges beyond the rules (multiple exchanges per visit are allowed);
+- free-foundation contributions.
+
+Conclusion. The mechanism is a legitimate interaction of the approved rules:
+- no per-round construction limit;
+- Towns build without a resident sponsor;
+- unrestricted Citadel exchange;
+- an immediate City award;
+- sustained municipal production.
+
+No material implementation error was found, and the experiment proceeded. The construction allowance acts
+directly on the converting step, the single Development in which the stockpiled types are installed.
+
+
+==========================================================================================================
+4. IMPLEMENTATION AND EXPERIMENTAL CONFIGURATION
+==========================================================================================================
+
+The setting. rules.foundationLimit in js/engine.js gives the maximum number of ordinary paid foundations a
+Cestor may install per Development:
+- It is cumulative across all of that Cestor's settlements.
+- Unused allowance does not carry over.
+- The default is 0, meaning unlimited. Nothing in the Rulebook, GDB, World Bible, Matrix or Situation
+  manuscript was changed.
+
+Counted against the allowance: paid village and Town foundations, including the foundation that completes a
+Charter or a City, and paid replacements of destroyed foundations.
+
+Exempt:
+- starting foundations and cores;
+- free Situation foundations and free ability foundations (both recorded separately);
+- bridges, Charters, City awards and conjuration.
+
+A failed attempt consumes nothing. A refusal leaves the treasury and the board unchanged (tested).
+
+Enforcement is in the engine, independent of the AI. installFoundation() refuses a paid foundation once the
+allowance is spent. The AI checks the allowance first and stops, so the engine refused nothing in any of
+the 1,600 games. No Development exceeded its limit; the largest paid count in one Development was 12 / 8 / 4.
+
+AI behaviour. The AI was not given new strategies:
+- It keeps its Generation II priorities. Settlements are processed chartered first, then by most types,
+  with Governance first within a settlement.
+- When the allowance is exhausted it stops building for that Development.
+- Ordering effects follow from this order (§22, Q27). The allowance goes first to the Towns nearest to City
+  completion. 95–97% of allowance-blocked installation instances occur at villages.
+- Citadel purchasing is not allowance-aware: the AI may still buy bottleneck types it cannot place that
+  Development.
+
+Recording, measurement only (no effect on play):
+- Every installation attempt is classified once, by its first applicable obstacle: installed, or prevented
+  by sponsorship (sponsor absent, or absent because enrolled), a Situation prohibition, the allowance,
+  resources, or placement.
+- "Prevented exclusively by the allowance" means the type was affordable, a legal ring cell existed and the
+  sponsor was present.
+- Unique (settlement, type) pairs are counted once per outcome, separately from per-Development instances.
+- A per-Development log records, for each Cestor:
+  - paid and free foundations;
+  - treasury by type before and after;
+  - tokens retained because of the allowance;
+  - chartered count, municipal production, capacity and conjurations;
+  - living Lords by class, enrolled Lords and Stamps.
+
+Configuration:
+
+ Condition   foundationLimit   Games   Seeds        Runtime   Errors   Unfinished
+ A Control   0 (unlimited)     400     5000–5399    118 s     0        0
+ B           12                400     5000–5399    152 s     0        0
+ C           8                 400     5000–5399    186 s     0        0
+ D           4                 400     5000–5399    378 s     0        0
+
+Fixed for all conditions: 4 Cestors; personalities Builder, Balanced, Warlord and Merchant, shuffled per game
+by the Generation II seed rule; random starters; full Situation deck; 10 VP; 400-round cap; foundation cost 1;
+Citadel 3:1. All Generation I experimental switches are off: initiateOrdinaryMin, remoteCitadel,
+magicInitiateReduce and universalInitiate are all 0.
+
+Archive (experiments/playtest-008/):
+- run.js (configuration), raw-A..D.json, run-A..D.log;
+- identity.js and identity.txt (control reproduction);
+- setup-check.js and setup-check.txt;
+- analyze.js and analysis.txt (all tables; 2,000 resamples; seed 20261221);
+- build-report.py and report-template.txt (this report);
+- audit/ (reconstruct.js, run-audit.sh, cases.jsonl, aggregate.txt, table.txt, AUDIT.txt).
+
+Code changes: js/engine.js (setting, enforcement, measurement) and js/ai.js (stop at the allowance; demand
+classification). tests/playtest-008-foundation-limit.test.js is new.
+
+
+==========================================================================================================
+5. FOUR-CONDITION HEADLINE COMPARISON
+==========================================================================================================
+
+ Measurement                                Unlimited  Limit 12  Limit 8  Limit 4   Significance vs U
+ Mean game length (rounds)                      22.46     23.70    25.52    34.38   all *†
+ Median game length                              22.0      24.0     25.0     34.0
+ First Charter in game, mean round               8.83      8.83     8.83     8.83   none (identical)
+ First City in game, mean round                 14.48     14.48    14.48    14.49   none
+ Winner 1st → 5th City (rounds)                  3.49      3.85     4.22     7.34   all *†
+ Winner 5th → 10th City (rounds)                 3.87      4.75     6.04    11.60   all *†
+ Winner 1st → 10th City (rounds)                 7.36      8.60    10.26    18.94   all *†
+ Mean of each game's max one-round Cities        3.46      2.71     2.11     1.35   all *†
+ Games with a ≥5-City round (%)                  14.8       2.5      0.8      0.0
+ Cestors reaching a Charter (%)                  83.4      86.1     88.9     96.1   all *†
+ Cestors reaching a City (%)                     58.4      63.8     69.5     87.3   all *†
+ Non-winners on 0 VP (%)                         55.4      48.3     40.7     17.0   all *†
+ Runner-up VP                                    4.48      5.03     5.67     7.09   all *†
+ VP gap first − second                           5.52      4.97     4.33     2.92   all *†
+ First City founder wins (%)                     75.8      77.3     74.0     72.6   none
+ Class inequality (wSD, pp)                     10.68     10.56    10.63    11.60   none
+ Archetype inequality (wSD, pp)                 15.41     15.72    15.87    15.48   none
+ Unspent tokens at end, per Cestor              123.0     158.7    211.4    524.0   all *†
+ Education beyond Initiate (%)                   39.4      39.5     39.6     39.6   none
+ Private trades per game                         0.28      0.27     0.27     0.23   4−U * only
+ Attacks per game                                4.16      4.89     6.06    17.07   all *†
+ Distinct abilities activated (400 games)          25        25       29       36
+
+Primary outcomes with all six comparisons (analysis.txt):
+
+{{T:### Winner's fifth → tenth City interval:2}}
+
+{{T:### Non-winners finishing with 0 VP:2}}
+
+{{T:### Most Cities completed by one Cestor in one round:2}}
+
+The remaining primary blocks, each with all six comparisons, are in analysis.txt §1: first Charter, first
+City, Charter and City attainment, runner-up VP, duration, class and Archetype inequality, paid foundations
+per Development, utilization, education, trades and stagnation.
+
+
+==========================================================================================================
+6. CONSTRUCTION ALLOWANCE UTILIZATION
+==========================================================================================================
+
+How often the allowance binds:
+- Cestors exhausting the allowance at least once: 52.3% / 68.0% / 92.7% (limits 12 / 8 / 4).
+- Developments at the limit: 7.1% / 16.1% / 38.7%.
+
+The allowance binds almost only after the first Charter, and mostly after the first City:
+- Before the Cestor's own first Charter, no Development reached limit 12 or 8. Under limit 4, 0.05% did.
+- Between first Charter and first City: 4.8% / 9.3% / 34.5% of Developments.
+- After the first City (Cities 1–4): 27.1% / 61.0% / 87.8%.
+- After the fifth City: 47.5% / 80.0% / 92.3%.
+
+Paid foundations per Cestor-Development stay at about 1.7 in every condition. The limit spreads construction
+over more Developments; it does not reduce the total. Paid foundations per Cestor rise
+(37.5 / 40.7 / 44.0 / 57.3) because more Cestors develop for longer.
+
+{{T:Allowance measurement:1}}
+
+{{T:-- Construction requests and outcomes:2}}
+
+{{T:-- Utilization by the Cestor's own developmental stage:1}}
+
+{{T:-- Stage in which each Cestor first reached its allowance:1}}
+
+{{T:-- In the unlimited control: share:1}}
+
+Reading:
+- In the control, the bursts the limits target are concentrated after the first City. 55% of Developments
+  in Cities 1–4, and 62% after City 5, would have exceeded 4. Before the first Charter, none would.
+- That is why every limit leaves the opening untouched.
+- Of the pairs ever blocked by the allowance, 70% / 71% / 65% were installed in a later Development
+  (deferred). The rest were still waiting when the game ended.
+
+
+==========================================================================================================
+7. EARLY ECONOMIC DEVELOPMENT
+==========================================================================================================
+
+- Production in rounds 1–5 is identical across conditions. In rounds 1–10 it is marginally lower under the
+  limits (−0.07 / −0.17 / −0.53 tokens per Cestor). This is a downstream effect: a Cestor's first City
+  arrives slightly later in some seeds, so its round-10 output is a little lower.
+- Readiness milestones (fourth type, quantity-aware Charter readiness) keep medians of 9–10 rounds. A
+  one-round shift in the overall median under 8 and 4 comes from more Cestors reaching them.
+- The per-Cestor mean first Charter (13.27 → 14.84) and first City (17.35 → 20.41) rise under the limits.
+  This is survivorship, not delay: the limits let more slow Cestors reach these milestones before the game
+  ends (Charter 83.4% → 96.1%, City 58.4% → 87.3%), and their late dates raise the mean.
+
+The paired table settles it (analysis.txt):
+
+{{T:-- Paired milestone timing:1}}
+
+- Under limit 12 and limit 8, 99.4–99.7% of Cestors reach their first Charter in the same round as in the
+  control, and 95.0–98.3% their first City.
+- Under limit 4, 87.3% reach their first City in the same round; the mean delay is 0.15 rounds.
+- 24.4% of Cestors under limit 4 are blocked at least once between Charter and City, but the block rarely
+  changes the round in which the City arrives.
+
+First City and first Charter attainment by group and by distance (analysis.txt). The early-development
+tables with intervals (all Cestors, Corner·ordinary, distant, Face), the fourth-type and readiness tables and
+the fate of the starting village are in analysis.txt §3.
+
+{{T:-- First City: reached:1}}
+
+{{T:-- First Charter and first City by distance band:1}}
+
+
+
+==========================================================================================================
+8. MUNICIPAL ACCELERATION AND CITY PROGRESSION
+==========================================================================================================
+
+Complete ten-City tables for the eventual winner, 400 completed games per condition (analysis.txt):
+
+{{T:-- Complete ten-City progression:1}}
+
+{{T:-- Intervals between the winner's consecutive Cities:1}}
+
+{{T:-- Paired change in each consecutive interval:1}}
+
+{{T:Winner measurement:1}}
+
+{{T:-- Distribution of Cities completed per Cestor-round:1}}
+
+{{T:-- Winner's treasury at the end of the Development of its k-th City:1}}
+
+{{T:-- Winner's Towns awaiting completion:1}}
+
+Against the PI's stage targets:
+- Village → Town: minimal additional delay. Met by every limit; the paired first Charter is unchanged.
+- Town → first City: accessible. Met by 12 and 8 (paired first City 98% and 95% unchanged; 0.6% and 1.9%
+  of Cestors ever blocked). Under 4 it is mostly met (87% unchanged; +0.15 rounds), but 24% are blocked
+  at least once.
+- City 1 → 5: meaningful strategic expansion.
+  - Unlimited 3.49 rounds; the 1→2 interval has a median of 0, as the first Cities often arrive together.
+  - 12: 3.85. 8: 4.22, with median intervals of 0–1.
+  - 4: 7.34 rounds, with every interval about two rounds.
+- City 5 → 10: slower and more competitive.
+  - Unlimited 3.87, with 8→9 and 9→10 at a median of 0: the late game accelerates.
+  - 12: 4.75. 8: 6.04, so the late intervals grow longer than the early ones (1.17–1.25 against
+    0.68–1.22).
+  - 4: 11.60, uniform pacing.
+
+Only limit 8 produces the requested shape: a short opening, about one round per City in expansion, and the
+5→10 interval clearly longer than the 1→5 interval (6.04 against 4.22), with no five-City bursts. Limit 12
+produces a weaker version of the same shape. Limit 4 removes the difference between stages altogether.
+
+
+==========================================================================================================
+9. MUNICIPAL ECONOMIC FEEDBACK
+==========================================================================================================
+
+Per game: Charters 20.48 / 22.26 / 23.96 / 31.21; Cities 16.61 / 17.85 / 19.29 / 24.18; villages founded
+through Lord sponsorship 19.21 / 22.23 / 25.49 / 37.89; Lords conjured 14.90 / 17.29 / 19.79 / 28.80; Towns
+incomplete at game end 3.87 / 4.41 / 4.67 / 7.03; villages unchartered at game end 2.57 / 3.81 / 5.35 / 10.43.
+All differences from the control are *†.
+Per Cestor: municipal production 161 / 201 / 257 / 585 (First Charter → first City 34.7 / 36.9 / 40.7 / 52.5;
+Cities 1–4 42.6 / 53.3 / 65.5 / 163.9; after City 5 76.1 / 100.9 / 138.5 / 349.9); chartered municipalities
+averaged over Developments 1.28 / 1.47 / 1.67 / 2.62; production per chartered municipality per Development
+5.43 / 5.59 / 5.85 / 6.35; Lord capacity 2.28 / 2.47 / 2.67 / 3.62.
+(Full table with intervals: analysis.txt §5.)
+
+{{T:-- Net treasury change across a Development:1}}
+
+Reading:
+- The municipal feedback loop runs Charters → production → capacity → conjured Lords → sponsorship →
+  villages → Charters. The limit does not weaken it; it lengthens it.
+- More Cestors charter Towns, more villages are founded (19.2 → 37.9 per game) and more Lords are conjured
+  (14.9 → 28.8 per game).
+- Production per chartered municipality per Development rises (5.43 → 6.35), as Towns mature into Cities
+  while they wait.
+- After the first City, more than 90% of Developments end richer than they began. After City 5, essentially
+  100% do, in every condition.
+- City-sponsored villages: 0 everywhere (unimplemented).
+
+
+==========================================================================================================
+10. RESOURCE ACCUMULATION AND ECONOMIC MANAGEMENT
+==========================================================================================================
+
+Per Cestor (U / 12 / 8 / 4):
+- produced 166.6 / 206.2 / 262.8 / 591.1;
+- spent on foundations 37.5 / 40.7 / 44.0 / 57.3;
+- net removed by Citadel exchanges 10.8 / 11.7 / 12.6 / 15.9;
+- abilities 0.46 / 0.59 / 0.73 / 1.36;
+- unspent at end 123.0 / 158.7 / 211.4 / 524.0, which is 78.0 / 79.0 / 80.1 / 85.4% of production;
+- mean treasury after Development after the fifth City 196 / 229 / 276 / 504.
+All differences from the control are *†, except unspent share under 12 (not significant).
+(Full table: analysis.txt §6.)
+
+{{T:-- Treasury after Development across all Cestor-Developments:1}}
+
+{{T:-- Unspent tokens at game end (per Cestor):1}}
+
+The PI's concern is confirmed:
+- After the fifth City the median treasury is 175 tokens (control), 205 (12), 244 (8) and 447 (4).
+- One Cestor under limit 4 ended with 2,528 unspent tokens.
+- Even in the control, 78% of all production is never spent. The limits raise this only to 79–85%.
+  Excess wealth is therefore a property of the municipal production rate, and the limits only make it
+  visible.
+- Tokens held in allowance-blocked types (affordable, placeable, blocked), summed over Developments,
+  are 12.5 / 34.0 / 213.2 per Cestor.
+  - This is a flow indicator and is not comparable with the end-of-game stock.
+  - It shows that under 12 and 8 the allowance holds back few tokens in any one Development, and that
+    under 4 it holds back many.
+- Most of the surplus is wealth with nothing to buy: once every type is in hand, extra tokens have no use
+  except Citadel exchanges.
+
+
+==========================================================================================================
+11. COMPETITIVE PARTICIPATION AND VICTORY POINT DISTRIBUTION
+==========================================================================================================
+
+(U / 12 / 8 / 4; all differences from the control *† unless stated)
+- Mean non-winner VP 2.20 / 2.62 / 3.10 / 4.73.
+- Runner-up 4.48 / 5.03 / 5.67 / 7.09; third 1.75 / 2.26 / 2.85 / 4.92; fourth 0.38 / 0.56 / 0.77 / 2.17.
+- Non-winners with at least one City 44.6 / 51.7 / 59.3 / 83.0%; with a Charter 77.9 / 81.5 / 85.2 / 94.8%.
+- Gap first − second 5.52 / 4.97 / 4.33 / 2.92.
+- First City founder wins 75.8 / 77.3 / 74.0 / 72.6% (none significant).
+- Leadership changes 0.44 / 0.39 / 0.32 / 0.44 (8−U −0.11*†, others not significant).
+(Full table: analysis.txt §7.)
+
+{{T:-- Final VP of every starting Cestor:1}}
+
+{{T:-- Victory Points of the other Cestors when the eventual winner:1}}
+
+Reading:
+- The limits improve participation without changing who wins. The first City founder wins 72.6–77.3% in
+  every condition (no significant change), and VP leadership changes stay at about 0.3–0.4 per game.
+- What changes is how much the others build before the game ends. When the winner completes its fifth City,
+  the other three hold 0.95 / 0.99 / 1.07 / 1.50 VP on average. At the end they hold
+  2.20 / 2.62 / 3.10 / 4.73.
+- The limits make trailing Cestors more visible. They do not make them more competitive.
+
+
+==========================================================================================================
+12. CLASS, ARCHETYPE, STAMP AND NATIVE-LEVEL BALANCE
+==========================================================================================================
+
+{{T:== 8. COMPETITIVE BALANCE:2}}
+
+{{T:-- Native cosmological level:1}}
+
+{{T:-- AI personality and seating:1}}
+
+All 26 playable Archetypes ("►" marks the focus list; analysis.txt):
+
+{{T:-- All 26 playable Archetypes:1}}
+
+{{T:-- Spread of win rates:1}}
+
+Reading:
+- No limit changes class, Stamp, native-level or Archetype inequality.
+- Every class reaches more Cities under the limits; Corner gains most (52% → 91% reaching a City under 4).
+  But win shares stay put, because the limits slow everyone equally once they have Cities, and Face Cestors
+  still reach Cities first.
+- Individually notable Archetypes. These results need caution: 78 Archetype comparisons are made, so about
+  four 95% exceedances are expected by chance.
+  - Dreaming Zealot falls under limit 4 (35.2 → 23.9, −11.3*†). The mechanism is not established. Its
+    "Roads Yet Unmade" ability is blocked by cost in about 830 attempts in every condition, and a longer
+    game may erode a Corner·Observatory early lead.
+  - Abyss Eater rises under limit 4 (9.7 → 21.0, +11.3*). Its free Materials foundation bypasses the
+    allowance (§15).
+  - The Weavery Stamp rises (11.2 → 19.1 under 4, *).
+- The bottom three are unchanged and remain at about 4–6% in every condition: Eternal Dynast, Architect of
+  Destiny and Living Anchor of the Present.
+- Among AI personalities, Builder falls under limit 8 (−4.8*†). The limit caps exactly what the Builder
+  does most. Seat 1 falls under limit 4 (−4.8*†).
+- The class × Stamp, distance-band and win-rate-band tables are in analysis.txt §8.
+
+
+==========================================================================================================
+13. EDUCATION AND INSTITUTIONAL PARTICIPATION
+==========================================================================================================
+
+Advancing beyond Initiate 39.4 / 39.5 / 39.6 / 39.6%; Practitioner levels 0.39–0.40 and Exemplar 0.11 per
+Cestor in every condition; levels gained after the first Charter 0.00–0.01; enrollments 0.51–0.52 per Cestor;
+studies abandoned 0. (Full table: analysis.txt §9.)
+
+{{T:-- After an allowance-exhausted Development:1}}
+
+Reading:
+- Education is unaffected: 39.4–39.6% of Cestors go beyond Initiate in every condition.
+- Levels gained after the first Charter are about 0.
+- Enrollment in the Development after an allowance-exhausted one is 0.00, against 0.05 otherwise.
+
+This is an AI limitation, not evidence about the design. The Generation II AI enrolls at the start of the
+game by fixed priorities and never treats education as an alternative use of a Development in which
+construction is capped. Whether a human would study instead of building cannot be measured with this AI.
+
+
+==========================================================================================================
+14. COMMERCE, DIPLOMACY AND STRATEGIC INTERACTION
+==========================================================================================================
+
+Per 10 game-rounds (U / 12 / 8 / 4):
+- Citadel exchanges 9.67 / 9.95 / 9.97 / 9.33;
+- completed private trades 0.13 / 0.11 / 0.11 / 0.07;
+- complementary adjacent pairs 0.34 / 0.32 / 0.27 / 0.20;
+- attacks 1.85 / 2.06 / 2.38 / 4.96 (all *†); against the VP leader 0.30 / 0.40 / 0.56 / 1.73 (all *†);
+- Lord deaths 0.04 / 0.04 / 0.06 / 0.18; betrayals 0.01 in every condition.
+(Full tables: analysis.txt §10. Per game: Citadel exchanges 21.72 / 23.59 / 25.43 / 32.07;
+attacks 4.16 / 4.89 / 6.06 / 17.07; Lord deaths 0.08 / 0.10 / 0.15 / 0.61; Ghost Villages
+0.03 / 0.03 / 0.04 / 0.23.)
+
+Reading:
+- Private commerce does not increase. It declines slightly under limit 4 (−0.05 per game *), because
+  treasuries are fuller and fewer complementary shortages arise.
+- Citadel exchanges rise per game but are flat per 10 rounds.
+- Conflict rises clearly:
+  - Attacks per 10 rounds: 1.85 / 2.06 / 2.38 / 4.96.
+  - Attacks on the VP leader per 10 rounds: 0.30 / 0.40 / 0.56 / 1.73.
+  - Under limit 4, Lord deaths (0.61 per game) and Ghost Villages (0.23) become noticeable.
+- Longer games with more Lords on the board give the Warlord logic more targets and time. This interaction
+  arises from game length; the AI's priorities were not changed.
+
+
+==========================================================================================================
+15. INSTITUTIONAL ABILITIES AND GUARDIANS
+==========================================================================================================
+
+Per game: ability activations 4.51 / 5.34 / 6.58 / 12.36 (magical 4.09 → 11.57; ordinary 0.43 → 0.79);
+Guardian activations 0.03 / 0.04 / 0.09 / 0.62; activations blocked by an unaffordable P/E cost 8.47 → 9.04.
+Coverage across 400 games (82 abilities): distinct activated 25 / 25 / 29 / 36; Guardian 5 / 4 / 7 / 13; never
+held 33 / 30 / 28 / 25. The per-ability list is in analysis.txt §11.
+
+{{T:-- Abyss Eater (Manifestation:1}}
+
+Reading:
+- Ability use grows with game length, the number of Lords and treasury size:
+  - activations: 4.5 / 5.3 / 6.6 / 12.4 per game;
+  - distinct abilities over 400 games: 25 / 25 / 29 / 36 (of 82);
+  - Guardian activations: 0.03 → 0.62 per game.
+- Per game-round, activations also rise (0.20 → 0.38). Fuller treasuries make Potential and Essence costs
+  affordable.
+- Free ability foundations rise from 0.19 to 0.38 per game. Under a limit, a free foundation is a
+  foundation beyond the allowance; under limit 4 that is worth 25% of a Development's construction.
+- The Abyss Eater question stays open. The engine installs 1 free foundation; the Rulebook text reads
+  1/2/3. If the higher count is adopted, its value under any limit would grow further.
+
+
+==========================================================================================================
+16. SITUATION CARD PERFORMANCE
+==========================================================================================================
+
+Cards revealed 8,983 / 9,481 / 10,206 / 13,752 (= game length per game). Reveals with no eligible Cestor
+22.8 / 22.6 / 22.3 / 21.2%. Per game: free foundations granted 0.79 / 0.86 / 0.99 / 1.54; free offers
+declined 0.80 / 0.83 / 0.88 / 1.04; foundations destroyed 0.99 / 1.08 / 1.14 / 2.12; paid replacements
+0.66 / 0.74 / 0.79 / 1.28 (0.44 / 0.45 / 0.45 / 0.56% of paid foundations); construction requests blocked by a
+prohibition 4.40 / 5.50 / 6.51 / 18.42 instances. (Full table: analysis.txt §12.)
+
+{{T:-- Focus cards:1}}
+
+Focus card names were checked against the Situation Card Deck Version Three manuscript titles in the engine
+deck, and all twelve match (#021, #037, #065, #067, #071, #072, #106, #107, #110, #111, #112, #120).
+- Every card is revealed more often under the limits because games are longer. Reveals per game equal the
+  game length.
+- The share of reveals with no eligible Cestor is stable (21–23%).
+- #072 The Land Is Reclaimed almost never finds an eligible Cestor in any condition (75 of 75 to 104 of
+  105 reveals). This is a card-design observation, unrelated to the limit.
+- #106 Favorable Construction Conditions waives waiting periods but does not raise the allowance
+  (implemented reading; §23).
+- Free Situation foundations rise from 0.79 to 1.54 per game, and from 0.035 to 0.045 per game-round.
+- Construction prohibitions block more requests under limit 4 (18.4 instances per game), because more
+  settlements are waiting.
+- The complete per-card table (all deck cards, reveals and no-eligible counts) is in analysis.txt §12.
+
+
+==========================================================================================================
+17. GAME DURATION AND STAGNATION
+==========================================================================================================
+
+{{T:== 13. GAME DURATION AND STAGNATION:2}}
+
+{{T:-- Per-Cestor construction inactivity:1}}
+
+{{T:After the Cestor's own first Charter:1}}
+
+Reading:
+- Lengthening is moderate under 12 (+1.25 rounds) and 8 (+3.06). Under 4 it is large (+11.92; range
+  22–48; 117 games of 36–40 rounds).
+- The game-wide stagnation metric (≥5 consecutive rounds without any foundation) is 74.5% in every
+  condition. It is driven almost entirely by the opening rounds, before any Charter, and does not respond to the
+  limit.
+- After the first Charter in a game, such droughts occur in only 1.8–2.3% of games.
+- Per Cestor, idle Developments are mostly sponsor-absence (about 9–10) and resource-related (about 5).
+  At-allowance Developments (1.65 / 4.05 / 13.14 per Cestor) are capacity-restricted but not idle: the
+  Cestor installs its full allowance.
+- Under 8, the share of Cestors with a ≥5-Development post-Charter drought rises only from 7.3% to 8.3%.
+- The limits do not create stagnation. They create steady, capped construction.
+
+
+==========================================================================================================
+18. STATISTICAL ANALYSIS AND LIMITATIONS
+==========================================================================================================
+
+Method:
+- Paired whole-seed bootstrap with 2,000 resamples of the 400 seeds (seed 20261221). Every statistic is
+  recomputed on each resample.
+- Seeds are identical across conditions, so every comparison is within-seed.
+- Six pairwise comparisons for the primary outcomes: 12−U, 8−U, 4−U, 8−12, 4−8, 4−12.
+- Multiple comparisons: the Bonferroni interval (99.17%) is reported beside the 95% interval ("†").
+- The per-interval City table uses 1,000 resamples.
+- Archetype rows have about 60 starts each (95% half-width about ±11 pp). 78 Archetype comparisons are made,
+  so isolated "*" results there are hypotheses, not findings. Dreaming Zealot (4−U) is the only Archetype
+  effect that also clears the six-comparison Bonferroni level.
+- Statistical significance is not design desirability. A longer game or a more equal VP table is reported
+  as a measurement, not as an improvement (§21).
+
+Limitations, reported and not corrected:
+- AI processing order. Towns are processed before villages, and near-complete settlements first. The
+  allowance therefore goes to City completion, and villages wait (§22, Q27).
+- No substitution. The AI does not switch to education, commerce or diplomacy when construction is capped.
+- Citadel purchasing is not allowance-aware.
+- The AI's 30-exchange guard per Lord per Development is a simulator safeguard, not a rule.
+- Shared metropolitan foundations are unsupported. City-sponsored neighbouring villages are unimplemented.
+- Abyss Eater free-foundation count: the engine installs 1; the Rulebook reads 1/2/3 (open).
+- Per-Cestor milestone means are subject to survivorship. Use the paired table in §7.
+- All four Cestors are AIs with fixed personalities, so human adaptation to the limit is untested.
+
+
+==========================================================================================================
+19. ANSWERS TO ALL THIRTY RESEARCH QUESTIONS
+==========================================================================================================
+
+ 1. Does limiting construction capacity reduce late-game municipal acceleration?
+    Yes.
+    - Cities per round after the winner's first City: 1.48 / 1.19 / 0.94 / 0.49.
+    - Share of the winner's ten Cities completed in multi-City rounds: 69.7% / 44.4% / 16.6% / 2.9%.
+
+ 2. Does it meaningfully lengthen the winner's fifth-to-tenth City interval?
+    Yes.
+    - Values: 3.87 → 4.75 (+23%), 6.04 (+56%), 11.60 (+200%). All *†.
+    - Under 12 the change is about one round. Under 8 it is about two rounds, and late intervals become
+      longer than early ones.
+
+ 3. Does it reduce the number of Cities completed simultaneously?
+    Yes.
+    - Mean per-game maximum 3.46 → 2.71 / 2.11 / 1.35. Overall maximum 9 / 9 / 8 / 4.
+    - Rounds of five or more Cities appear in 14.8% / 2.5% / 0.8% / 0% of games.
+
+ 4. Does it delay the first Municipal Charter?
+    No.
+    - The game-level first Charter is identical (8.83).
+    - Paired per Cestor, 98–99.7% fall in the same round; mean change +0.01 / +0.01 / +0.07 rounds.
+
+ 5. Does it delay the first City?
+    No for 12 and 8; negligibly for 4.
+    - Game-level 14.48 / 14.48 / 14.48 / 14.49.
+    - Paired per Cestor: 98.3% / 95.0% / 87.3% in the same round; mean +0.15 rounds under 4.
+
+ 6. At which developmental stage does each construction limit first become consequential?
+    Limit 12 binds first after the first City (26.4% of Cestors) or between Charter and City (21.8%); 47.8%
+    never reach it. Limit 8 binds first between Charter and City (43.5%) or after the first City (24.5%);
+    32% never. Limit 4 binds first between Charter and City (83.4%); 7.3% never. No limit binds before the
+    Charter, except limit 4 for 0.8% of Cestors.
+
+ 7. What percentage of construction opportunities are prevented exclusively by capacity?
+    - Of distinct (settlement, type) pairs requested: 23.7% / 44.2% / 78.4% were blocked by the allowance at
+      least once. Most were installed later; 7.9 / 16.8 / 41.2 pairs per Cestor were deferred.
+    - Of all per-Development installation instances considered: 7.8% / 17.6% / 51.2%.
+
+ 8. Does limiting construction create meaningful decisions about settlement priorities?
+    It creates the conditions for them; this AI cannot show whether players would use them.
+    - The allowance binds in 7% / 16% / 39% of Developments. Under 8 it binds in 61% of Developments in
+      Cities 1–4 and 80% after City 5, precisely where the PI wants decisions.
+    - In those Developments a Cestor must choose which Town completes, and whether a village charters.
+    - The AI resolves the choice with a fixed order (Towns first, most types first).
+
+ 9. Does it increase unused resource accumulation?
+    Yes, substantially.
+    - Unspent at end per Cestor: 123 / 159 / 211 / 524.
+    - Median treasury after City 5: 175 / 205 / 244 / 447.
+    - Unspent share of production: 78% / 79% / 80% / 85%.
+
+10. Does it weaken municipal economic acceleration or merely restrict expenditure?
+    It merely restricts expenditure.
+    - Municipal production per Cestor rises (161 → 201 / 257 / 585), and so does production per chartered
+      municipality per Development (5.43 → 6.35).
+    - What falls is the rate at which wealth becomes Cities.
+
+11. Does it increase the percentage of Cestors establishing Municipal Charters?
+    Yes: 83.4% → 86.1% / 88.9% / 96.1% (all *†). This is because games last longer, not because Charters
+    become easier: paired timing is unchanged.
+
+12. Does it increase the percentage of Cestors establishing Cities?
+    Yes: 58.4% → 63.8% / 69.5% / 87.3% (all *†). The largest gains are for Corner·ordinary (43% → 88%
+    under 4) and distant Cestors (34% → 78%).
+
+13. Does it reduce the percentage of scoreless losing Cestors?
+    Yes: 55.4% → 48.3% / 40.7% / 17.0% (all *†).
+
+14. Does it narrow the Victory Point gap between the winner and runner-up?
+    Yes: 5.52 → 4.97 / 4.33 / 2.92 (all *†).
+
+15. Does it reduce the likelihood that the first Cestor to establish a City ultimately wins?
+    No. 75.8% → 77.3% / 74.0% / 72.6%; no difference is significant. Leadership changes are unchanged
+    under 12 and 4, and slightly fewer under 8.
+
+16. Does it improve class balance?
+    No. Class wSD is 10.68 / 10.56 / 10.63 / 11.60 (none significant). Face − Corner is 27.6 / 26.4 /
+    27.2 / 30.0.
+
+17. Does it improve individual Archetype balance?
+    No. Archetype wSD is 15.4 / 15.7 / 15.9 / 15.5 (none significant). The bottom three stay at 4–6%.
+
+18. Does it weaken the starting advantage of Potential and Essence?
+    No. Magical − ordinary is 25.8 / 25.5 / 27.0 / 24.5 pp (none significant). Face·P/E is 49–50% in
+    every condition. Corner·P/E drops under 4 (31.8 → 26.4; interval [−11.2, 0.0], borderline), which is
+    largely the Dreaming Zealot effect.
+
+19. Does it disproportionately disadvantage ordinary Corner starts?
+    No. Corner·ordinary win rates are unchanged (11.5 / 11.7 / 10.7 / 12.2). Its City attainment rises the
+    most of any group (43.2% → 50.5% / 57.0% / 88.0%). Under limit 4, 28.9% of Corner·ordinary Cestors
+    are blocked at least once between Charter and City, slightly above the 24.4% overall. The paired
+    measure, available for all Cestors, shows only a small first-City delay (+0.15 rounds).
+
+20. Does it encourage institutional advancement after municipal development?
+    Not with this AI. Levels gained after the first Charter are about 0 in every condition. This is an AI
+    limitation (§13).
+
+21. Does it make additional institutional Stamps more desirable?
+    Not measurably: additional Initiate Stamps are 0.00 / 0.00 / 0.00 / 0.01 per Cestor. Same AI caveat.
+
+22. Does it increase private commerce or diplomatic interaction?
+    No. Private trades are 0.28 / 0.27 / 0.27 / 0.23 per game, slightly lower under 4 (*). Fuller
+    treasuries reduce the need to trade.
+
+23. Does it create additional opportunities for strategic conflict?
+    Yes. Attacks per 10 rounds: 1.85 / 2.06 / 2.38 / 4.96 (all *†). Attacks on the VP leader per
+    10 rounds: 0.30 / 0.40 / 0.56 / 1.73.
+
+24. Does it disproportionately increase the value of free-foundation abilities?
+    Under limit 4, probably; under 12 and 8, not demonstrably.
+    - Abyss Eater: 9.7 / 14.5 / 14.5 / 21.0 (4−U +11.3*, not †). Weavery Stamp: 11.2 / 15.7 / 12.4 / 19.1.
+    - Mechanism: a free foundation exceeds the allowance.
+    - The open 1/2/3 count question would amplify this.
+
+25. Does it disproportionately increase the value of free-foundation Situation Cards?
+    Modestly. Free Situation foundations rise from 0.79 to 0.86 / 0.99 / 1.54 per game, and from 0.035 to
+    0.045 per game-round. Each is worth more when the allowance binds, but the total is about one or two
+    foundations per game.
+
+26. Does it make foundation destruction excessively punitive?
+    No. Replacements are 0.44–0.56% of paid foundations. Destroyed foundations rise from 0.99 to 2.12 per
+    game under limit 4, mainly because games are longer and attacks more frequent. A replacement uses the
+    allowance, but at these volumes the cost is small.
+
+27. Does the AI's existing settlement-processing order create undesirable consequences under construction
+    limits?
+    Yes.
+    - Towns, then near-complete settlements, take the allowance first: 95–97% of blocked instances are at
+      villages.
+    - Villages left unchartered at game end per game: 2.6 / 3.8 / 5.4 / 10.4.
+    - Sponsors wait at village cores.
+    - The Builder personality loses most under limit 8 (−4.8 pp *†).
+    - A human might instead charter villages first, to gain capacity and production. The results therefore
+      describe one consistent build policy, not optimal play.
+
+28. Does a construction limit of four produce excessive restrictions or excessive game duration?
+    Yes, on both counts.
+    - Duration: mean 34.4 rounds (+53%), maximum 48.
+    - City pacing: every City interval flattens to about two rounds.
+    - Restriction: 24% of Cestors are blocked between Charter and City, and 78% of requested pairs are
+      blocked at least once.
+    - Resources: 85% of production is unspent (P90 988 tokens; maximum 2,528).
+    - Conflict: attacks are four times the control.
+    - It gives the best participation figures, but it gets them by prolonging the game, which §24 rules out
+      as a justification.
+
+29. Which construction allowance provides the most promising balance between pacing, development,
+    competitive participation and resource management?
+    Limit 8, provisionally, among the tested values.
+    - Opening: unchanged.
+    - Expansion: about one City per round.
+    - Late game: 6.04 rounds from the fifth to the tenth City (+56%), with no five-City bursts (0.8% of
+      games).
+    - Participation: scoreless non-winners −15 pp; runner-up +1.2 VP.
+    - Cost: +3 rounds; unspent treasury +72%.
+    - Limit 12 is a gentler alternative (+0.9 round, −7 pp scoreless, +29% unspent).
+    - The best value may lie between 8 and 12, or the allowance could vary by stage; neither was tested.
+    - None of the limits solves balance or treasury accumulation.
+
+30. Do the results suggest that municipal production should receive priority as the next independent
+    variable?
+    Yes.
+    - In every condition, including the control, 78–85% of production is never spent. Treasuries after
+      City 5 run to hundreds of tokens.
+    - The limit converts excess wealth into idle wealth.
+    - The source of the acceleration identified in the audit is production that outruns construction.
+      Playtest 009 should test municipal production directly, with the construction allowance held at
+      unlimited.
+
+
+==========================================================================================================
+20. COMPARATIVE RESEARCH SUMMARY
+==========================================================================================================
+
+The generation is labelled on every column. Generation I and Generation II controls ran under different
+rules (Generation II adds the temporal corrections) and are never pooled. Generation I conditions are
+compared only with the Generation I control, and Playtest 008 conditions with the Generation II control
+(analysis.txt):
+
+{{T:Measurement                              | Gen I control:1}}
+
+{{T:Measurement                              | Gen II control:1}}
+
+Reading across generations:
+- The Generation II corrections alone moved the control: +2.3 rounds, 5→10 from 2.97 to 3.87, scoreless
+  non-winners from 61.1% to 55.4%. These are not effects of this experiment.
+- Generation I economic levers acted on the opening:
+  - PT006 Cost 2/3 delayed the first Charter from 8.8 to 14.7 / 24.9 and the first City from 13.9 to
+    21.6 / 34.2. They left 5→10 almost unchanged (3.03 / 3.31) and made participation worse (73.8% /
+    75.9% scoreless).
+  - PT007 exchange rates did the same on a smaller scale.
+- The construction allowance acts on the late game instead:
+  - first Charter and first City are identical to its control;
+  - 5→10 grows 23–200%;
+  - participation improves.
+- The trade-off has changed sign. Cost and exchange-rate levers equalized class balance by slowing the
+  leaders' opening (class wSD 10.6 → 4.3 under Cost 3) at the price of mass non-participation.
+- The allowance leaves balance where it was (10.6–11.6) and improves participation. The two families of
+  levers address different problems.
+- Unspent resources rose under the allowance (123 → 211 under 8) and fell under Generation I cost levers
+  (90.9 → 53.4). Production, not price, is the lever for treasury size.
+
+
+==========================================================================================================
+21. EVALUATION OF EXPERIMENTAL CONDITIONS
+==========================================================================================================
+
+No weighted score is used. Each objective is judged on its own evidence.
+
+Control (unlimited, Generation II G1)
+ A Early development   Accessible (83% Charter, 58% City).
+ B Late-game pacing    Unregulated: 5→10 3.87, bursts of up to 9 Cities, the last intervals at a median
+                       of 0.
+ C Participation       Weak: 55% of non-winners scoreless, runner-up 4.5 VP.
+ D Economic management 78% of production unspent.
+ E Strategic diversity Low education, almost no trade, 25 abilities.
+ F Balance             Face-dominant (wSD 10.7; Face − Corner 27.6).
+
+Limit 12
+ A Preserved completely (paired Charter 99.7%, City 98.3% unchanged).
+ B Partly regulated: 5→10 +0.9 round; ≥5-City rounds 14.8% → 2.5% of games; the maximum burst is still 9.
+   It binds in 7% of Developments, and 48% of Cestors never reach it.
+ C Modest improvement: −7 pp scoreless; runner-up +0.55 VP.
+ D Modest cost: +29% unspent; 12 tokens per Cestor retained by the allowance.
+ E Unchanged.
+ F Unchanged.
+ Trade-off: smallest side effects, smallest benefit.
+
+Limit 8
+ A Preserved (paired Charter 99.4%, City 95.0% unchanged; 1.9% ever blocked before the first City).
+ B Regulated in the requested shape. Expansion runs at about one City per round. 5→10 is 6.04, longer than
+   1→5 (4.22). ≥5-City rounds occur in 0.8% of games.
+ C Clear improvement: scoreless 40.7%; runner-up 5.67; 69.5% of Cestors reach a City.
+ D Noticeable cost: unspent +72% (211 per Cestor); median treasury after City 5 is 244. Most of the
+   surplus is unused production, not tokens held back by the allowance.
+ E Unchanged, except +4 distinct abilities and a moderate rise in conflict.
+ F Unchanged. Builder personality −4.8 pp.
+ Trade-off: the best pacing and participation profile among the tested values. It leaves economic
+ management worse and balance untouched. Games are 3 rounds longer (+14%).
+
+Limit 4
+ A Mostly preserved for the Charter. One Cestor in four is blocked between Charter and first City (small
+   paired delay).
+ B Over-regulated: all intervals about 2 rounds; no distinction between expansion and late game; 34-round
+   games.
+ C Strongest numbers (scoreless 17%; runner-up 7.1), obtained largely by prolonging the game.
+ D Poor: 524 unspent per Cestor, 85% of production, maximum 2,528.
+ E Mixed: more abilities (36) and Guardians, but four times the attacks. Trade declines.
+ F Not improved. Free-foundation Archetypes and Stamps gain; Dreaming Zealot loses.
+ Trade-off: participation is bought with duration and idle wealth. This conflicts with the PI's guidance
+ that a condition is not better merely because it is longer.
+
+Principal trade-offs:
+- Pacing and participation improve together as the limit tightens. Duration and unspent wealth worsen.
+- Balance and strategic diversity stay unchanged under every limit.
+- 8 sits at the point where the PI's stage targets are met without excessive duration.
+- Treasury accumulation is the binding weakness under every limit, including the control.
+
+
+==========================================================================================================
+22. UNINTENDED CONSEQUENCES
+==========================================================================================================
+
+ - Villages are crowded out. With the AI's Town-first order, villages left unchartered at game end per game
+   rise 2.6 → 10.4 under limit 4.
+ - Idle wealth. Treasuries grow without a use, and the Citadel becomes the only outlet.
+ - More conflict. Attacks, attacks on the leader, deaths and Ghost Villages rise with game length,
+   especially under 4.
+ - Free foundations gain value. Free foundations (Abyss Eater, the Weavery Stamp, Situation cards such as
+   #065 and #107) bypass the allowance, so their relative value grows as the limit tightens.
+ - Builder personality. The AI's Builder logic loses most under 8. A human builder may adapt; the AI does
+   not.
+ - Corner·Observatory. Dreaming Zealot falls under limit 4.
+ - Seat 1 under limit 4 (−4.8 *†). The First Cestor effect is not significant; the seat effect is probably
+   an interaction with longer games and should be rechecked.
+ - Longer games mean more Situation reveals: 34 per game under 4 against 22 in the control.
+
+
+==========================================================================================================
+23. RULES AMBIGUITIES AND IMPLEMENTATION ERRORS
+==========================================================================================================
+
+Implementation error found and corrected during the experiment
+ - Free ability foundations were not formally exempt from the allowance. In installFoundation() the
+   allowance check covered free ability installs (the Weavery "Manifestation of the Unmade"), not only paid
+   ones. It had no effect on any result:
+   - the engine refused 0 foundations in all 1,600 games;
+   - the ability resolves in step 3c, before any paid foundation in that Development, so its allowance was
+     always full;
+   - after the correction, 60 limit-4 games re-run were identical to the archived games in every field.
+   The exemption is now explicit and covered by tests/playtest-008-foundation-limit.test.js.
+ - No other implementation error was found (§3).
+
+Ambiguities. These are provisional readings used here, recorded for the PI and not adopted:
+ P1. Replacements count against the allowance (as the specification states). The PI may wish to exempt
+     rebuilding after destruction.
+ P2. #106 Favorable Construction Conditions waives waiting periods and does not raise the allowance. A
+     human reader might expect "favourable conditions" to permit extra construction.
+ P3. Free Situation foundations ignore the allowance, and also ignore Lord presence and construction bans
+     (existing engine reading).
+ P4. The foundation that completes a Charter or City counts. The Charter and the City award themselves
+     do not.
+ P5. The allowance is per Cestor, across all settlements. Shared metropolitan foundations, if implemented
+     later, would need a rule for which Cestor's allowance they consume.
+
+Known limitations carried forward: City-sponsored villages (unimplemented); metropolitan foundations
+(unsupported); the Abyss Eater count (1 against 1/2/3, open); the AI's 30-exchange guard; #072 rarely
+eligible.
+
+
+==========================================================================================================
+24. CONCLUSIONS AND RECOMMENDATIONS
+==========================================================================================================
+
+Conclusions
+ 1. Late-game municipal acceleration is a legitimate consequence of the rules: Towns stockpile, then the
+    Citadel delivers in one visit. It is not a defect.
+ 2. A construction allowance regulates it at the right point. It acts only after the Charter, and mostly
+    after the first City, so it leaves the opening intact. This is the property the cost and exchange-rate
+    levers lacked.
+ 3. Of the tested values, 8 best matches the PI's stage targets. 12 is a gentler version of the same
+    effect. 4 is too restrictive. The PI's hypothesis is supported in direction; 12 is milder rather than
+    ineffective.
+ 4. The allowance improves participation but not balance. It does not reduce the first City founder's
+    advantage.
+ 5. Treasury accumulation exists in the control and worsens under every limit. This is the strongest
+    evidence yet that municipal production outpaces what the game lets a Cestor spend.
+
+Recommendations (all subject to PI review and approval)
+ R1. Keep foundationLimit as a reversible experimental setting, default unlimited. Do not amend the
+     Rulebook yet.
+ R2. Make Playtest 009 (municipal production) the next independent variable, with the allowance held at
+     unlimited. Measure the same stage, treasury and participation outcomes.
+ R3. After Playtest 009, run a combined experiment pairing the best production setting with allowances of
+     8 and 10, plus possibly a stage-dependent allowance, to test whether the levers are complementary.
+ R4. Before any human playtest of an allowance:
+     - decide P1–P5;
+     - resolve the Abyss Eater count;
+     - consider whether free-foundation sources need limits.
+ R5. Consider a limit-aware AI variant (Citadel purchases and village-first ordering) as a sensitivity
+     check, so that results do not depend on one build policy.
+ R6. Treat class and Archetype balance as a separate track. No pacing lever tested so far has changed it
+     without suppressing participation.
+
+The design documents (Official Rulebook, Game Design Bible, World Bible, Archetype Master Matrix, Situation
+Card manuscript) were not modified. Municipal production, conjuration capacity, educational incentives and
+the victory condition were not changed.
+
+End of report.
