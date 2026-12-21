@@ -1375,7 +1375,8 @@ Limit 12
  B Partly regulated: 5→10 +0.9 round; ≥5-City rounds 14.8% → 2.5% of games; the maximum burst is still 9.
    It binds in 7% of Developments, and 48% of Cestors never reach it.
  C Modest improvement: −7 pp scoreless; runner-up +0.55 VP.
- D Modest cost: +29% unspent; 12 tokens per Cestor retained by the allowance.
+ D Modest cost: +29% unspent; few tokens held back by the allowance (12.5 per Cestor summed over
+   Developments).
  E Unchanged.
  F Unchanged.
  Trade-off: smallest side effects, smallest benefit.
@@ -1425,8 +1426,8 @@ Principal trade-offs:
  - Builder personality. The AI's Builder logic loses most under 8. A human builder may adapt; the AI does
    not.
  - Corner·Observatory. Dreaming Zealot falls under limit 4.
- - Seat 1 under limit 4 (−4.8 *†). The First Cestor effect is not significant; the seat effect is probably
-   an interaction with longer games and should be rechecked.
+ - Seat 1 under limit 4 (−4.8 *†). The First Cestor effect is not significant. The cause of the seat effect
+   is unknown; it should be rechecked.
  - Longer games mean more Situation reveals: 34 per game under 4 against 22 in the control.
 
 
