@@ -1,0 +1,33 @@
+Playtest 015B reporting clarifications (archived data only; no new simulation).
+
+1. FOUNDATION DENOMINATORS
+R: paid foundations per Cestor (engine total, whole game incl. terminal Development) 42.59; = construction expenditure 42.59 tokens at cost 1 (rebuilds 0.17);
+   of which in post-Charter non-terminal Developments 36.41, pre-Charter 3.02, terminal Development 3.16;
+   post-Charter non-terminal Developments per Cestor 11.60; rate = 36.41 / 11.60 = 3.14 per Development.
+A: paid foundations per Cestor (engine total, whole game incl. terminal Development) 43.34; = construction expenditure 43.34 tokens at cost 1 (rebuilds 0.17);
+   of which in post-Charter non-terminal Developments 37.23, pre-Charter 3.01, terminal Development 3.10;
+   post-Charter non-terminal Developments per Cestor 11.34; rate = 37.23 / 11.34 = 3.28 per Development.
+The per-Development rate (post-Charter, terminal excluded) and the per-Cestor total use different denominators: A reaches its
+first Charter at the same time but has fewer post-Charter Developments per Cestor (games 0.29 rounds shorter, n.s.), so a higher rate does
+not translate one-for-one into more foundations per game. Both are correct for their stated denominators.
+
+2. COMMERCE DENOMINATORS
+R: Citadel exchanges per Cestor 5.43 (physical 5.43, remote 0.00; pre-Charter 0.94 + post-Charter 4.50); per game 21.74.
+   Private trades: per Cestor 0.14 (each trade counted for both parties); per game 0.28 (each trade once).
+A: Citadel exchanges per Cestor 5.00 (physical 5.00, remote 0.00; pre-Charter 0.93 + post-Charter 4.08); per game 20.02.
+   Private trades: per Cestor 0.15 (each trade counted for both parties); per game 0.31 (each trade once).
+Playtest 015B "Citadel exchanges per Cestor" used the per-Cestor physical count (remote exchange is disabled, so physical = all);
+Playtest 015 reported Citadel exchanges and private trades per game. Per game = 4 × per Cestor for exchanges and 2 × per Cestor for trades.
+
+3. "NO DEMAND" PERCENTAGES: PLAYTEST 015A (S3 65%) VERSUS PLAYTEST 015B (S3 34.4% R)
+015A: trace measure, after the construction step — no open settlement × missing-discipline pair remains (all demand met).
+015B: engine classification cIdle_nothingMissing — Developments with no installation at all in which nothing was missing
+      before construction (i.e., nothing to build from the start), divided by all stage Developments (terminal included).
+  R (015A trace) S3: Developments 286; no open pair after construction 65.4%; engine nothing-missing idle 29.9%; no placement 35.0%.
+  R (015A trace) S4: Developments 207; no open pair after construction 44.0%; engine nothing-missing idle 18.0%; no placement 23.1%.
+  A (015B trace) S3: Developments 295; no open pair after construction 65.1%; engine nothing-missing idle 27.9%; no placement 31.3%.
+  A (015B trace) S4: Developments 233; no open pair after construction 33.0%; engine nothing-missing idle 10.8%; no placement 18.6%.
+The two measures answer different questions: 015A counts Developments that ended with demand exhausted (often after
+installing the last missing foundations); 015B counts Developments that began with nothing to build. Both are valid;
+the 015A figure is the upper ("demand exhausted by the end of the Development") and the 015B figure the lower ("no
+demand at all") bound. Neither changes the 015B conclusions.

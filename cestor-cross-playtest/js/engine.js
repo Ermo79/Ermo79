@@ -76,6 +76,11 @@
     // its Municipal Charters in that same Development may be used at once for conjuration initiation (existing eligibility,
     // template choice and initiation; nothing else in the Development is repeated; no elapsed-time credit).
     charterConjure: 0,
+    // EXPERIMENTAL (AI Playtest 016), reversible; 0 = off. 1 = every newly conjured Lord materializes with one completed
+    // Initiate Stamp in one eligible discipline (grantInst). Starting Lords unchanged; nothing else is granted.
+    conjureStamp: 0,
+    // MEASUREMENT (AI Playtest 016), output only; 0 = off. Per-Lord timing / usefulness records (no decision, no random draw).
+    lordTrace: 0,
     charterTypes: 4,
     // EXPERIMENTAL (AI Playtest 002), off by default: minimum ordinary production of an Initiate Stamp.
     // 0 = Playtest Edition 0.1 values. 1 = Edge/Face Initiate ordinary production raised from 0 to 1.
@@ -114,7 +119,7 @@
   const d6 = (st, k) => 1 + Math.floor(((k && st.rng && st.rng[k]) || st.rand)() * 6);
   // Generation II (PI Formal Rulings, 15 December 2026): elapsed-round conjuration and education, summoning sickness,
 // educational commitment. The Generation I engine is preserved in versions/generation-I/.
-const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-015b';
+const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-016';
   const cellIdx = (x, y) => y * N + x;
   const anchorIdx = (x, y) => y * NA + x;
   const nodeId = (L, x, y) => L * NA * NA + y * NA + x;
@@ -420,7 +425,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-015b';
     const s = { id: st.nextId++, owner: p.idx, L, x, y, kind: 'village', chartered: false, name: null, sponsor: lord ? lord.id : null,
       founder: lord ? lord.id : null, foundations: [], cityAwarded: false, founded: st.round, starter: !!starter };
     st.settlements.push(s);
-    if (lord) { releaseSponsorship(st, lord); lord.sponsorOf = s.id; }
+    if (lord) { releaseSponsorship(st, lord); lord.sponsorOf = s.id; if (st.rules.lordTrace && !starter) { if (lord.tFound == null) lord.tFound = st.round; lord.nFound = (lord.nFound || 0) + 1; if (lord.tSponsor == null) lord.tSponsor = st.round; } }
     return s;
   }
   function releaseSponsorship(st, lord) {
@@ -549,6 +554,9 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-015b';
     const a = archById(lord.arch); const key = a.name + ' — ' + a.wedges[inst].ability;
     st.abilityUse[key] = (st.abilityUse[key] || 0) + 1;
     if (lord.eduAcq && lord.eduAcq[inst] != null) { const o = st.players[lord.owner]; if (o) pstat(o, 'abilityNewStamp'); }   // Playtest 014 measurement
+    if (st.rules.lordTrace) { const o = st.players[lord.owner]; if (lord.tAbility == null) lord.tAbility = st.round; lord.nAbility = (lord.nAbility || 0) + 1;   // Playtest 016 measurement
+      const src = lord.grantInst === inst ? ((lord.stamps[inst] || 0) > 1 ? 'grantAdv' : 'grant') : lord.born === 0 && o && o.startInst === inst ? 'start' : 'earned';
+      if (o) { pstat(o, 'abilSrc_' + src); pstat(o, 'abilCls_' + a.cls); } }
     if (note) log(st, `  ↳ ${a.wedges[inst].ability} (${a.name}): ${note}`, 'ability', lord.owner);
   }
   function guardianReady(st, p, lord) {
@@ -696,7 +704,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-015b';
 
   function killLord(st, lord, killer) {
     lord.alive = false; lord.life = 0; lord.decl = null;
-    if (st.rules.charterConjure) lord.diedAt = st.round;   // Playtest 015B record
+    if (st.rules.charterConjure || st.rules.lordTrace) lord.diedAt = st.round;   // Playtest 015B / 016 record
     const p = st.players[lord.owner];
     pstat(p, 'deaths'); stat(st, 'deaths');
     if (killer) pstat(st.players[killer.owner], 'kills');
@@ -982,7 +990,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-015b';
     const ghost = st.settlements.find(s => s.kind === 'ghost' && s.L === l.L && s.x === l.x && s.y === l.y);
     if (ghost) {
       if (lordAt(st, l.L, l.x, l.y, l.id)) { log(st, `${lordName(st, l)}'s Claim fails — site occupied.`, 'claim', l.owner); return; }
-      ghost.kind = 'village'; ghost.owner = p.idx; releaseSponsorship(st, l); ghost.sponsor = l.id; l.sponsorOf = ghost.id;
+      ghost.kind = 'village'; ghost.owner = p.idx; releaseSponsorship(st, l); ghost.sponsor = l.id; l.sponsorOf = ghost.id; if (st.rules.lordTrace && l.tSponsor == null) l.tSponsor = st.round;
       stat(st, 'ghostReclaims'); pstat(p, 'ghostReclaims');
       log(st, `🏚 ${p.name} reclaims a Ghost Village with ${ghost.foundations.length} foundations.`, 'claim', p.idx); return;
     }
@@ -997,6 +1005,11 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-015b';
   function development(st) {
     const ords = order(st);
     for (const p of ords) { p.preDevT = RES.reduce((t, r) => t + p.treasury[r], 0); p.preDevMuni = RES.reduce((t, r) => t + (p.stats['muni_' + r] || 0), 0); }   // Playtest 008 measurement
+    // Playtest 016 measurement (output only): each fully active Lord at the start of the Development, whether it holds a
+    // Stamp with non-zero printed production at its level, and whether it is enrolled
+    if (st.rules.lordTrace) for (const l of st.lords) { if (!l.alive || l.resting) continue; const a = archById(l.arch);
+      l.activeRounds = (l.activeRounds || 0) + 1; if (Object.values(l.stamps).some(v => v > 0)) l.accRounds = (l.accRounds || 0) + 1; if (Object.entries(l.stamps).some(([i, v]) => v > 0 && a.wedges[i] && a.wedges[i].prod[v - 1] > 0)) l.prodRounds = (l.prodRounds || 0) + 1;
+      if (l.study) l.eduRounds = (l.eduRounds || 0) + 1; }
     // 3a production
     for (const p of ords) produce(st, p);
     // Playtest 010: municipal upkeep, immediately after production (no effect when both rates are 0)
@@ -1155,7 +1168,9 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-015b';
       if (c.chartered && muniRate === 1) for (const r of RES) { if (c.amt[r]) { pstat(p, 'muni_' + r, c.amt[r]); pstat(p, p.firstCity == null ? 'muniPreCity' : 'muniPostCity', c.amt[r]); } }
       else if (c.chartered) { for (const r of RES) if (c.amt[r]) pstat(p, 'muniRaw_' + r, c.amt[r]); }
       else if (c.lord) { const a = archById(c.lord.arch); for (const r of settlementTypes(c.s)) { const inst = INST_OF_RES[r], lv = c.lord.stamps[inst];
-        if (lv) { const v = lordProd(st, a, inst, lv); pstat(p, 'base_L' + lv + '_' + r, v); pstat(p, 'baseRounds_L' + lv + '_' + r); if (st.round <= 10) pstat(p, 'baseR10_L' + lv + '_' + r, v); if (st.round <= 5) pstat(p, 'baseR5_L' + lv + '_' + r, v); } } }
+        if (lv) { const v = lordProd(st, a, inst, lv); pstat(p, 'base_L' + lv + '_' + r, v);
+          if (st.rules.lordTrace) { pstat(p, 'vprod_' + a.cls + '_L' + lv, v); pstat(p, 'vprodN_' + a.cls + '_L' + lv); c.lord.vprod = (c.lord.vprod || 0) + v;
+            const src = c.lord.grantInst === inst ? 'grant' : c.lord.born === 0 && p.startInst === inst ? 'start' : 'earned'; pstat(p, 'vprodSrc_' + src, v); } pstat(p, 'baseRounds_L' + lv + '_' + r); if (st.round <= 10) pstat(p, 'baseR10_L' + lv + '_' + r, v); if (st.round <= 5) pstat(p, 'baseR5_L' + lv + '_' + r, v); } } }
     }
     if (st.rules.aiMuniService || st.rules.muniServiceReward) municipalService(st, p, srcs, got);   // Playtest 015
     // Playtest 009: deterministic fractional municipal production. Per Cestor and discipline, the eligible
@@ -1303,10 +1318,29 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-015b';
       p.conjuring.splice(p.conjuring.indexOf(c), 1);
       const l = makeLord(st, p, c.arch, site.L, site.x, site.y);
       if (st.rules.charterConjure) { l.conjStart = c.started; l.conjSupp = !!c.supp; }   // Playtest 015B record
+      if (st.rules.conjureStamp) grantStamp(st, p, l);   // Playtest 016 (experimental)
       l.resting = true;   // Ruling 2: summoning sickness for the rest of this round (starting Lords are created elsewhere and never rest)
       pstat(p, 'conjured'); stat(st, 'conjured'); pstat(p, 'conjured_' + archById(c.arch).cls); stat(st, 'conjured_' + archById(c.arch).cls); if (p.firstCharter != null) pstat(p, 'conjuredPostCharter');
       log(st, `✨ ${p.name} manifests ${lordName(st, l)} at ${coordCode(lordMacro(l))}.`, 'conjure', p.idx);
     }
+  }
+  // Playtest 016 (experimental AI selection policy, not a rule restricting a player's choice): the granted discipline is the
+  // eligible discipline (Archetype wedge) with the highest printed Initiate production; ties go to the earlier resource
+  // in RES order (Governance, Technology, Essence, Materials, Culture, Potential, Athleticism, Knowledge). Deterministic,
+  // no random draw. (The starting-Lord choice, AI.chooseStarterInst, breaks ties with a random draw and is not reused.)
+  function grantInst(a) {
+    let best = null, tie = false;
+    for (const [inst, w] of Object.entries(a.wedges)) { const v = w.prod[0], o = RES.indexOf(INST_BY_NAME[inst].res);
+      if (!best || v > best.v) { tie = false; best = { inst, v, o }; }
+      else if (v === best.v) { tie = true; if (o < best.o) best = { inst, v, o }; } }
+    return { inst: best.inst, prod: best.v, tie };
+  }
+  function grantStamp(st, p, l) {
+    const a = archById(l.arch), g = grantInst(a);
+    l.stamps[g.inst] = 1; l.grantInst = g.inst;   // a completed Initiate qualification; not education (no eduAcq, no stamp counters)
+    pstat(p, 'grantStamp'); pstat(p, 'grant_' + a.cls); pstat(p, 'grant_' + g.inst); if (g.tie) pstat(p, 'grantTie'); if (!g.prod) pstat(p, 'grantZeroProd');
+    if (g.inst === 'Monastery' || g.inst === 'Observatory') pstat(p, 'grantMagic');
+    log(st, `  ↳ ${lordName(st, l)} arrives with an Initiate Stamp at the ${g.inst}.`, 'conjure', p.idx);
   }
   // Playtest 015B (experimental): supplemental conjuration initiation after construction, limited to the capacity created
   // by this Cestor's Charters in the current Development (cap0 = capacity before its construction step). Uses the AI's
@@ -1660,12 +1694,13 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-015b';
         charteredAt: s.charteredAt == null ? null : s.charteredAt, cityAt: s.cityAt == null ? null : s.cityAt, kind: s.kind, n: s.foundations.length, removedAt: s.removedAt == null ? null : s.removedAt })),
       held: (() => { const h = new Set(); for (const l of st.lords) { const a = archById(l.arch); for (const [inst, lv] of Object.entries(l.stamps)) if (lv && a.wedges[inst]) h.add(a.name + ' — ' + a.wedges[inst].ability); }
         for (const p of st.players) for (const g of [p.guardian, ...p.ancestral]) if (g != null) h.add('Guardian · ' + archById(g).guardianName); return [...h]; })(),
-      ...(st.rules.eduTrace ? { lordsLog: st.lords.map(l => ({ owner: l.owner, arch: l.arch, cls: archById(l.arch).cls, born: l.born, alive: l.alive, stamps: Object.assign({}, l.stamps), eduAcq: Object.assign({}, l.eduAcq || {}), ...(st.rules.charterConjure ? { conjStart: l.conjStart == null ? null : l.conjStart, conjSupp: !!l.conjSupp, died: l.diedAt == null ? null : l.diedAt } : {}) })) } : {}),
+      ...(st.rules.eduTrace ? { lordsLog: st.lords.map(l => ({ owner: l.owner, arch: l.arch, cls: archById(l.arch).cls, born: l.born, alive: l.alive, stamps: Object.assign({}, l.stamps), eduAcq: Object.assign({}, l.eduAcq || {}), ...(st.rules.lordTrace ? { grantInst: l.grantInst || null, died: l.diedAt == null ? null : l.diedAt, tFound: l.tFound == null ? null : l.tFound, nFound: l.nFound || 0, tSponsor: l.tSponsor == null ? null : l.tSponsor,
+        tAbility: l.tAbility == null ? null : l.tAbility, nAbility: l.nAbility || 0, vprod: l.vprod || 0, eduRounds: l.eduRounds || 0, activeRounds: l.activeRounds || 0, accRounds: l.accRounds || 0, prodRounds: l.prodRounds || 0 } : {}), ...(st.rules.charterConjure ? { conjStart: l.conjStart == null ? null : l.conjStart, conjSupp: !!l.conjSupp, died: l.diedAt == null ? null : l.diedAt } : {}) })) } : {}),
       stats: Object.assign({}, st.stats), abilityUse: Object.assign({}, st.abilityUse), unaffordable: Object.assign({}, st.unaffordable || {}), sitStats: JSON.parse(JSON.stringify(st.sitStats || {})),
     };
   }
 
-  Object.assign(CC, { payUpkeep, supplementalConjure,
+  Object.assign(CC, { payUpkeep, supplementalConjure, grantInst, grantStamp,
     fmtList, ringRoom, forfeit, dormantVillages, removeSettlement, destroyFoundations, matchedTradeLords, touchesWater, onDesert, greatFlood,
     ordinarilyProduces, rawProduction, lordProd, SIM_VERSION, remoteEligible, remoteExchange, marketDistance, citadelRate, marketAllowed, situationOffer, bridgeBlocked, sitHooks, sitAny, sitLast, sitName, payAbility, canPayAbility,
     N, NA, LEVELS, RES, INSTS, INST_BY_NAME, INST_OF_RES, RES_COLOR, PHASES, PHASE_LABEL, PLAYER_COLORS, DEFAULT_RULES,

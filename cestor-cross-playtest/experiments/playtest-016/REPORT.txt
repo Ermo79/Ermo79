@@ -1,0 +1,136 @@
+CESTOR CROSS — AI PLAYTEST 016: CONJURED LORDS AND INSTITUTIONAL QUALIFICATION
+Generation II simulator · screening experiment · 21 December 2026
+Reference R: Playtest 015 R (= Playtest 014 B; approved Playtest 012 economy, protected diversification, Municipal Service
+and charterConjure off). Condition A: each newly conjured Lord materializes with one Initiate Stamp (rules.conjureStamp = 1).
+Formal simulations: 150 new (A, seeds 5000–5149). Cumulative 16,350. Not formal: 10 reproduction games; 150-game
+output-only instrumented replay of R (verified identical in play). No rule or manuscript change; setting default off.
+
+SUMMARY
+Free qualification makes conjured Lords useful sooner: legal ability access for 100% of their active rounds (R 28.7%),
+ability activations +77.5%†, villages +6.5%†, post-Charter droughts 19.6% → 12.6%. But it roughly halves education
+earned through attendance (earned Stamps 2.44 → 1.42 per Cestor, −41.9%†; completed objectives −51%; institutional
+attendance −51%), with no shift toward Practitioner or Exemplar. Corners, whose one eligible discipline is granted,
+lose all reason to attend. City timing, participation and class inequality are statistically unchanged. As tested,
+the change trades institutional education for early utility; it should not advance.
+
+1. IMPLEMENTATION AND VERIFICATION
+At materialization (advanceConjuration, after the full Corner 1 / Edge 2 / Face 3 elapsed intervals) the new Lord
+receives stamps[inst] = 1 in one eligible discipline (an Archetype wedge). Nothing else is granted: no resources,
+foundations, settlements, movement or Life. The Lord rests as before (summoning sickness), and abilities, enrollment
+and production require normal eligibility. Starting Lords and setup are unchanged; every manifestation gets its own
+Stamp, never an earlier manifestation's. Granted Stamps set no education counters and no eduAcq record.
+
+Selection policy (experimental AI policy, not a rule on a player's choice): the eligible discipline with the highest
+printed Initiate production; ties go to the earlier resource in the existing order (Governance, Technology, Essence,
+Materials, Culture, Potential, Athleticism, Knowledge). Corners receive their sole discipline. The starting-Lord
+choice (AI.chooseStarterInst) breaks ties with a random draw and also weights Bench, so it was not reused; the
+grant makes no random draw. Of 2,969 grants: 42.2% magical (Monastery 596, Observatory 657), 12.3% decided by a tie,
+11.0% with zero printed Initiate production (Archetypes 3, 15, 17, 19, 22–24, all-zero ties). By class, magical
+grants are Face 92.3%, Edge 55.9%, Corner 28.3%: among Edges and Faces the only non-zero Initiate productions are
+magical, so "highest production" means "magical" whenever one is available.
+
+Educational behaviour is unchanged: diversification offers only disciplines at level 0, so a granted Initiate is never
+repeated; enrollment in a granted discipline targets Practitioner with its full two intervals.
+
+Tests: 10 new focused tests (eligibility, exactly one Initiate, the policy and its absence of random draws, ownership
+and non-inheritance, summoning sickness, unchanged durations and setup, advancement, trace neutrality, reproduction);
+all 73 project tests pass. Reproduction 10/10 identical; the instrumented R replay (rules.lordTrace, output only) is
+identical to the archive in all 150 games (traceR-verify.txt) and supplies per-Lord timing for R.
+
+Analysis: paired whole-seed bootstrap, 2,000 resamples, 95% intervals. Primary family (predeclared, six outcomes)
+Holm-adjusted: "†". All other measures exploratory: "*" = nominal only. Terminal Developments excluded; stages S1–S4.
+
+2. PRIMARY OUTCOMES                          R        A       A − R [95% CI]           p
+Earned institutional Stamps per Cestor     2.44     1.42    −1.02 [−1.14, −0.91]*†   <0.0001
+New villages per Cestor                    5.85     6.23    +0.38 [+0.15, +0.60]*†    0.0008
+First City in game (round)                15.48    15.37    −0.11 [−0.26, +0.05]      0.17
+Ability activations per game              11.28    20.02    +8.74 [+7.14, +10.29]*†  <0.0001
+Scoreless non-winners (%)                  36.4     37.1    +0.7 [−2.0, +3.1]         0.61
+Weighted class inequality (pp)             6.73     5.26    −1.47 [−3.97, +1.11]      0.25
+
+3. INITIAL QUALIFICATION AND LORD USEFULNESS (exploratory)
+Grants per Cestor 4.95 (Corner 3.23, Edge 1.14, Face 0.58). Conjured Lords holding no discipline at game end fall from
+69.4% to 0%; with two or more disciplines 7.6% → 14.1%*. Conjured Lords whose production stays zero: 76.5% → 11.0%*.
+Fully active conjured Lord-Developments with a productive Stamp: 19.7% → 86.1%*; with any Stamp (legal ability
+access) 28.7% → 100%*. Full activity → first useful action (sponsorship or ability): 3.74 → 2.77 rounds*; → first
+founding 3.75 → 3.10*. Conjured Lords that found a village 42.0% → 46.4%*.
+
+Legal access versus use versus benefit: activations per Cestor 2.82 → 5.01*, of which 3.25 from granted Stamps,
+while those from earned Stamps fall 1.16 → 0.16* (fewer are earned). Unaffordable activations rise 2.63 → 3.31*.
+Realized benefits per Cestor: Potential from abilities +1.82*, Essence +0.66*, free foundations +0.21*. Village
+production (Lord-sponsored) is small: 5.22 → 5.36* per Cestor per game, almost all from starting Stamps; granted Stamps
+add 0.20, mainly through Corners (+0.12*). Guardian activations: 0.04 → 0.05 per game (n.s.).
+
+4. INSTITUTIONAL EDUCATION (earned only; exploratory)
+Earned Initiate courses 1.92 → 0.90*; Practitioner 0.400 → 0.398; Exemplar 0.120 → 0.117 (both n.s.). Cestors with
+Practitioner or higher: 40.0% → 39.8%. Earned Initiates split: first Stamps on unstamped Lords 1.46 → 0 (none
+remain unstamped); additional Initiates on qualified Lords 0.46 → 0.90* (Edge and Face Lords diversifying).
+Objectives selected 2.41 → 1.24*, completed 1.67 → 0.82*; attendance (enrolled rounds) 1.68 → 0.82*; enrollments
+2.64 → 1.48*; educational Lord-rounds 7.57 → 4.75*; travel 4.21 → 2.65*. Rounds with no eligible objective
+0.57 → 2.53*. Deferrals rise 4.29 → 4.91* (protected duty +0.63*): the Lords still holding options are more often
+the ones on duty. Objective Stamps before own first City 0.42 → 0.18*, after 1.49 → 0.73*. By stage, completed
+courses fall 57% (S2), 37% (S3), 65% (S4). Earned levels per conjured Lord: Face 0.64 → 0.55, Edge 0.60 → 0.45,
+Corner 0.26 → 0.00. No conjured Lord reached Practitioner in either condition; advanced mastery comes only from
+starting Lords. Cross-checks: engine counters equal Lord-record earned levels (R 1,461; A 849); no granted
+discipline carries an education record.
+
+Time saved: the AI performs 2.8 fewer educational Lord-rounds and 1.6 fewer travel rounds per Cestor, while holding
+4.95 free Initiates. Total Stamps held rise (earned plus free 2.44 → 6.37), but participation falls; the two must not
+be confused.
+
+5. CIVILIZATION DEVELOPMENT (exploratory)
+Charters 5.75 → 6.03*; Cities 4.87 → 4.89; founding → Charter 2.55 → 2.48*; first Charter identical (8.52). Paid
+foundations 42.6 → 44.0* per Cestor, 3.14 → 3.35* per post-Charter Development; by stage +8.2% (S2), +7.1% (S3),
++5.6% (S4), all nominal. Post-Charter droughts 19.6% → 12.6%*. Gross production 10.08 → 10.34, upkeep 5.65 → 5.74,
+disposable income 4.43 → 4.60 per Development (all n.s.); S3 gross +1.26*, S4 +1.18*. Final treasury 72.7 → 74.9
+(n.s.); largest single discipline share 15.4% → 15.9%*; Potential + Essence share unchanged (24.9% → 25.0%). Citadel
+exchanges 5.44 → 5.14* per Cestor; private trades 0.28 → 0.32 per game.
+
+6. COMPETITIVE BALANCE (exploratory)
+Duration 27.21 → 26.87* (median 27 both); City attainment 72.7% → 72.2%; runner-up VP 5.65 → 5.74; winner City
+5 → 10: 6.16 → 5.91; first City founder wins 69.3% → 74.7% [0.0, +11.3]. Starting Archetype win rates: Face 35.9 →
+34.0, Edge 23.2 → 22.1, Corner 18.3 → 21.7 [0.0, +7.0] (none nominally significant). Magical-versus-ordinary starting
+gap 18.4 → 19.7 pp (n.s.). Conjured class composition is unchanged (Corner 64.4% → 65.3%, Edge 23.6 → 22.9, Face
+11.9 → 11.8); that composition follows the AI's shortest-duration conjuration choice and is distinct from starting
+Archetype balance. Non-winners found more villages (3.78 → 4.17*); winners' conjurations unchanged (8.97 → 9.06).
+
+7. RESEARCH QUESTIONS
+1. Usefulness and development: yes, modestly. Earlier useful action, +77.5%† ability activations, +6.5%† villages,
+   fewer droughts. City timing unchanged.
+2. Institutional attendance: yes, substantially reduced: earned Stamps −42%†, attendance and objectives about −51%.
+3. Shift toward diversification or mastery: toward diversification of Edge/Face Lords only (additional Initiates +0.44);
+   no shift toward Practitioner or Exemplar.
+4. Corners: they receive a productive Stamp in 100% of cases and lose every educational objective. Corner starting
+   win rate +3.3 pp and inequality −1.5 pp are not significant; the advantage is in utility, not demonstrably in wins.
+5. Magical selection: 42% of grants are magical and Potential/Essence ability gains rise, but end treasuries and the
+   magical starting gap show no measurable reinforcement of inequality.
+6. Participation without accelerating leaders: no change in scoreless non-winners, City attainment or runner-up VP;
+   first City founder dominance rises non-significantly (+5.3 pp, lower bound 0.0).
+7. Status: discontinue in the tested form. It fails the objective's condition that institutional education not be
+   undermined.
+
+8. INTERPRETATION LIMITS
+More total Stamps here coincide with less educational participation. The educational decline is largely mechanical
+under this AI: the granted discipline is the one the diversification policy would most likely have pursued first,
+and Corners have nothing left to pursue. Homogeneous AI policies cannot establish voluntary educational preferences
+or individual competitive superiority. Results apply to this selection policy and these AI policies only.
+
+9. PLAYTEST 015B REPORTING CLARIFICATIONS (archived data only; clarify-pt015b.txt)
+Foundations: "paid foundations per Cestor" (42.6 → 43.3) is the whole-game engine total including the terminal
+Development and equals construction expenditure at cost 1; "per post-Charter Development" (3.14 → 3.28) divides the
+non-terminal post-Charter subtotal (36.4 → 37.2) by post-Charter Developments (11.60 → 11.34). The rate rose more than
+the total because A had slightly fewer post-Charter Developments. Commerce: 015B reported Citadel exchanges per Cestor
+(5.43; per game 21.7 = 4×) and private trades per Cestor (0.14, each trade counted for both parties; per game 0.28).
+No-demand: 015A's S3 65% is "no open construction pair after the construction step" (demand exhausted by the end of the
+Development, trace); 015B's 34.4% is the engine's "no installation and nothing missing before construction" over all
+stage Developments. On the same 20 traced reference games: 65.4% versus 29.9% (S3), 44.0% versus 18.0% (S4). They are
+upper and lower bounds of different questions; no 015B conclusion changes.
+
+10. RECOMMENDATIONS (subject to PI approval)
+1. Do not advance conjureStamp; keep it reversible, default off, as a documented reference.
+2. If the PI wishes to pursue early usefulness, any variant would require a new specification; none is proposed here.
+3. No change to education, capacity or Archetype data is indicated.
+
+FILES (experiments/playtest-016/): run.js; raw-A.json; traceR.json (instrumented R replay); repro.txt;
+traceR-verify.txt; analyze.js → analysis.txt; clarify-pt015b.js → clarify-pt015b.txt;
+tests/playtest-016-conjure-stamp.test.js.

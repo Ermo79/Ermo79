@@ -1,0 +1,187 @@
+AI Playtest 016 — Conjured Lords and Institutional Qualification: analysis output
+Games per condition: 150 (seeds 5000–5149), paired. Bootstrap 2000 whole-seed resamples. A − R. Primary family Holm-adjusted ("†"); all other rows exploratory ("*" nominal).
+R (PT014 B): errors 0, capped 0, unfinished 0
+A initial Stamp: errors 0, capped 0, unfinished 0
+Same winning seat in 123 of 150 games.
+
+-- PRIMARY OUTCOMES (predeclared; Holm across these six) --
+Measurement                            | R (PT014 B) | A initial Stamp |          A − R [95% CI] |   rel. | p (normal)
+---------------------------------------|-------------|-----------------|-------------------------|--------|-----------
+Earned institutional Stamps per Cestor |        2.44 |            1.42 |  −1.02 [−1.14, −0.91]*† | −41.9% |     0.0000
+New villages founded per Cestor        |        5.85 |            6.23 |  +0.38 [+0.15, +0.60]*† |  +6.5% |     0.0008
+First City in game (round)             |       15.48 |           15.37 |    −0.11 [−0.26, +0.05] |  −0.7% |     0.1667
+Ability activations per game           |       11.28 |           20.02 | +8.74 [+7.14, +10.29]*† | +77.5% |     0.0000
+Non-winners on 0 VP (%)                |        36.4 |            37.1 |       +0.7 [−2.0, +3.1] |  +1.8% |     0.6050
+Class inequality (wSD, pp)             |        6.73 |            5.26 |    −1.47 [−3.97, +1.11] | −21.8% |     0.2528
+
+-- 1. Initial qualification (per Cestor unless stated) --
+Measurement                                                                      | R (PT014 B) | A initial Stamp |        A − R [95% CI] |    rel.
+---------------------------------------------------------------------------------|-------------|-----------------|-----------------------|--------
+Granted Stamps                                                                   |        0.00 |            4.95 | +4.95 [+4.68, +5.19]* |       —
+  to Corner Lords                                                                |        0.00 |            3.23 | +3.23 [+3.00, +3.46]* |       —
+  to Edge Lords                                                                  |        0.00 |            1.14 | +1.14 [+1.00, +1.28]* |       —
+  to Face Lords                                                                  |        0.00 |            0.58 | +0.58 [+0.49, +0.69]* |       —
+  magical (Monastery/Observatory) %                                              |           — |            42.2 |                     — |        
+  decided by a tie %                                                             |           — |            12.3 |                     — |        
+  zero printed Initiate production %                                             |           — |            11.0 |                     — |        
+Conjured Lords per Cestor                                                        |        4.76 |            4.95 |  +0.19 [−0.00, +0.37] |   +3.9%
+Conjured Lords with 0 disciplines at end (%)                                     |        69.4 |             0.0 | −69.4 [−70.9, −68.0]* | −100.0%
+  with 1 discipline (%)                                                          |        22.9 |            85.9 | +63.0 [+61.2, +64.7]* | +274.6%
+  with 2+ disciplines (%)                                                        |         7.6 |            14.1 |    +6.5 [+5.5, +7.5]* |  +85.0%
+Conjured Lords whose production stays zero (%)                                   |        76.5 |            11.0 | −65.5 [−67.4, −63.5]* |  −85.6%
+Fully active conjured Lord-Devs with a productive Stamp (%)                      |        19.7 |            86.1 | +66.4 [+63.6, +68.9]* | +337.4%
+Fully active conjured Lord-Devs with any Stamp (legal ability access, %)         |        28.7 |           100.0 | +71.3 [+69.9, +72.8]* | +248.2%
+Fully active Lord-Devs with a productive Stamp (all Lords, %)                    |        56.3 |            89.5 | +33.3 [+31.6, +34.8]* |  +59.1%
+Conjured Lords: full activity → first useful action (sponsor or ability), rounds |        3.74 |            2.77 | −0.97 [−1.12, −0.82]* |  −26.0%
+Conjured Lords with any useful action (%)                                        |        44.0 |            51.7 |    +7.7 [+6.0, +9.4]* |  +17.4%
+
+-- 2. Institutional education (earned only; per Cestor) --
+Measurement                                            | R (PT014 B) | A initial Stamp |          A − R [95% CI] |    rel.
+-------------------------------------------------------|-------------|-----------------|-------------------------|--------
+Earned Initiate Stamps (courses, L1)                   |        1.92 |            0.90 |   −1.02 [−1.14, −0.90]* |  −53.0%
+Earned Practitioner (L2)                               |       0.400 |           0.398 |  −0.002 [−0.005, 0.000] |   −0.4%
+Earned Exemplar (L3)                                   |       0.120 |           0.117 | −0.003 [−0.010, +0.003] |   −2.8%
+Earned levels (Lord records, cross-check)              |        2.44 |            1.42 |   −1.02 [−1.14, −0.91]* |  −41.9%
+  earned Initiates on Lords without any Stamp (first)  |        1.46 |            0.00 |   −1.46 [−1.55, −1.36]* | −100.0%
+  earned Initiates on qualified Lords (additional)     |        0.46 |            0.90 |   +0.44 [+0.38, +0.50]* |  +95.7%
+  earned advancement levels (L2/L3)                    |       0.520 |           0.515 | −0.005 [−0.013, +0.002] |   −1.0%
+Completed educational objectives                       |        1.67 |            0.82 |   −0.85 [−0.96, −0.75]* |  −50.9%
+Objectives selected                                    |        2.41 |            1.24 |   −1.17 [−1.29, −1.05]* |  −48.4%
+Institutional attendance (enrolled rounds, objectives) |        1.68 |            0.82 |   −0.85 [−0.96, −0.75]* |  −50.9%
+Enrollments (all)                                      |        2.64 |            1.48 |   −1.16 [−1.28, −1.04]* |  −43.9%
+  of conjured Lords                                    |        2.05 |            0.89 |   −1.16 [−1.27, −1.04]* |  −56.6%
+Educational Lord-rounds                                |        7.57 |            4.75 |   −2.82 [−3.20, −2.46]* |  −37.2%
+Educational travel rounds                              |        4.21 |            2.65 |   −1.56 [−1.84, −1.28]* |  −37.0%
+Enrolled Lord-Devs (Lord records)                      |        3.09 |            2.06 |   −1.03 [−1.16, −0.92]* |  −33.5%
+Educational deferral rounds                            |        4.29 |            4.91 |   +0.61 [+0.42, +0.81]* |  +14.3%
+  too few Lords                                        |        3.47 |            3.45 |    −0.02 [−0.06, +0.02] |   −0.5%
+  protected duty                                       |        0.82 |            1.45 |   +0.63 [+0.44, +0.83]* |  +77.0%
+No eligible objective (rounds)                         |        0.57 |            2.53 |   +1.95 [+1.65, +2.26]* | +340.7%
+Cestors with Practitioner+ (%)                         |        40.0 |            39.8 |        −0.2 [−0.5, 0.0] |   −0.4%
+Objective Stamps before own first City                 |        0.42 |            0.18 |   −0.25 [−0.28, −0.21]* |  −58.5%
+Objective Stamps after own first City                  |        1.49 |            0.73 |   −0.77 [−0.87, −0.67]* |  −51.4%
+
+-- 3. Lord usefulness --
+Measurement                                       | R (PT014 B) | A initial Stamp |          A − R [95% CI] |    rel.
+--------------------------------------------------|-------------|-----------------|-------------------------|--------
+Conjured Lords that found a village (%)           |        42.0 |            46.4 |      +4.5 [+2.9, +6.1]* |  +10.7%
+Villages founded per conjured Lord                |        0.70 |            0.79 |   +0.09 [+0.07, +0.11]* |  +13.0%
+Conjured: full activity → first founding (rounds) |        3.75 |            3.10 |   −0.65 [−0.83, −0.48]* |  −17.3%
+Conjured Lords that sponsor (%)                   |        42.0 |            46.5 |      +4.5 [+2.9, +6.1]* |  +10.7%
+Village production per Cestor (Lord-sponsored)    |        5.22 |            5.36 |   +0.13 [+0.06, +0.21]* |   +2.6%
+  Corner Lords                                    |        1.82 |            1.94 |   +0.12 [+0.06, +0.18]* |   +6.7%
+  Edge Lords                                      |        2.28 |            2.29 |    +0.01 [−0.03, +0.04] |   +0.2%
+  Face Lords                                      |        1.12 |            1.13 |    +0.01 [−0.01, +0.03] |   +0.6%
+  at Initiate level                               |        2.94 |            3.07 |   +0.13 [+0.07, +0.19]* |   +4.4%
+  at Practitioner/Exemplar                        |        2.28 |            2.29 |    +0.00 [−0.04, +0.05] |   +0.1%
+  from granted Stamps                             |        0.00 |            0.20 |   +0.20 [+0.15, +0.26]* |       —
+  from starting Stamps                            |        5.15 |            5.15 |    −0.00 [−0.05, +0.05] |   −0.0%
+  from earned Stamps                              |        0.07 |            0.00 |   −0.07 [−0.10, −0.04]* | −100.0%
+Ability activations per Cestor                    |        2.82 |            5.01 |   +2.19 [+1.79, +2.57]* |  +77.5%
+  from granted Stamps                             |        0.00 |            3.25 |   +3.25 [+2.76, +3.70]* |       —
+  from granted disciplines later advanced         |       0.000 |           0.000 |    0.000 [0.000, 0.000] |       —
+  from starting Stamps                            |        1.66 |            1.60 |    −0.07 [−0.15, +0.01] |   −4.0%
+  from earned Stamps                              |        1.16 |            0.16 |   −1.00 [−1.27, −0.74]* |  −86.2%
+  from objective Stamps (PT014 measure)           |        1.16 |            0.16 |   −1.00 [−1.27, −0.74]* |  −86.2%
+Abilities unaffordable (opportunities not taken)  |        2.63 |            3.31 |   +0.68 [+0.50, +0.88]* |  +25.9%
+Ability resource gain: Potential                  |        2.98 |            4.80 |   +1.82 [+1.28, +2.39]* |  +61.0%
+Ability resource gain: Essence                    |        0.56 |            1.22 |   +0.66 [+0.32, +1.03]* | +116.9%
+Ability resource gain: Materials                  |        0.16 |            0.17 |     +0.00 [0.00, +0.01] |   +2.0%
+Free foundations from abilities                   |        0.18 |            0.39 |   +0.21 [+0.15, +0.27]* | +114.7%
+Guardian activations per game                     |       0.040 |           0.047 | +0.007 [−0.040, +0.060] |  +16.7%
+
+-- 4. Civilization development (per Cestor) --
+Measurement                                   | R (PT014 B) | A initial Stamp |           A − R [95% CI] |   rel.
+----------------------------------------------|-------------|-----------------|--------------------------|-------
+Charters                                      |        5.75 |            6.03 |    +0.27 [+0.07, +0.46]* |  +4.8%
+Cities                                        |        4.87 |            4.89 |     +0.03 [−0.10, +0.16] |  +0.6%
+Founding → Charter (rounds, per settlement)   |        2.55 |            2.48 |    −0.08 [−0.16, −0.00]* |  −3.1%
+First Charter in game (round)                 |        8.52 |            8.52 |        0.00 [0.00, 0.00] |   0.0%
+Own first Charter (round)                     |       13.87 |           13.83 |     −0.04 [−0.20, +0.12] |  −0.3%
+Paid foundations per Cestor (whole game)      |        42.6 |            44.0 |       +1.5 [+0.1, +2.7]* |  +3.4%
+Paid foundations per post-Charter Dev         |       3.140 |           3.354 | +0.214 [+0.158, +0.267]* |  +6.8%
+Post-Charter drought ≥5 Devs (% of chartered) |        19.6 |            12.6 |       −7.1 [−9.5, −4.8]* | −36.0%
+Gross production per Dev                      |       10.08 |           10.34 |     +0.26 [−0.16, +0.66] |  +2.6%
+Upkeep paid per Dev                           |        5.65 |            5.74 |     +0.09 [−0.16, +0.32] |  +1.6%
+Disposable income per Dev                     |        4.43 |            4.60 |     +0.17 [−0.01, +0.34] |  +3.8%
+Final treasury                                |        72.7 |            74.9 |        +2.2 [−2.9, +7.0] |  +3.0%
+  largest discipline share (%)                |        15.4 |            15.9 |       +0.5 [+0.3, +0.8]* |  +3.3%
+  Potential + Essence share (%)               |        24.9 |            25.0 |        +0.2 [−0.2, +0.6] |  +0.7%
+Citadel exchanges per Cestor                  |        5.44 |            5.14 |    −0.30 [−0.50, −0.09]* |  −5.5%
+Private trades per game (each once)           |        0.28 |            0.32 |     +0.04 [−0.03, +0.11] | +14.3%
+
+-- 4a. Stage S1 (per Cestor-Development) --
+Measurement                           | R (PT014 B) | A initial Stamp |          A − R [95% CI] |  rel.
+--------------------------------------|-------------|-----------------|-------------------------|------
+Living Lords                          |        1.00 |            1.00 |    +0.00 [−0.00, +0.00] | +0.0%
+Paid foundations                      |       0.207 |           0.207 | −0.000 [−0.001, +0.001] | −0.1%
+Gross production                      |        0.37 |            0.38 |    +0.00 [−0.00, +0.00] | +0.5%
+Treasury after construction           |         4.1 |             4.1 |       −0.0 [−0.0, +0.0] | −0.1%
+Courses completed (per Cestor, stage) |       0.512 |           0.505 |  −0.007 [−0.015, 0.000] | −1.3%
+Cestor-Developments in stage          |       14.61 |           14.53 |   −0.09 [−0.16, −0.02]* | −0.6%
+
+-- 4b. Stage S2 (per Cestor-Development) --
+Measurement                           | R (PT014 B) | A initial Stamp |           A − R [95% CI] |   rel.
+--------------------------------------|-------------|-----------------|--------------------------|-------
+Living Lords                          |        2.15 |            2.19 |     +0.03 [−0.02, +0.10] |  +1.5%
+Paid foundations                      |       1.558 |           1.685 | +0.127 [+0.077, +0.181]* |  +8.2%
+Gross production                      |        7.89 |            8.23 |    +0.35 [+0.03, +0.79]* |  +4.4%
+Treasury after construction           |        14.3 |            14.6 |        +0.3 [−0.6, +1.8] |  +2.2%
+Courses completed (per Cestor, stage) |       0.553 |           0.235 | −0.318 [−0.362, −0.275]* | −57.5%
+Cestor-Developments in stage          |        6.38 |            6.22 |    −0.15 [−0.26, −0.05]* |  −2.4%
+
+-- 4c. Stage S3 (per Cestor-Development) --
+Measurement                           | R (PT014 B) | A initial Stamp |           A − R [95% CI] |   rel.
+--------------------------------------|-------------|-----------------|--------------------------|-------
+Living Lords                          |        3.41 |            3.55 |    +0.15 [+0.08, +0.22]* |  +4.3%
+Paid foundations                      |       4.338 |           4.646 | +0.308 [+0.197, +0.417]* |  +7.1%
+Gross production                      |       21.90 |           23.17 |    +1.26 [+0.77, +1.79]* |  +5.8%
+Treasury after construction           |        26.3 |            26.4 |        +0.1 [−1.5, +1.7] |  +0.5%
+Courses completed (per Cestor, stage) |       0.715 |           0.448 | −0.267 [−0.318, −0.215]* | −37.3%
+Cestor-Developments in stage          |        3.25 |            3.22 |     −0.02 [−0.17, +0.11] |  −0.8%
+
+-- 4d. Stage S4 (per Cestor-Development) --
+Measurement                           | R (PT014 B) | A initial Stamp |           A − R [95% CI] |   rel.
+--------------------------------------|-------------|-----------------|--------------------------|-------
+Living Lords                          |        7.02 |            7.20 |    +0.18 [+0.02, +0.32]* |  +2.5%
+Paid foundations                      |       6.281 |           6.631 | +0.350 [+0.142, +0.569]* |  +5.6%
+Gross production                      |       57.10 |           58.27 |    +1.18 [+0.23, +2.06]* |  +2.1%
+Treasury after construction           |        79.0 |            80.6 |        +1.6 [−4.7, +7.0] |  +2.0%
+Courses completed (per Cestor, stage) |       0.655 |           0.227 | −0.428 [−0.502, −0.358]* | −65.4%
+Cestor-Developments in stage          |        1.98 |            1.90 |     −0.08 [−0.25, +0.07] |  −3.8%
+
+-- 5. Competitive balance --
+Measurement                                    | R (PT014 B) | A initial Stamp |        A − R [95% CI] |   rel.
+-----------------------------------------------|-------------|-----------------|-----------------------|-------
+Duration, mean rounds                          |       27.21 |           26.87 | −0.34 [−0.69, −0.03]* |  −1.2%
+Duration, median rounds                        |        27.0 |            27.0 |                       |       
+Cestors reaching a City (%)                    |        72.7 |            72.2 |     −0.5 [−2.3, +1.5] |  −0.7%
+Runner-up VP                                   |        5.65 |            5.74 |  +0.09 [−0.21, +0.38] |  +1.5%
+Winner, City 5 → 10 (rounds)                   |        6.16 |            5.91 |  −0.25 [−0.53, +0.01] |  −4.0%
+First City founder wins (%)                    |        69.3 |            74.7 |     +5.3 [0.0, +11.3] |  +7.7%
+Face win (%) [starting Archetype]              |        35.9 |            34.0 |     −2.0 [−6.5, +2.4] |  −5.5%
+Edge win (%)                                   |        23.2 |            22.1 |     −1.1 [−4.1, +1.6] |  −4.8%
+Corner win (%)                                 |        18.3 |            21.7 |      +3.3 [0.0, +7.0] | +18.2%
+Magical − ordinary starting Stamp win gap (pp) |        18.4 |            19.7 |     +1.3 [−4.0, +6.7] |  +7.3%
+Conjured Lords: Corner share (%)               |        64.4 |            65.3 |     +0.8 [−0.9, +2.5] |  +1.3%
+Conjured Lords: Edge share (%)                 |        23.6 |            22.9 |     −0.7 [−2.1, +0.9] |  −2.9%
+Conjured Lords: Face share (%)                 |        11.9 |            11.8 |     −0.1 [−0.9, +0.7] |  −1.2%
+Conjurations per Cestor                        |        4.76 |            4.95 |  +0.19 [−0.00, +0.37] |  +3.9%
+Winners: conjurations                          |        8.97 |            9.06 |  +0.09 [−0.17, +0.33] |  +1.0%
+Non-winners: villages                          |        3.78 |            4.17 | +0.39 [+0.16, +0.64]* | +10.4%
+
+== DESCRIPTIVE DETAILS ==
+A granted Stamps 2969: by discipline Bench 366, Laboratory 312, Observatory 657, Weavery 254, Conservatory 259, Monastery 596, Stadium 302, Library 223.
+  magical 1253 (42.2%); ties 366 (12.3%); zero printed Initiate production 327 (11.0%).
+  Face: 350 conjured, granted magical 92.3%, granted discipline production > 0 92.3%.
+  Edge: 681 conjured, granted magical 55.9%, granted discipline production > 0 55.9%.
+  Corner: 1938 conjured, granted magical 28.3%, granted discipline production > 0 100.0%.
+Policy by Archetype (highest printed Initiate production; ties → earlier resource in RES order):
+  1 F Monastery; 2 F Observatory; 3 F Bench(tie)(0); 4 F Observatory(tie); 5 F Observatory; 6 F Monastery; 7 C Stadium; 8 C Bench; 9 C Library; 10 C Laboratory; 11 C Conservatory; 12 C Observatory; 13 C Monastery; 14 C Weavery; 15 E Stadium(tie)(0); 16 E Monastery; 17 E Bench(tie)(0); 18 E Observatory; 19 E Conservatory(tie)(0); 20 E Observatory; 21 E Monastery; 22 E Laboratory(tie)(0); 23 E Bench(tie)(0); 24 E Laboratory(tie)(0); 25 E Observatory; 26 E Monastery
+R (PT014 B) conjured Lords by class at materialization: Corner 64.4%, Edge 23.6%, Face 11.9% of 2857; starting Lords 600 (setup identical in both conditions).
+A initial Stamp conjured Lords by class at materialization: Corner 65.3%, Edge 22.9%, Face 11.8% of 2969; starting Lords 600 (setup identical in both conditions).
+R (PT014 B) conjured Lords — earned levels per Lord by class: Face 0.64, Edge 0.60, Corner 0.26; with Practitioner+: Face 0.0%, Edge 0.0%, Corner 0.0%.
+A initial Stamp conjured Lords — earned levels per Lord by class: Face 0.55, Edge 0.45, Corner 0.00; with Practitioner+: Face 0.0%, Edge 0.0%, Corner 0.0%.
+Cross-check, earned courses (stampL1+L2+L3) vs Lord-record earned levels: R 1461 vs 1461; A 849 vs 849.
+Granted Stamps never enter earned counters: A grantStamp 2969; eduAcq on a granted discipline 0; enrollments toward a repeat Initiate in a granted discipline: impossible by construction (target = level + 1).
+
