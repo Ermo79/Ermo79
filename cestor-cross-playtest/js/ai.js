@@ -100,6 +100,7 @@
   };
 
   AI.devConjure = function (st, p) {
+    if (st.rules.capTrace) p._capAtConj = CC.capacity(st, p);   // Playtest 015A trace
     let guard = 0;
     while (guard++ < 6 && CC.livingLords(st, p).length + p.conjuring.length < CC.capacity(st, p) && p.templates.length) {
       const opts = p.templates.slice().sort((a, b) => CC.archById(a).conjure - CC.archById(b).conjure || st.rand() - 0.5);
@@ -193,7 +194,46 @@
     if (why === 'limit' && !p.limBlocked.has(key)) { p.limBlocked.add(key); CC.pstat(p, 'limUniquePairs'); }
     if (why === 'installed' && p.limBlocked.has(key)) { p.limBlocked.delete(key); CC.pstat(p, 'limDeferredInstalled'); }
   }
+  // ------------------------------------------------------------- Playtest 015A: developmental capacity trace (rules.capTrace)
+  // Observational only: reads state through pure functions, never calls st.rand(), never changes state other than
+  // the trace records p.ctDev, p.ctSites and ct_* statistics. Verified against archived games (replay identity).
+  function ctPairs(st, p) {
+    const cost = st.rules.foundationCost, rate = CC.citadelRate(st, p), w = wants(st, p), sur = surplus(st, p, w);
+    const ban = CC.sitAny(st, 'noConstruction'), closed = CC.sitAny(st, 'citadelClosed');
+    const atMarket = CC.livingLords(st, p).some(l => CC.citadelEligible(st, l, true));
+    const out = { sponsorship: 0, sponsorEnrolled: 0, sponsorAway: 0, sponsorResting: 0, situation: 0, placement: 0, resInsufficient: 0, resReserved: 0, resConvertibleNoCommerce: 0, resConvertibleClosed: 0, resConvertibleOther: 0, allowance: 0, declined: 0, open: 0, convertible: 0 };
+    for (const r of CC.RES) if (sur[r] >= rate) out.convertible += Math.floor(sur[r] / rate);
+    for (const t of ownSettlements(st, p)) {
+      if (t.kind === 'city') continue;
+      for (const r of missing(t)) {
+        out.open++;
+        if (!CC.canInstall(st, p, t)) { out.sponsorship++; const l = st.lords.find(x => x.id === t.sponsor && x.alive);
+          if (l && l.study) out.sponsorEnrolled++; else if (l && l.resting) out.sponsorResting++; else out.sponsorAway++; continue; }
+        if (ban) { out.situation++; continue; }
+        if (CC.ringRoom(st, t) <= 0) { out.placement++; continue; }
+        if (p.treasury[r] < cost) {
+          const conv = CC.RES.some(x => x !== r && sur[x] >= rate && CC.marketAllowed(st, p, x, r)), held = CC.RES.some(x => x !== r && p.treasury[x] >= rate);
+          if (conv) out[closed ? 'resConvertibleClosed' : !atMarket ? 'resConvertibleNoCommerce' : 'resConvertibleOther']++; else out[held ? 'resReserved' : 'resInsufficient']++;
+          continue; }
+        if (CC.foundationAllowance(st, p) <= 0) out.allowance++; else out.declined++;
+      }
+    }
+    return { out, w, sur, atMarket };
+  }
+  function ctDevelopment(st, p, T0) {
+    const { out, w, sur } = ctPairs(st, p), T = CC.RES.reduce((t, r) => t + p.treasury[r], 0);
+    const reserved = CC.RES.reduce((t, r) => t + Math.min(p.treasury[r], w[r]), 0);
+    const living = CC.livingLords(st, p).length, cap = CC.capacity(st, p), pend = p.conjuring.length, waitPl = p.conjuring.filter(c => c.remaining <= 0).length;
+    const unused = Math.max(0, cap - living - pend);
+    const why = !unused ? '' : !p.templates.length ? 'noTemplate' : cap > (p._capAtConj || 0) ? 'capacityRoseAfterConjuration' : 'other';
+    (p.ctDev = p.ctDev || []).push([st.round, +CC.constructionStage(p)[1], T0, T, reserved, out, cap, living, pend, waitPl, unused, why, p.vp]);
+  }
   AI.devBuild = function (st, p) {
+    const ctT0 = st.rules.capTrace ? CC.RES.reduce((t, r) => t + p.treasury[r], 0) : 0;
+    if (st.rules.capTrace) { const r = AI._devBuild(st, p); ctDevelopment(st, p, ctT0); return r; }
+    return AI._devBuild(st, p);
+  };
+  AI._devBuild = function (st, p) {
     const sets = ownSettlements(st, p).sort((a, b) => (b.chartered - a.chartered) || (CC.settlementTypes(b).size - CC.settlementTypes(a).size));
     for (const s of sets) {
       if (s.kind === 'city') continue;
@@ -468,6 +508,32 @@
     return { type: 'citadel', park: true, stay: atMarket, label: 'No site found — heading to the Citadel' };
   }
 
+  // Playtest 015A trace: primary activity of each Lord each movement (exclusive), with overlap counters, and an
+  // enumeration of legal founding sites when a free Lord finds none (or begins a founding task).
+  function ctLord(st, p, l, task, pr, roles) {
+    const stg = CC.constructionStage(p), sp = sponsoring(st, p, l);
+    const cat = l.study ? 'enrolled' : task.type === 'study' ? (roles.edu && roles.edu.lord === l.id ? 'eduTravel' : 'sponsorStudyTravel')
+      : sp ? (task.type === 'citadel' ? 'sponsorCitadel' : 'sponsorHome')
+      : task.type === 'claim' ? 'founding' : task.type === 'hunt' ? 'combat'
+      : task.label && task.label.startsWith('No site found') ? 'idleNoSite' : task.type === 'citadel' ? 'citadel' : 'other';
+    CC.pstat(p, 'ct_lord_' + cat); CC.pstat(p, 'ct_lord_' + cat + '_' + stg); CC.pstat(p, 'ct_lordRounds_' + stg);
+    if (l.study && sp) CC.pstat(p, 'ct_overlap_sponsorEnrolled');
+    if (sp && task.type === 'citadel') CC.pstat(p, 'ct_overlap_sponsorCitadel');
+    if (roles.citadel === l.id) CC.pstat(p, 'ct_role_exchanger_' + stg);
+    if (task.type === 'claim' && task.site) CC.pstat(p, 'ct_claimDist', pr.dist[CC.nodeId(task.site.L, task.site.x, task.site.y)] || 0);
+    const newClaim = task.type === 'claim' && !(l._ctClaim && l._ctClaim === CC.nodeId(task.site.L, task.site.x, task.site.y));
+    if (task.type === 'claim') l._ctClaim = CC.nodeId(task.site.L, task.site.x, task.site.y); else l._ctClaim = null;
+    if (cat === 'idleNoSite' || newClaim) {
+      let legal = 0, reach = 0, range = 0;
+      for (let L = 0; L < 3; L++) for (let y = 1; y < CC.NA - 1; y++) for (let x = 1; x < CC.NA - 1; x++) {
+        if (!CC.canClaimSite(st, L, x, y, l.id) || CC.ringQuality(st, L, x, y) < 8) continue;
+        if (st.settlements.some(s => s.L === L && Math.abs(s.x - x) < 5 && Math.abs(s.y - y) < 5)) continue;
+        legal++; const d = pr.dist[CC.nodeId(L, x, y)]; if (d < 1e9) { reach++; if (d <= 40) range++; }
+      }
+      (p.ctSites = p.ctSites || []).push([st.round, +stg[1], cat === 'idleNoSite' ? 0 : 1, legal, reach, range, CC.archById(l.arch).cls]);
+    }
+  }
+
   function pickPrey(st, p, l, pr) {
     let best = null;
     for (const o of st.lords) {
@@ -513,6 +579,7 @@
       const pr = CC.paths(st, l, false);
       const task = planLord(st, p, l, pr, roles);
       l.task = task;
+      if (st.rules.capTrace) ctLord(st, p, l, task, pr, roles);   // Playtest 015A trace
       const { mp: base, notes } = CC.baseMovement(st, l, roll);
       // build the list of target anchors for this task
       let targets = [];

@@ -1,0 +1,2 @@
+Replay verification: 20 of 20 instrumented games identical to archived Playtest 014 B (seeds 5000–5019) after removing trace fields; errors 0; 13.0s.
+Per game: 5000 ok, 5001 ok, 5002 ok, 5003 ok, 5004 ok, 5005 ok, 5006 ok, 5007 ok, 5008 ok, 5009 ok, 5010 ok, 5011 ok, 5012 ok, 5013 ok, 5014 ok, 5015 ok, 5016 ok, 5017 ok, 5018 ok, 5019 ok

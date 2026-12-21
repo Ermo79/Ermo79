@@ -1,0 +1,232 @@
+CESTOR CROSS — AI PLAYTEST 015A: DEVELOPMENTAL CAPACITY DIAGNOSTIC
+Generation II simulator · observational diagnostic · 21 December 2026
+Reference: Playtest 015 R (= Playtest 014 B, approved Playtest 012 economy, Municipal Service off).
+Formal simulations: none added (cumulative 16,050). No rule, AI or manuscript change.
+
+SUMMARY
+Development is not constrained by income. Tokens pile up because construction
+demand is structurally bounded:
+- each settlement can absorb at most eight foundations, one per discipline;
+- new demand appears only when a Lord founds and sponsors a new village;
+- the number of Lords is capped by capacity (1 + chartered settlements) and lags
+  behind it through conjuration timing.
+
+From the first City onward, municipal income (22–54 tokens per Development) far
+exceeds what the existing pipeline can absorb (4–6 foundations per Development).
+- In Cities 1–4, 65% of Developments end with nothing left to build.
+- In Cities 5–9, the eight-foundation allowance paces the remaining demand.
+- Between the first Charter and the first City, the binding constraint differs:
+  needed disciplines are missing, and most could be bought at the Citadel if a
+  Lord were at the marketplace.
+
+1. METHOD AND VERIFICATION
+Part A: the 150 archived reference games (600 Cestors).
+- Sources: Development logs, construction-consideration counters (since Playtest
+  008), idle classification, settlement histories and Lord records.
+
+Part B: an instrumented replay of seeds 5000–5019 (rules.capTrace, output only).
+- Run with the same batch call as the archive, so base-5000 batch identity is
+  preserved.
+- Records each Lord's primary activity per movement and the remaining construction
+  blockers after each construction step.
+- Also records treasury reservation and convertibility, unused capacity and its
+  cause, and an enumeration of every founding anchor whenever a Lord begins a
+  founding task or finds no site.
+- Replay verification (replay-verify.txt): 20 of 20 games identical to the archive
+  once the trace fields are removed.
+- The trace never calls the random-number generator.
+- All project tests pass (51).
+
+Rules of the analysis:
+- Terminal-round Developments are excluded from per-Development denominators.
+- Blockers are exclusive, in the engine's order: sponsorship → Situation ban → no
+  free ring cell → resources → allowance → declined. No pair is counted twice.
+- Site enumeration counts legal anchors. Neighbouring anchors overlap, so these
+  are not distinct sites.
+- Findings below are labelled [O] observed, [I] diagnostic inference or
+  [H] untested hypothesis.
+
+2. PRINCIPAL CONSTRAINTS BY STAGE
+
+Measure (per Cestor-Development)              | S1 pre-Charter | S2 Charter→City | S3 Cities 1–4 | S4 Cities 5–9
+----------------------------------------------|----------------|-----------------|---------------|--------------
+Developments (archive / trace)                | 8,767 / 1,002  | 3,825 / 505     | 1,947 / 286   | 1,185 / 207
+Paid foundations                              | 0.21           | 1.56            | 4.34          | 6.28
+Municipal production                          | —              | 7.8             | 21.8          | 54.5
+Treasury after construction                   | 4.1            | 14.3            | 26.3          | 79.0
+At the 8-foundation allowance                 | 0.0%           | 5.0%            | 45.3%         | 75.3%
+Allowance genuinely binding¹ (trace)          | 0.0%           | 0.2%            | 16.1%         | 48.8%
+Nothing left to build² (trace)                | 0.6%           | 0.0%            | 65.4%         | 44.0%
+Open pairs blocked by sponsorship³            | 76%            | 0%              | 0%            | 0%
+Open pairs blocked by resources               | 24%            | 98%             | 27%           | 0.1%
+  of which convertible, no Lord at marketplace| 10%            | 62%             | 4%            | 0.1%
+Open pairs blocked by ring placement          | 0%             | 0.2%            | 9.2%          | 11.4%
+Open pairs blocked by Situation ban           | 0%             | 1.7%            | 4.3%          | 0%
+Open pairs left by the allowance              | 0%             | 0%              | 59.7%         | 88.5%
+Lords / capacity (pending conjurations)       | 1.00/1.06 (0.00) | 2.15/2.96 (0.61) | 3.41/4.34 (0.45) | 7.02/8.72 (0.88)
+¹ An affordable, placeable pair remained when the allowance ran out.
+² No owned village or Town missing any discipline.
+³ Pre-Charter: the sponsor was away, studying or resting.
+
+Lord activity, share of planned Lord-rounds (trace; exclusive):
+- S1: sponsor at home 46%, sponsor travelling to the Citadel 36%, sponsor's study
+  travel 9%, enrolled 9%.
+- S2: Citadel exchanger 40%, founding travel 30%, educational travel 18%,
+  enrolled 6%, combat 6%.
+- S3: founding 50%, educational travel 20%, combat 11%, enrolled 8%, Citadel 6%,
+  sponsoring 5%.
+- S4: founding 66%, sponsoring 13%, educational travel 12%, enrolled 5%, no site
+  2%.
+- Summoning sickness: 399 resting Lord-rounds, outside the planned share.
+- Overlaps, recorded separately: 85 sponsor-and-enrolled rounds; 358 sponsor
+  rounds spent travelling to the Citadel.
+Uncommitted idleness is almost absent: "no site found" is 0.1–1.9% of Lord-rounds.
+
+3. FINDINGS
+
+D1 Resources [O]
+- At game end the treasury is 72.7 tokens per Cestor, spread evenly across
+  disciplines (the largest single discipline is 15%).
+- The remaining installable demand at game end is 10.7 foundations.
+- Lifetime per Cestor: production 274, upkeep 154, construction 43.
+- Large treasuries rarely coexist with shortages. Of 281 post-Charter Developments
+  ending with at least 30 tokens, only 13.5% still had a resource-blocked pair,
+  and 37 of those 38 had convertible tokens but no Lord at the marketplace.
+- S2 is the exception. The treasury is small (13.8 at construction), and 98% of
+  open pairs lack the discipline:
+  - 62% are convertible at 3:1 but no Lord is at the marketplace (4.1 pairs per
+    Development; at least one in 55% of S2 Developments);
+  - 30% are truly insufficient;
+  - 4% are reserved.
+- The Citadel was never full.
+
+D2 Construction capacity [O]
+- The AI never declined a legal, affordable placement (0 cases).
+- The allowance is truly binding mainly in S4 (49% of Developments, 6.1 pairs
+  deferred per Development) and partly in S3 (16%).
+- Deferred pairs are installed in the next Development; they are not lost
+  (14.2 retained tokens per Cestor over a game).
+- Physical placement blocks 9–11% of late pairs.
+- Situation construction bans block at most 4.3% of open pairs.
+- "Unused allowance" is mostly an absence of demand, not of capacity: in S3,
+  65% of Developments had nothing to build.
+
+D3 Settlement pipeline [O/I]
+- 6.85 settlements founded per Cestor. Founding to Charter takes 2.6 rounds;
+  Charter to City takes 2.2 rounds.
+- At game end each Cestor holds 1.05 unchartered villages, 0.89 Towns and 4.87
+  Cities.
+- Before the Charter, the starting village waits for its sponsor: 76% of open
+  pairs, or 74% of idle Developments. The sponsor is away at the Citadel or
+  studying.
+- After the first City, existing settlements develop quickly. Idle Developments
+  are 92% (S3) and 83% (S4) "nothing missing".
+- [I] The limiting factor is the creation of new settlements, not the
+  development of existing ones.
+
+D4 Lord availability [O/I]
+- Capacity is well used. Living Lords fill 73–80% of capacity, and pending
+  conjurations fill most of the rest. Unused capacity is 0.2–0.8 per Development.
+- Every unused-capacity Development in the trace (430) arose because a Charter
+  raised capacity in step 3e, after the conjuration step 3b. Conjuration then
+  starts in the next Development.
+- No case of a missing template or a blocked placement was observed.
+- [I] Lords are scarce rather than badly deployed. Free Lords spend 30–66% of
+  their rounds travelling to found villages.
+- [I] Conjuration timing adds a lag between Charter and the new Lord's first
+  active round: Charter, then initiation, then 1–3 conjuration rounds, then one
+  resting round. Per Cestor, initiation comes 0.9 rounds after the first Charter.
+- 64% of conjured Lords are Corner Archetypes, because the AI picks the
+  fastest-conjuring template.
+
+D5 Geography [O]
+- Founding sites are plentiful and close. Every new founding task had legal
+  reachable anchors, a mean of 160 within 40 MP, and a mean path of 8.1 MP.
+- "No site found" occurred 24 times in 20 games, 23 of them conjured Corner Lords
+  in S4. In 79% of those cases legal anchors existed but were unreachable
+  (terrain, Law Zero or bridges). In 21% they lay beyond the AI's 40-MP search
+  radius.
+- [I] Geography is a minor, late, Corner-specific limitation under the current
+  AI. Exhaustive physical reachability was enumerated; the AI's own site
+  recognition is limited by its 40-MP radius.
+
+D6 Unimplemented and provisional mechanics [H]
+- City-sponsored neighbouring villages: potentially high relevance. They would
+  create settlements without a Lord, which is exactly the binding constraint. The
+  known ring-cell rule gap must be resolved first.
+- Shared metropolitan foundations: could add demand for existing disciplines.
+  Relevance is uncertain.
+- Axisseer: would shorten founding travel (mean 8.1 MP). Moderate relevance.
+- E1–E5: concern enrolled or resting Lords. Enrolled Lords take 5–9% of
+  Lord-rounds, so the effect on development is small.
+- Construction and economic abilities are rare: Manifestation of the Unmade 0.73
+  per game, Possible Made Practical 0.14, Supplies of Tomorrow 0. They could ease
+  the S2 composition problem only marginally.
+
+Reconciliations [O]
+- First conjuration. PT014's 9.4 is the earliest initiation in the game: one value
+  per game, the minimum over four Cestors. PT014's per-Cestor figure and PT015's
+  14.6 are the mean initiation over Cestors that ever conjure (541 of 600). The
+  populations differ; there is no discrepancy in the data.
+  - Per Cestor: materialization 16.4, first fully active round 17.4.
+- First-Stamp accounting. PT015 resolved it. Engine-time completions (1,163) equal
+  the Lord-record objective Stamps (1,163). First Stamps match (884 = 884), and
+  all of them belong to conjured Lords. The AI-side counter (1,025) still lags by
+  design and is no longer used.
+
+4. RANKED CONSTRAINTS (frequency × strategic importance; uncertainty noted)
+1. Lord-limited settlement creation (S3–S4). Nothing to build in 44–65% of
+   Developments; founding takes 50–66% of Lord-rounds. High confidence that it is
+   binding; causality untested.
+2. Pre-Charter sponsorship (S1). 76% of open pairs; the sponsor's absence is
+   largely AI scheduling. High frequency, early impact.
+3. Discipline composition with commerce access (S2). 62% of open pairs are
+   convertible without a marketplace Lord. Medium-high; this stage sets the first
+   City.
+4. Construction allowance (S4, partly S3). 49% of S4 Developments, deferral
+   only. An intentional pacing mechanism.
+5. Capacity scheduling and conjuration lag. Persistent but small (0.2–0.8 Lords
+   per Development).
+6. Placement (9–11% late), Situation bans (≤4%), geography (rare, Corner, late).
+   Low.
+Income: not binding after the first City.
+
+5. ANSWERS
+Q1 Why ~73 tokens unspent? Post-City income exceeds the absorbable demand. Demand
+   is capped at one foundation per discipline per developing settlement and fed
+   only by Lord-founded villages. Upkeep is paid; nothing else consumes tokens.
+Q2 Main constraint? Manpower through the settlement pipeline (S3–S4), commerce
+   access and composition at S2, and sponsorship at S1. Not income, not placement.
+   AI policy matters at S1–S2 through sponsor and exchanger scheduling.
+Q3 Allowance genuinely binding? In 0% (S1), 0.2% (S2), 16% (S3) and 49% (S4) of
+   Developments.
+Q4 Specific scarcity despite wealth? Yes in S2, when wealth is still modest. Late,
+   rarely (13.5% of high-treasury Developments, almost all through marketplace
+   absence).
+Q5 Could educated Lords raise capacity without production? Only by acting on the
+   binding constraint [H]: faster founding travel, remote or easier commerce in
+   S2, or a role in settlement creation. Education under current rules adds no
+   Lords, capacity or settlement throughput.
+Q6 Intentional or for research?
+   - Intentional: the allowance (Playtest 008), the capacity rule, conjuration
+     timing (Rulings R1 and 2) and the physical 3:1 Citadel.
+   - For research: the one-foundation-per-discipline demand ceiling in an economy
+     whose income keeps growing; the S2 commerce bottleneck; Charter-after-
+     conjuration scheduling; and the unimplemented City-sponsored villages.
+Q7 Most useful next experiment: see below.
+
+6. RECOMMENDATION (subject to PI approval)
+Run one causal test of the main inference, that Lord availability limits
+settlement creation: a manpower-throughput screen. For example, let the AI start
+a conjuration in the same Development as a capacity-raising Charter, in step 3e.
+This would remove only the scheduling lag, with no new resource or rule outcome
+otherwise.
+- If expansion rises and the treasury falls, manpower is confirmed as binding.
+- If not, the demand ceiling itself is the constraint. City-sponsored villages,
+  after a PI ruling on the ring-cell gap, would then be the next candidate.
+This is a timing change and requires PI authorization. No change has been made.
+The Rulebook, GDB, World Bible, Master Matrix and Situation manuscript are unchanged.
+
+FILES (experiments/playtest-015a/): replay.js, trace-20.json, replay-verify.txt,
+analyze.js, analysis.txt, REPORT.txt. Code: js/ai.js and js/engine.js
+(rules.capTrace, observational only).
