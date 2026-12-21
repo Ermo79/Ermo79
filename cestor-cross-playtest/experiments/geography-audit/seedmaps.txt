@@ -1,0 +1,3 @@
+seeds 5000–5149: identical maps 0/150; differing cells 52239/328050 (15.9%)
+terrain share original  plain/desert/mountain/river/lake: 91.5% / 1.4% / 2.6% / 2.8% / 1.6%
+terrain share corrected plain/desert/mountain/river/lake: 91.5% / 1.4% / 2.7% / 2.9% / 1.6%

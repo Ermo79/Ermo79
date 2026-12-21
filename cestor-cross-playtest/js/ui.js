@@ -7,6 +7,7 @@
   const COLORS = ['blue', 'green', 'red', 'yellow'];
   const PERS_LIST = Object.keys(CC.AI.PERSONALITIES);
   const CS = 16; // canvas cell size
+  const M = 14;  // label margin (quadrant-local columns A–I and rows 1–9)
 
   // ------------------------------------------------------------ settings (rules)
   const RULE_FIELDS = [
@@ -112,27 +113,26 @@
     CC.LEVELS.forEach((name, L) => {
       const b = el('div', { class: 'board' });
       b.appendChild(el('h3', {}, `${name} <small>${['Up · self (U)', 'Seam (0) · Citadel', 'Down · all (D)'][L]}</small>`));
-      const c = el('canvas', { width: CC.N * CS, height: CC.N * CS });
+      const c = el('canvas', { width: CC.N * CS + M, height: CC.N * CS + M });
       b.appendChild(c); wrap.appendChild(b); canv[L] = c;
       c.addEventListener('mousemove', e => hover(e, L));
       c.addEventListener('mouseleave', () => { $('#tooltip').style.display = 'none'; });
       c.addEventListener('click', e => clickBoard(e, L));
     });
   }
-  function cellFromEvent(e, L) { const r = canv[L].getBoundingClientRect(); return { x: Math.floor((e.clientX - r.left) / (r.width / CC.N)), y: Math.floor((e.clientY - r.top) / (r.height / CC.N)) }; }
+  function cellFromEvent(e, L) { const r = canv[L].getBoundingClientRect(), k = canv[L].width / r.width; return { x: Math.floor(((e.clientX - r.left) * k - M) / CS), y: Math.floor(((e.clientY - r.top) * k - M) / CS) }; }
   const TER = ['Open ground', 'Desert', 'Mountain', 'River', 'Lake'];
   function hover(e, L) {
     if (!st) return;
     const { x, y } = cellFromEvent(e, L); if (x < 0 || y < 0 || x >= CC.N || y >= CC.N) return;
     const m = CC.macroOf(x, y, L); const code = CC.coordCode(m);
-    const lines = [`<b>${code}</b> · ${CC.LEVELS[L]} cell (${x},${y})`, TER[st.board.terrain[L][CC.cellIdx(x, y)]] + (st.board.bridge[L][CC.cellIdx(x, y)] ? ' · bridge' : '')];
+    const loc = 'ABCDEFGHI'[x % 9] + (y % 9 + 1), zn = CC.protectedZone(st, L, x, y);
+    const ZN = { institution: 'Institution structure (impassable)', enrollment: 'Enrollment position', sharedEnrollment: 'Shared enrollment position', citadelStructure: 'Citadel structure (impassable)', marketplace: 'Citadel marketplace', transport: 'Transportation area (Citadel tower)' };
+    const lines = [`<b>${code}</b> ${loc} · ${CC.LEVELS[L]} cell (${x},${y})${zn ? ' · ' + ZN[zn] + ' · no construction' : ''}`, TER[st.board.terrain[L][CC.cellIdx(x, y)]] + (st.board.bridge[L][CC.cellIdx(x, y)] ? ' · bridge' : '')];
     const inst = st.board.institutions.find(i => i.L === L && x >= i.x && x <= i.x + 1 && y >= i.y && y <= i.y + 1);
     if (inst) lines.push(`<b style="color:${CC.INST_BY_NAME[inst.name].color}">The ${inst.name}</b> (${CC.INST_BY_NAME[inst.name].res})`);
     const slot = st.board.slots.find(s => s.L === L && x >= s.x && x <= s.x + 1 && y >= s.y && y <= s.y + 1);
     if (slot) lines.push(`Enrollment slot: ${slot.insts.join(' / ')}${slot.kind === 'middle' ? ' (shared middle-level slot)' : ''}`);
-    if (L === 1 && x >= 12 && x <= 13 && y >= 12 && y <= 13) lines.push('<b>The Citadel</b> (neutral)');
-    if (L === 1 && CC.MARKET.some(m => x >= m.x && x <= m.x + 1 && y >= m.y && y <= m.y + 1)) lines.push('Citadel marketplace slot');
-    if (x >= CC.TRANSIT.x && x <= CC.TRANSIT.x + 1 && y >= CC.TRANSIT.y && y <= CC.TRANSIT.y + 1) lines.push('Vertical transit entrance');
     const s = st.settlements.find(s => s.L === L && x >= s.x && x <= s.x + 1 && y >= s.y && y <= s.y + 1);
     if (s) lines.push(settlementText(s));
     const f = CC.foundationAt(st, L, x, y); if (f) lines.push(`${f.f.res} foundation (${f.s.owner == null ? 'neutral' : st.players[f.s.owner].name})`);
@@ -157,59 +157,40 @@
     const a = code.split('').map(c => c === '0' ? 0 : 1).reduce((t, v) => t + v, 0);
     return ['#262b4d', '#21264a', '#1d2244', '#191d3c'][a];
   }
+  // Geographical colour system (functions, not resources or owners)
+  const GEO = { land: '#1d2a55', institution: '#1e5a34', enrollment: '#86cf96', sharedEnrollment: '#86cf96', citadelStructure: '#8a6a1f', marketplace: '#e3cb84', transport: '#e3cb84' };
   function drawBoard(L) {
     const c = canv[L], g = c.getContext('2d'); const b = st.board;
-    g.clearRect(0, 0, c.width, c.height);
-    for (let y = 0; y < CC.N; y++) for (let x = 0; x < CC.N; x++) {
-      const t = b.terrain[L][CC.cellIdx(x, y)];
-      g.fillStyle = t === CC.T_PLAIN ? macroTint(CC.coordCode(CC.macroOf(x, y, L))) : ['', '#8a7748', '#5f5866', '#2f6fa8', '#244f84'][t];
-      g.fillRect(x * CS, y * CS, CS, CS);
-      if (t === CC.T_MOUNTAIN) { g.fillStyle = '#8d8597'; g.beginPath(); g.moveTo(x * CS + 3, y * CS + CS - 3); g.lineTo(x * CS + CS / 2, y * CS + 3); g.lineTo(x * CS + CS - 3, y * CS + CS - 3); g.fill(); }
-      if (t === CC.T_DESERT) { g.fillStyle = '#a99559'; g.fillRect(x * CS + 4, y * CS + 5, 2, 2); g.fillRect(x * CS + 10, y * CS + 10, 2, 2); }
-      if (b.bridge[L][CC.cellIdx(x, y)]) { g.fillStyle = '#9b7a4f'; g.fillRect(x * CS + 1, y * CS + 3, CS - 2, CS - 6); g.fillStyle = '#6b5232'; g.fillRect(x * CS + 1, y * CS + 7, CS - 2, 2); }
-    }
-    g.strokeStyle = '#ffffff0a'; g.lineWidth = 1;
-    for (let i = 0; i <= CC.N; i++) { g.beginPath(); g.moveTo(i * CS + .5, 0); g.lineTo(i * CS + .5, c.height); g.stroke(); g.beginPath(); g.moveTo(0, i * CS + .5); g.lineTo(c.width, i * CS + .5); g.stroke(); }
-    g.strokeStyle = '#c9a45c88'; g.lineWidth = 2;
-    for (let i = 1; i < 3; i++) { g.beginPath(); g.moveTo(i * 9 * CS, 0); g.lineTo(i * 9 * CS, c.height); g.stroke(); g.beginPath(); g.moveTo(0, i * 9 * CS); g.lineTo(c.width, i * 9 * CS); g.stroke(); }
-    g.font = '600 10px system-ui'; g.fillStyle = '#c9a45caa'; g.textBaseline = 'top';
-    for (let my = 0; my < 3; my++) for (let mx = 0; mx < 3; mx++) g.fillText(CC.coordCode({ X: mx - 1, Y: 1 - my, Z: 1 - L }), mx * 9 * CS + 3, my * 9 * CS + 2);
-    // protected regions (compliance correction): no settlement core or foundation may occupy a hatched cell
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
+    g.fillStyle = '#0b0d1c'; g.fillRect(0, 0, c.width, c.height);
+    // coordinate labels in the margin: quadrant-local columns A–I and rows 1–9
+    g.fillStyle = '#c9a45c'; g.font = '600 9px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let i = 0; i < CC.N; i++) { g.fillText('ABCDEFGHI'[i % 9], M + i * CS + CS / 2, M / 2); g.fillText(String(i % 9 + 1), M / 2, M + i * CS + CS / 2); }
+    g.translate(M, M);
     const zn = b.zone || (b.zone = CC.buildZones(b));
-    g.save(); g.strokeStyle = '#ffffff30'; g.lineWidth = 1;
-    for (let y = 0; y < CC.N; y++) for (let x = 0; x < CC.N; x++) if (zn[L][CC.cellIdx(x, y)]) {
-      g.fillStyle = '#00000026'; g.fillRect(x * CS, y * CS, CS, CS);
-      g.beginPath(); g.moveTo(x * CS, y * CS + CS); g.lineTo(x * CS + CS, y * CS); g.moveTo(x * CS, y * CS + CS / 2); g.lineTo(x * CS + CS / 2, y * CS); g.moveTo(x * CS + CS / 2, y * CS + CS); g.lineTo(x * CS + CS, y * CS + CS / 2); g.stroke();
+    for (let y = 0; y < CC.N; y++) for (let x = 0; x < CC.N; x++) {
+      const i = CC.cellIdx(x, y), t = b.terrain[L][i], z = CC.ZONE[zn[L][i]];
+      g.fillStyle = z ? GEO[z] : t === CC.T_PLAIN ? GEO.land : ['', '#8a7748', '#5f5866', '#3d9ad1', '#2f7fb0'][t];
+      g.fillRect(x * CS, y * CS, CS, CS);
+      if (!z && t === CC.T_MOUNTAIN) { g.fillStyle = '#8d8597'; g.beginPath(); g.moveTo(x * CS + 3, y * CS + CS - 3); g.lineTo(x * CS + CS / 2, y * CS + 3); g.lineTo(x * CS + CS - 3, y * CS + CS - 3); g.fill(); }
+      if (!z && (t === CC.T_RIVER || t === CC.T_LAKE)) { g.strokeStyle = '#bfe6ff88'; g.lineWidth = 1; g.beginPath(); g.moveTo(x * CS + 3, y * CS + 9); g.quadraticCurveTo(x * CS + 6, y * CS + 6, x * CS + 8, y * CS + 9); g.quadraticCurveTo(x * CS + 10, y * CS + 12, x * CS + 13, y * CS + 9); g.stroke(); }
+      if (!z && t === CC.T_DESERT) { g.fillStyle = '#a99559'; g.fillRect(x * CS + 4, y * CS + 5, 2, 2); g.fillRect(x * CS + 10, y * CS + 10, 2, 2); }
+      if (b.bridge[L][i]) { g.fillStyle = '#9b7a4f'; g.fillRect(x * CS + 1, y * CS + 3, CS - 2, CS - 6); g.fillStyle = '#6b5232'; g.fillRect(x * CS + 1, y * CS + 7, CS - 2, 2); }
     }
-    if (L === 1) { const m = CC.CITADEL_MACRO; g.strokeStyle = '#f1dca4'; g.lineWidth = 2.5; g.setLineDash([6, 3]);
-      g.strokeRect(m.x0 * CS + 1.5, m.y0 * CS + 1.5, (m.x1 - m.x0 + 1) * CS - 3, (m.y1 - m.y0 + 1) * CS - 3); g.setLineDash([]);
-      g.fillStyle = '#f1dca4'; g.font = '600 9px system-ui'; g.textBaseline = 'top'; g.fillText('000 · neutral · no construction', m.x0 * CS + 4, (m.y1 + 1) * CS - 12); }
-    g.restore();
-    // slots, market, transit
-    g.setLineDash([3, 2]); g.lineWidth = 1.5;
-    for (const s of b.slots.filter(s => s.L === L)) {
-      g.strokeStyle = s.insts.length > 1 ? '#e8cf8f' : CC.INST_BY_NAME[s.insts[0]].color;
-      g.strokeRect(s.x * CS + 1.5, s.y * CS + 1.5, CS * 2 - 3, CS * 2 - 3);
-      if (s.kind === 'middle') { g.fillStyle = '#e8cf8f99'; g.font = '9px system-ui'; g.fillText(s.insts.map(i => CC.INST_BY_NAME[i].abbr).join('/'), s.x * CS + 4, s.y * CS + 11); }
-    }
-    if (L === 1) { g.strokeStyle = '#e8cf8f'; for (const m of CC.MARKET) g.strokeRect(m.x * CS + 1.5, m.y * CS + 1.5, CS * 2 - 3, CS * 2 - 3); }
-    g.strokeStyle = '#9fd3ff'; g.strokeRect(CC.TRANSIT.x * CS + 1.5, CC.TRANSIT.y * CS + 1.5, CS * 2 - 3, CS * 2 - 3);
-    g.setLineDash([]);
-    g.fillStyle = '#9fd3ff'; g.font = '700 14px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(L === 0 ? '⇩' : L === 2 ? '⇧' : '⇅', (CC.TRANSIT.x + 1) * CS, (CC.TRANSIT.y + 1) * CS);
-    // institutions & citadel
-    for (const i of b.institutions.filter(i => i.L === L)) {
-      const info = CC.INST_BY_NAME[i.name];
-      g.fillStyle = info.color; g.fillRect(i.x * CS + 1, i.y * CS + 1, CS * 2 - 2, CS * 2 - 2);
-      g.strokeStyle = '#f3e3b8'; g.lineWidth = 1.5; g.strokeRect(i.x * CS + 1, i.y * CS + 1, CS * 2 - 2, CS * 2 - 2);
-      g.fillStyle = '#fff'; g.font = '700 11px system-ui'; g.fillText(info.abbr, (i.x + 1) * CS, (i.y + 1) * CS);
-    }
-    if (L === 1) {
-      const x = CC.CITADEL.x, y = CC.CITADEL.y;
-      const grd = g.createRadialGradient((x + 1) * CS, (y + 1) * CS, 2, (x + 1) * CS, (y + 1) * CS, CS * 1.4);
-      grd.addColorStop(0, '#f1dca4'); grd.addColorStop(1, '#8d6a2e'); g.fillStyle = grd; g.fillRect(x * CS + 1, y * CS + 1, CS * 2 - 2, CS * 2 - 2);
-      g.fillStyle = '#1a1204'; g.font = '700 13px Georgia'; g.fillText('✦', (x + 1) * CS, (y + 1) * CS);
-    }
+    g.strokeStyle = '#ffffff10'; g.lineWidth = 1;
+    for (let i = 0; i <= CC.N; i++) { g.beginPath(); g.moveTo(i * CS + .5, 0); g.lineTo(i * CS + .5, CC.N * CS); g.stroke(); g.beginPath(); g.moveTo(0, i * CS + .5); g.lineTo(CC.N * CS, i * CS + .5); g.stroke(); }
+    g.strokeStyle = '#c9a45c'; g.lineWidth = 2;   // quadrant boundaries
+    for (let i = 0; i <= 3; i++) { g.beginPath(); g.moveTo(i * 9 * CS, 0); g.lineTo(i * 9 * CS, CC.N * CS); g.stroke(); g.beginPath(); g.moveTo(0, i * 9 * CS); g.lineTo(CC.N * CS, i * 9 * CS); g.stroke(); }
+    g.font = '600 10px system-ui'; g.fillStyle = '#c9a45ccc'; g.textAlign = 'start'; g.textBaseline = 'top';
+    for (let my = 0; my < 3; my++) for (let mx = 0; mx < 3; mx++) if (!(L === 1 && mx === 1 && my === 1)) g.fillText(CC.coordCode({ X: mx - 1, Y: 1 - my, Z: 1 - L }), mx * 9 * CS + 4 + (mx === 0 && my === 0 ? 0 : 0), my * 9 * CS + (my === 0 && (mx === 0 || mx === 2) ? 9 * CS - 13 : 3));
+    // function labels
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const i of b.institutions.filter(i => i.L === L)) { g.fillStyle = '#ffffff'; g.font = '700 11px system-ui'; g.fillText(CC.INST_BY_NAME[i.name].abbr, (i.x + 1) * CS, (i.y + 1) * CS); }
+    for (const s of b.slots.filter(s => s.L === L)) { g.fillStyle = '#0d3b1e'; g.font = '700 8px system-ui'; g.fillText(s.insts.map(n => CC.INST_BY_NAME[n].abbr).join('/'), (s.x + 1) * CS, (s.y + 1) * CS); }
+    if (L === 1) { g.fillStyle = '#f6e7b8'; g.font = '700 18px Georgia'; g.fillText('✦', (CC.CITADEL.x + .5) * CS, (CC.CITADEL.y + .2) * CS);
+      g.font = '700 9px system-ui'; g.fillText('CITADEL', (CC.CITADEL.x + .5) * CS, (CC.CITADEL.y + 1.3) * CS);
+      g.fillStyle = '#5a4510'; g.font = '700 8px system-ui'; g.fillText('MARKETPLACE · 000', (CC.CITADEL.x + .5) * CS, (CC.CITADEL_Q.y0 + .5) * CS); }
+    else { g.fillStyle = '#5a4510'; g.font = '700 14px system-ui'; g.fillText(L === 0 ? '⇩' : '⇧', (CC.TRANSPORT.x0 + 1.5) * CS, (CC.TRANSPORT.y0 + 1.5) * CS); }
     // settlements & foundations
     for (const s of st.settlements.filter(s => s.L === L)) {
       for (const f of s.foundations) {
@@ -236,11 +217,11 @@
     g.textAlign = 'start'; g.textBaseline = 'alphabetic';
   }
   function legend() {
-    const items = [['#8a7748', 'Desert (2 MP)'], ['#5f5866', 'Mountain'], ['#2f6fa8', 'River'], ['#244f84', 'Lake'], ['#9b7a4f', 'Bridge']];
-    $('#legend').innerHTML = items.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('') +
-      CC.INSTS.map(i => `<span><i style="background:${i.color}"></i>${i.abbr} ${i.name} · ${i.res}</span>`).join('') +
-      '<span><i style="background:repeating-linear-gradient(135deg,#ffffff40 0 2px,#0000 2px 6px)"></i>Protected: Institution, enrollment positions, transit, Citadel macrocoordinate 000 (no cores or foundations)</span>' +
-      '<span>Dashed squares: enrollment slots · gold dashes: Citadel marketplace · ⇅ transit · V/T/♛ village/town/city · ☁ ghost · circles: Lords (arc = Life Essence)</span>';
+    const sw = (c, t) => `<span><i style="background:${c}"></i>${t}</span>`;
+    $('#legend').innerHTML = sw(GEO.land, 'Ordinary land (potential municipal territory)') + sw(GEO.institution, 'Institution (impassable)') + sw(GEO.enrollment, 'Enrollment position (occupiable)') +
+      sw(GEO.citadelStructure, 'Citadel structure (impassable)') + sw(GEO.marketplace, 'Marketplace · transportation area (occupiable)') +
+      sw('#8a7748', 'Desert (2 MP, not buildable)') + sw('#5f5866', 'Mountain') + sw('#3d9ad1', 'River') + sw('#2f7fb0', 'Lake') + sw('#9b7a4f', 'Bridge') +
+      '<span>Coloured squares: settlement cores (V/T/♛ village/town/city, ☁ ghost) and resource foundations · circles: Lords (arc = Life Essence) · margins: quadrant-local columns A–I, rows 1–9 · interlevel travel only between the Miasak marketplace and the ⇩/⇧ transportation areas</span>';
   }
 
   // ------------------------------------------------------------ side panels

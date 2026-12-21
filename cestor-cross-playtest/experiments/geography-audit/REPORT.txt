@@ -1,0 +1,191 @@
+CESTOR CROSS — COMPREHENSIVE GEOGRAPHICAL COMPLIANCE AUDIT AND ENGINE CORRECTION
+Report to the Principal Investigator · 21 December 2026 · branch claude/cestor-cross-playtest-app-zpwh2n
+
+No formal simulations were run. Cumulative formal simulations remain 17,700. No change to the economy, educational
+rewards, victory threshold or combat balance. No strategic AI planner. No manuscript changes. No permanent rule adoption.
+Simulations cannot establish human enjoyment, actual tabletop duration or perceived fairness.
+
+1. CONFIRMED DEFECTS (original engine, versions/experiment-019, judged against the PI geometry)
+D1 Institutions stood at anchors (3,3), (21,3), (3,21), (21,21), not (0,0), (25,0), (0,25), (25,25). Native and
+   shared enrollment positions were placed around those wrong anchors. None coincides with an authoritative position.
+D2 The Citadel was a 2x2 block at Miasak (12,12). The true structure is 5x5 (C3–G7, x/y 11–15). The marketplace was 4
+   fixed 2x2 slots; every one overlaps the true Citadel structure.
+D3 Interlevel travel used one 2x2 transit square at (15,15) on all three levels, cost 1 MP, and could occur mid-move.
+   The authoritative model is transportation area D4–F6 (x/y 12–14, Egi and Solu) ↔ Miasak marketplace, taking a turn.
+D4 Settlement cores could straddle quadrant boundaries.
+D5 Cores could touch along an edge (no separation).
+D6 Desert was buildable for cores and foundations.
+D7 Consequently, municipal construction occurred on reserved territory and movement passed through true structures
+   (Section 4).
+D8 The previous intermediate correction (C-PL, "compliance-placement") protected the whole 000 but kept D1–D3 geometry.
+   It is superseded.
+D9 Browser vs Node divergence (root cause found): ai.js conjureChoice broke ties by calling st.rand() inside an
+   Array.sort comparator. The number of comparator calls is implementation-defined; Node 22 (V8 12.4) and
+   Chromium 158 made different numbers. Seed 5147 (C): first divergence at round 27 Development, where Node drew 2 more
+   random numbers inside the sort, after which every later draw shifted (213 vs 110 rounds). ui.js was not involved:
+   an engine-only page diverged identically.
+
+2. CORRECTIONS (js/, reversible; the original engine is preserved unchanged in versions/experiment-019)
+- Geometry constants: QUAD 9; CITADEL_Q x/y 9–17 (Miasak); CITADEL_STRUCT 11–15; TRANSPORT 12–14; 28 marketplace
+  anchors (every legal 2x2 Lord position wholly in the 56-cell marketplace); 4 transport anchors per outer level.
+- Board generation: 8 Institutions at the PI anchors (Egi and Solu, impassable); 16 native enrollment positions; 4
+  shared Miasak positions at the four corners, each serving the Institution above and below; Citadel structure
+  impassable; marketplace and transportation areas reserved but occupiable; protected cells kept ordinary land.
+- Municipal construction: cores on ordinary land only, within one quadrant, at least one empty cell from any other
+  core (no edge contact); foundations only on the 8 orthogonal ring cells, ordinary land, outside reserved regions,
+  allowed across quadrant boundaries. Desert, mountains, water, bridges and Gnome cells are unbuildable.
+- Movement: whole 2x2 footprint validated (structures, mountains, unbridged water, Law Zero); settlements and foundations
+  traversable; desert passable at 2 MP (unchanged). Level change only transport area ↔ marketplace; it must be the first
+  step of a Movement and consumes the whole Movement (Situation #91 keeps it free). Planner cost 4 per transfer.
+- AI: Citadel targets use the 28 marketplace anchors; Citadel distance from (13,13); site choice uses the same legality
+  function (canClaimSite) and still prefers sites with City potential (8 legal ring cells), so founding legality and
+  City potential are distinguished.
+- Invariant: every phase checks placement and occupancy; any violation stops the game (rules.placementInvariant = 1).
+- conjureChoice: one random key per template in fixed order, then a consistent sort. Ties stay uniformly random.
+  Chromium and Node now produce byte-identical games (8 of 8 seeds checked).
+- Renderer: dark blue = potential municipal territory; dark green = Institutions; light green = enrollment; dark gold
+  = Citadel structure; light gold = marketplace and transportation; water lighter blue with wave marks; desert stippled;
+  mountains marked. Gold quadrant boundaries, quadrant codes, A–I / 1–9 margins, legend, hover names the zone.
+- Archive reproduction: tests now replay PT015B–PT019 on the frozen engine (tests/lib/frozen-engine.js); the temporary
+  legacyPlacement switch is removed.
+
+3. ARCHITECTURE
+One authoritative zone map (buildZones: institution, enrollment, sharedEnrollment, citadelStructure, marketplace,
+transport) plus terrain. Separate checks, used by every pathway:
+- terrain/municipal cell: municipalForbidden
+- core: canClaimSite (quadrant: sameQuadrant; spacing: coreSpacingOk)
+- foundation: foundationCellOk + ringCells
+- Lord movement/occupancy: computePass, paths, moveAlong, occupancyViolations
+- enrollment: board slots + enroll
+- marketplace: inMarketplace / citadelEligible
+- vertical transport: verticalLinks / inTransport
+- bridges: buildBridge
+Callers: setup (findStartSite), Claims (resolveClaim), paid, ability and Situation foundations, and rebuilding (all
+through installFoundation), and AI site selection. All enforce identical rules. City-sponsored founding is not simulated
+by this engine. Gnome territory and conjuring placement use the same movement legality.
+
+4. HISTORICAL STATISTICS (600 archived PT019 games, R/A/B/C × 150, replayed on the original engine, 600/600 identical,
+   output-only; not formal simulations)
+Cores: 22,788 (2,400 starters).
+- On reserved territory: 2,995 (13.1%), in 597/600 games. By region:
+  - marketplace 1,267
+  - Institution 1,076
+  - enrollment 1,076 (the same corner cores at (1,1)/(24,24))
+  - transport 418
+  - shared enrollment 234
+  - Citadel structure 0
+- Straddling a quadrant: 3,171 (13.9%; 0 starters), in 584 games.
+- On desert: 472.
+- Edge-touching pairs: 1,352, in 456 games. Diagonal pairs: 262 (provisionally legal).
+- Illegal for any geographic reason: 5,741 (25.2%).
+
+Foundations: 146,635 installed during play.
+- On reserved territory: 14,366 (9.8%). By region:
+  - marketplace 6,262
+  - enrollment 3,332
+  - transport 2,277
+  - Institution 1,628
+  - shared enrollment 562
+  - Citadel structure 305
+- On desert: 1,987.
+- Illegal ones by pathway: paid 16,141, ability 80, Situation 55.
+- Present in all 600 games.
+- Non-orthogonal foundations: 0.
+
+Cities: 15,552.
+- Ring with fewer than 8 legal cells: 4,219 (27.1%).
+- Illegal for any reason: 5,481 (35.2%).
+- The winner held at least one such City in 599/600 games.
+
+Movement: 151,454 Lord moves.
+- 23,048 (15.2%) entered an Institution or the Citadel structure.
+- 17,660 ended inside one.
+- Happened in all 600 games.
+
+Level changes: 8,719.
+- 100% were at an unauthorised place.
+- 95.5% happened inside a Movement.
+
+All 16,907 enrollments and 13,137 Citadel exchanges took place at non-authoritative positions.
+
+5. BRIDGE FINDINGS (same replays)
+- Attempts: 61. Built: 4, in 3/600 games (0.5%), all in condition C.
+- Spent: 24 resources (6 each). Laboratory discount used: 0.
+- Crossings: 9 moves by 3 Lords.
+- Reach gained when built: 10 enrollment-slot reach gains, 26 settlements and 1,085 positions in total.
+- Tasks of the building Lords: hunt 2, Citadel 2.
+- Confirmed AI behaviour: bridges are purely reactive. A Lord plans across water only when it has no dry route to its
+  goal and the owner can already afford 4 Materials + 2 Technology; it builds on the next Development if still able. No
+  AI values bridges for access, settlement or speed.
+- Hypothesis: most attempts fail on affordability, adjacency or blocking Situations at Development. Bridges matter
+  little because most goals have dry routes (water is about 4.5% of cells).
+- "No legal route" events: 76,757 (75,961 in C). Their cause is not established here; long games with Law Zero-
+  restricted Lords are a hypothesis.
+
+6. TESTS
+131 tests in 13 files, all passing. New tests/geography-compliance.test.js (27) uses literal PI coordinates.
+It covers:
+- the 211-cell inventory and the 1,976 municipal cells;
+- the zone map cell for cell over 8 seeds;
+- terrain preservation over 40 seeds;
+- Institution impassability for every archetype;
+- the 20 enrollment positions, and sequential shared-position study;
+- the 25 structure cells, and the 28 marketplace positions (capacity 12 Lords);
+- transport: 9 cells and capacity 1;
+- links only transport ↔ marketplace, never Egi↔Solu;
+- a transfer consumes the whole Movement and is refused mid-move;
+- quadrant straddles, edge spacing (corner provisional) and terrain;
+- orthogonal foundations across quadrant boundaries, with protected ring cells skipped;
+- a legal Village without City potential;
+- paid, ability and Situation foundation pathways and bridges;
+- movement through settlements and foundations allowed, and through structures rejected;
+- mountains, water, bridges and Law Zero;
+- invariant detection;
+- 6 whole engineering games with all pathways.
+The archive-reproduction tests (PT015B–019) replay on the frozen engine.
+Engineering runs, not formal: 30 smoke games, 6 test games, 4 screenshot games and 8 seeds in each runtime. 0 invariant
+violations; 0 board-generation failures in 60 seeds.
+Seed maps: the same seed now gives a different board (0/150 identical; 15.9% of cells differ; terrain shares unchanged:
+plain 91.5%, desert 1.4%, mountain 2.7%, river 2.9%, lake 1.6%).
+
+7. SCREENSHOTS (experiments/geography-audit/shots/)
+- empty-9001-egi / -miasak / -solu and empty-9001-all-levels (empty levels);
+- final-9001 (per level and all), final-9004, round12-9002 (populated, corrected engine, PT019 B settings);
+- legend.png.
+Pixel check: every protected and plain cell is drawn in its colour; 274 foundations are at their cells.
+
+8. AMBIGUITIES (provisional engine choices; PI ruling requested)
+1. Transfer timing: provisional rule is the whole Movement, first step only, one level per transfer. Does "spends a
+   turn" mean this Movement, a full round, or arrival at the start of the next Movement?
+2. Any marketplace position ↔ any transport position? Is Egi↔Solu direct travel allowed, or via Miasak (two turns)?
+3. Transport-area capacity: any two 2x2 Lords in the 3x3 area overlap, so 1 Lord per level. Possible congestion.
+4. Marketplace capacity: 12 Lords at once.
+5. Diagonal (corner) core contact: allowed now; 'corner' option available.
+6. Shared foundation cells: a cell in another settlement's ring is withheld from both; no sharing, double production
+   or metro rules invented.
+7. Ending Movement on desert: allowed.
+8. Bridges on lakes: still allowed.
+9. Mountain passes: none exist in the engine.
+10. City-sponsored founding: not simulated.
+11. Axisseer: inactive.
+12. A City keeps its status after losing foundations (existing rule, not geographic).
+13. Crux Golem (coordinate 000) never manifests (First Cestor card only); if it ever entered play, it would have no legal
+    starting site.
+
+9. RECOMMENDED CORRECTED REFERENCE EXPERIMENT (awaiting PI approval; not run)
+Re-run PT019 R and B on the corrected engine, 150 games each, seeds 5000–5149 (maps differ from the archives). Report:
+- the PT019 metrics against the archived R and B;
+- transfers per game and transport waiting time;
+- marketplace occupancy and refusals;
+- villages without City potential;
+- spacing refusals and bridge use.
+300 formal simulations; the cumulative total would become 18,000. Run the tabletop human check of the transfer and
+transport-capacity rulings before or alongside it.
+
+Files: experiments/geography-audit/:
+- REPORT.txt
+- replay-audit.js and audit-*.json
+- summarize.js and summary.txt/json
+- seedmaps.js/.txt
+- board-shots.js and shots/
+- browser-node/

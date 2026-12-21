@@ -107,7 +107,10 @@
     }
   };
   // the ordinary template choice: shortest conjuration duration, ties at random
-  function conjureChoice(st, p) { return p.templates.slice().sort((a, b) => CC.archById(a).conjure - CC.archById(b).conjure || st.rand() - 0.5)[0]; }
+  // Geography correction (21 Dec 2026), reproducibility: the former comparator drew st.rand() inside Array.sort, so the
+  // number of draws depended on the JavaScript engine's sort algorithm (Node and Chromium diverged). One key per template,
+  // drawn in template order, makes the choice identical in every runtime; ties are still broken uniformly at random.
+  function conjureChoice(st, p) { const k = p.templates.map(id => [id, CC.archById(id).conjure, st.rand()]); k.sort((a, b) => a[1] - b[1] || a[2] - b[2]); return k[0][0]; }
   // Playtest 015B: at most `slots` initiations with the ordinary eligibility and choice; returns the number started
   AI.conjureSupplement = function (st, p, slots) {
     let n = 0;
@@ -341,7 +344,7 @@
     const lords = CC.livingLords(st, p), duty = {};
     const chartered = st.settlements.some(s => s.owner === p.idx && s.chartered);
     const free = lords.filter(l => !sponsoring(st, p, l) && !l.study && !(p.eduObj && p.eduObj.lord === l.id) && !(p.svcObj && p.svcObj.lord === l.id));
-    const dC = l => Math.abs(l.x - 12) + Math.abs(l.y - 12) + Math.abs(l.L - 1) * 10;
+    const dC = l => Math.abs(l.x - CC.CITADEL.x) + Math.abs(l.y - CC.CITADEL.y) + Math.abs(l.L - 1) * 10;
     const ex = chartered && free.length ? free.slice().sort((a, b) => dC(a) - dC(b))[0] : null;
     for (const l of lords) duty[l.id] = p.svcObj && p.svcObj.lord === l.id ? 'service' : sponsoring(st, p, l) ? 'sponsor' : ex && ex.id === l.id ? 'exchanger'
       : l.task && l.task.type === 'claim' && l.task.site ? 'claim' : null;
@@ -589,7 +592,7 @@
       return { type: 'serve', target: svcTargets(st, l, s), label: `Travelling to municipal service at ${s.name}` };
     }
     // keep a running Citadel visit until purchases are done
-    const atMarket = l.L === 1 && CC.MARKET.some(m => m.x === l.x && m.y === l.y);
+    const atMarket = CC.inMarketplace(l);
     const s = l.sponsorOf != null ? st.settlements.find(x => x.id === l.sponsorOf && x.owner === p.idx && !x.chartered) : null;
     if (s) {
       const miss = missing(s);
@@ -689,7 +692,7 @@
       if (h && (lords.length >= 2 || st.round > 30)) roles.hunter = h.id;
     }
     return roles;
-    function dCit(l) { return Math.abs(l.x - 12) + Math.abs(l.y - 12) + Math.abs(l.L - 1) * 10; }
+    function dCit(l) { return Math.abs(l.x - CC.CITADEL.x) + Math.abs(l.y - CC.CITADEL.y) + Math.abs(l.L - 1) * 10; }
   }
 
   AI.movement = function (st, p, roll) {
@@ -918,7 +921,7 @@
       // claim
       if (l.task && l.task.type === 'claim' && l.task.site && l.task.site.L === l.L && l.task.site.x === l.x && l.task.site.y === l.y) { l.decl = { type: 'claim' }; continue; }
       const foes = st.lords.filter(o => o.alive && o.owner !== p.idx && CC.adjacentFp(o, l));
-      const atCitadel = l.L === 1 && Math.abs(l.x - 12) <= 3 && Math.abs(l.y - 12) <= 3;
+      const atCitadel = l.L === 1 && CC.footprintCells(l.x, l.y).some(([cx, cy]) => cx >= CC.CITADEL_Q.x0 && cx <= CC.CITADEL_Q.x1 && cy >= CC.CITADEL_Q.y0 && cy <= CC.CITADEL_Q.y1);   // in quadrant 000
       let attack = null;
       if (foes.length && !CC.sitAny(st, 'noAttack') && (st.rules.allowCitadelCombat || !atCitadel)) {
         const prey = l.task && l.task.type === 'hunt' ? foes.find(f => f.id === l.task.prey) : null;

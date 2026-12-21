@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /* Cestor Cross — Playtest 015B experimental setting: same-Development conjuration initiation after a Municipal Charter
    (rules.charterConjure; default 0). Run: node tests/playtest-015b-charter-conjure.test.js */
-// Compliance correction (21 Dec 2026): archive-reproduction checks replay with rules.legacyPlacement = 1 (pre-correction board geometry).
+// Compliance correction (21 Dec 2026): archive-reproduction checks replay on the frozen pre-correction engine (versions/experiment-019/js, tests/lib/frozen-engine.js).
+const FROZEN = require('./lib/frozen-engine');
 const path = require('path'), assert = require('assert'), fs = require('fs');
 for (const f of ['data.js', 'engine.js', 'situations-data.js', 'situations.js', 'ai.js', 'batch.js']) require(path.join(__dirname, '..', 'js', f));
 let passed = 0, failed = 0; const results = [];
@@ -92,7 +93,7 @@ test('Immediate termination: no initiation once the game has ended through victo
 });
 test('Reference reproduction with the setting disabled: 3 games identical to archived Playtest 014 B (seeds 5000–5002)', () => {
   const arch = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'experiments', 'playtest-014', 'raw-B.json')));
-  const res = CC.runBatch({ games: 3, players: 4, seed: 5000, rules: Object.assign({}, arch.config.rules, { legacyPlacement: 1 }), personalities: ['Builder', 'Balanced', 'Warlord', 'Merchant'], shufflePersonalities: true, starterPolicy: 'random' });
+  const res = FROZEN().runBatch({ games: 3, players: 4, seed: 5000, rules: Object.assign({}, arch.config.rules), personalities: ['Builder', 'Balanced', 'Warlord', 'Merchant'], shufflePersonalities: true, starterPolicy: 'random' });
   const strip = g => { const c = JSON.parse(JSON.stringify(g)); c.simVersion = null; c.rules = null; return JSON.stringify(c); };
   res.forEach((g, i) => assert.ok(strip(g) === strip(arch.games[i]), 'game ' + (5000 + i)));
 });

@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// SUPERSEDED (geography correction, 21 Dec 2026) by tests/geography-compliance.test.js; kept for the record. It targets the
+// intermediate compliance-placement engine (old geometry, rules.legacyPlacement), which no longer exists, and is not run.
 /* Cestor Cross — engine compliance correction: protected board regions and municipal placement.
    Institution footprints, enrollment positions (native and shared middle-level), the whole neutral Citadel macrocoordinate
    000 (Miasak, 81 cells) and the transit entrances must never hold a settlement core or a resource foundation. Movement,

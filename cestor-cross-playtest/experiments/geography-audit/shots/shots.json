@@ -1,0 +1,94 @@
+[
+ {
+  "tag": "empty-9001",
+  "seed": 9001,
+  "round": 0,
+  "winner": null,
+  "vp": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "settlements": 0,
+  "cities": 0,
+  "lords": 0,
+  "violations": 0,
+  "zoneChecked": 211,
+  "zoneBad": 0,
+  "landChecked": 1788,
+  "landBad": 0,
+  "fChecked": 0,
+  "fBad": 0,
+  "nodeViolations": 0
+ },
+ {
+  "tag": "final-9001",
+  "seed": 9001,
+  "round": 27,
+  "winner": 2,
+  "vp": [
+   1,
+   1,
+   15,
+   5
+  ],
+  "settlements": 24,
+  "cities": 17,
+  "lords": 24,
+  "violations": 0,
+  "zoneChecked": 146,
+  "zoneBad": 0,
+  "landChecked": 1374,
+  "landBad": 0,
+  "fChecked": 100,
+  "fBad": 0,
+  "nodeViolations": 0
+ },
+ {
+  "tag": "final-9004",
+  "seed": 9004,
+  "round": 34,
+  "winner": 1,
+  "vp": [
+   2,
+   15,
+   12,
+   0
+  ],
+  "settlements": 35,
+  "cities": 23,
+  "lords": 32,
+  "violations": 0,
+  "zoneChecked": 165,
+  "zoneBad": 0,
+  "landChecked": 1169,
+  "landBad": 0,
+  "fChecked": 163,
+  "fBad": 0,
+  "nodeViolations": 0
+ },
+ {
+  "tag": "round12-9002",
+  "seed": 9002,
+  "round": 12,
+  "winner": null,
+  "vp": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "settlements": 4,
+  "cities": 0,
+  "lords": 8,
+  "violations": 0,
+  "zoneChecked": 177,
+  "zoneBad": 0,
+  "landChecked": 1694,
+  "landBad": 0,
+  "fChecked": 11,
+  "fBad": 0,
+  "nodeViolations": 0
+ }
+]

@@ -1,0 +1,70 @@
+GEOGRAPHY AUDIT — historical replays of archived Playtest 019 (R, A, B, C), original engine, true geometry. Not formal simulations.
+                                                                   R         A         B         C    pooled
+Games replayed                                                   150       150       150       150       600
+Identical to archive                                             150       150       150       150       600
+— cores (every settlement ever founded, incl. starters and removed)
+Cores                                                           4615      3674      6348      8151     22788
+  of which starter villages                                      600       600       600       600      2400
+Cores on reserved territory                                      610       500       822      1063      2995
+  games with at least one                                        149       148       150       150       597
+    touching institution                                         174       122       309       471      1076
+    touching enrollment                                          174       122       309       471      1076
+    touching sharedEnrollment                                     42        36        64        92       234
+    touching citadelStructure                                      0         0         0         0         0
+    touching marketplace                                         300       266       335       366      1267
+    touching transport                                            94        76       114       134       418
+Cores straddling a quadrant boundary                             649       515       891      1116      3171
+  of which starter villages                                        0         0         0         0         0
+  games with at least one                                        146       140       149       149       584
+Cores on desert                                                   88        62       133       189       472
+Core pairs touching along an edge                                208       126       402       616      1352
+  games with at least one                                        100        74       136       146       456
+Core pairs touching diagonally (provisionally legal)              39        26        75       122       262
+Cores illegal for any geographic reason                         1137       896      1609      2099      5741
+— foundations (installed during play: paid, ability, Situation; starter foundations in end-state count only)
+Foundations installed                                          28283     21993     40050     56309    146635
+  on reserved territory                                         2833      2288      3825      5420     14366
+    on institution                                               236       159       425       808      1628
+    on enrollment                                                488       338       869      1637      3332
+    on sharedEnrollment                                           95        76       136       255       562
+    on citadelStructure                                           70        64        81        90       305
+    on marketplace                                              1451      1267      1680      1864      6262
+    on transport                                                 493       384       634       766      2277
+  on desert                                                      344       252       533       858      1987
+  games with an illegal foundation                               150       150       150       150       600
+  illegal ones paid                                             3129      2501      4302      6209     16141
+  illegal ones ability                                            20        15        22        23        80
+  illegal ones Situation                                          12        10        14        19        55
+End-state foundations illegal (reserved/terrain)                3186      2551      4355      6260     16352
+Settlements with a non-orthogonal foundation                       0         0         0         0         0
+— Cities
+Cities                                                          3075      2391      4276      5810     15552
+Cities whose ring has < 8 legal cells                            850       681      1135      1553      4219
+Cities illegal for any geographic reason                        1081       840      1494      2066      5481
+Games whose winner held such a City                              150       150       150       149       599
+  legal ring cells per City (0..8): R 3/2/183/8/198/71/284/101/2225 · A 2/2/141/7/172/50/223/84/1710 · B 3/4/292/13/229/95/369/130/3141 · C 3/6/493/22/265/111/464/189/4257
+— movement and level changes
+Lord moves                                                     27914     22898     39522     61120    151454
+Moves entering an Institution or the Citadel structure          4647      4020      5985      8396     23048
+  steps doing so                                                9958      8690     12752     18119     49519
+Moves ending inside such a structure                            3578      3113      4558      6411     17660
+  games with at least one                                        150       150       150       150       600
+Level changes                                                   1713      1447      2288      3271      8719
+  at an illegal place (not transport ↔ marketplace)             1713      1447      2288      3271      8719
+  inside a Movement (not a whole-Movement transfer)             1637      1381      2183      3129      8330
+— enrollment and marketplace (old positions; none coincide with the authoritative ones)
+Enrollments (all at old slot positions)                         3515      3205      4138      6049     16907
+Citadel exchanges (all at old marketplace slots)                3084      2862      3454      3737     13137
+— bridges
+Bridge attempts                                                    0         0         0        61        61
+Bridges built                                                      0         0         0         4         4
+Games with a bridge                                                0         0         0         3         3
+Resources spent on bridges                                         0         0         0        24        24
+Laboratory discount (of 6 per bridge)                              0         0         0         0         0
+Moves crossing a bridge                                            0         0         0         9         9
+Lords (per game, summed) that crossed                              0         0         0         3         3
+Reach gained by building: enrollment slots                         0         0         0        10        10
+  settlements                                                      0         0         0        26        26
+  positions (anchors)                                              0         0         0      1085      1085
+"No legal route" events (stuck)                                   59        33       704     75961     76757
+  bridge-building Lord tasks: R {} · A {} · B {} · C {"hunt":2,"citadel":2}

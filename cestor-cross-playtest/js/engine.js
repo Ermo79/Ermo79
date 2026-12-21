@@ -26,9 +26,30 @@
   const PHASES = ['circumstance', 'resolution', 'development', 'movement', 'negotiation', 'declaration'];
   const PHASE_LABEL = { circumstance: 'Circumstance', resolution: 'Resolution', development: 'Development', movement: 'Movement', negotiation: 'Negotiation', declaration: 'Declaration' };
   const T_PLAIN = 0, T_DESERT = 1, T_MOUNTAIN = 2, T_RIVER = 3, T_LAKE = 4;
-  const TRANSIT = { x: 15, y: 15 };
-  const CITADEL = { L: 1, x: 12, y: 12 };
-  const MARKET = [{ x: 12, y: 10 }, { x: 12, y: 14 }, { x: 10, y: 12 }, { x: 14, y: 12 }];
+  // ---------------------------------------------------------------- board geography (Generation II geography correction,
+  // Principal Investigator clarification of 21 December 2026). Global zero-based cells x, y = 0..26 on each level
+  // (0 = west / north); nine 9 x 9 quadrants per level, quadrant-local columns A–I and rows 1–9.
+  //   Institutions (2 x 2, impassable): extreme outer corners of Egi and Solu, anchors (0,0) (25,0) (0,25) (25,25).
+  //   Native enrollment (2 x 2, occupiable): NW (2,0) (0,2); NE (23,0) (25,2); SW (2,25) (0,23); SE (23,25) (25,23).
+  //   Shared enrollment on Miasak (2 x 2): (0,0) (25,0) (0,25) (25,25), each serving the two Institutions above / below.
+  //   Citadel quadrant 000 (Miasak, x, y 9–17): Citadel structure C3–G7 = x, y 11–15 (impassable); the outer two-cell
+  //   perimeter (56 cells) is the marketplace (occupiable). Upper / lower transportation areas D4–F6 = x, y 12–14 on Egi
+  //   and Solu (occupiable). No cell of these regions may hold municipal construction (211 protected cells).
+  const QUAD = 9;
+  const CITADEL_Q = { L: 1, x0: 9, y0: 9, x1: 17, y1: 17 };
+  const CITADEL_STRUCT = { L: 1, x0: 11, y0: 11, x1: 15, y1: 15 };
+  const TRANSPORT = { x0: 12, y0: 12, x1: 14, y1: 14 };
+  const inRect = (r, x, y) => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1;
+  const isMarketCell = (x, y) => inRect(CITADEL_Q, x, y) && !inRect(CITADEL_STRUCT, x, y);
+  // legal 2 x 2 Lord positions wholly inside the marketplace (28 anchors) and inside a transportation area (4 anchors)
+  const MARKET = [], TRANSPORT_POS = [];
+  for (let y = 0; y < 26; y++) for (let x = 0; x < 26; x++) {
+    const cells = [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]];
+    if (cells.every(([cx, cy]) => isMarketCell(cx, cy))) MARKET.push({ x, y });
+    if (cells.every(([cx, cy]) => inRect(TRANSPORT, cx, cy))) TRANSPORT_POS.push({ x, y });
+  }
+  const CITADEL = { L: 1, x: 13, y: 13 };   // centre of the Citadel structure (labels only)
+  const TRANSFER_PLAN_MP = 4;   // planning weight of one interlevel transfer (it takes a whole Movement; mean roll 3.5)
   const PLAYER_COLORS = { blue: '#3f7fe0', green: '#3fae5a', red: '#d8473f', yellow: '#e0b62f' };
 
   const DEFAULT_RULES = {
@@ -100,15 +121,12 @@
     // threshold. The first-Exemplar milestone (cityMilestone) stays permanent. scoreTrace = 1: output-only score events,
     // combat targeting and exposure records.
     eduVP: 0, scoreTrace: 0,
-    // ENGINE COMPLIANCE CORRECTION (protected board regions, 21 December 2026). Not a new rule: enforcement of the Rulebook's
-    // board restrictions. Municipal construction (settlement cores and foundations) is illegal on every cell of an
-    // Institution footprint, every enrollment position (native and shared middle-level), the whole neutral Citadel
-    // macrocoordinate 000 (Miasak, all 81 cells, including the Citadel structure, its marketplace and the central transit
-    // entrance) and the transit entrances of Egi and Solu. Movement, enrollment, marketplace use, transit and bridges are
-    // unchanged. legacyPlacement = 1 restores the pre-correction geometry (only the 2x2 Citadel, marketplace slots and
-    // transit squares were excluded inside 000) for archival replay of experiments up to Playtest 019 / Diagnostic 019A.
-    // placementInvariant = 1: after every phase the engine verifies that no municipal piece occupies a protected cell.
-    legacyPlacement: 0, placementInvariant: 1,
+    // GEOGRAPHY CORRECTION (21 December 2026): enforcement of the authoritative board geography (see the constants above).
+    // placementInvariant = 1: after every phase the engine verifies municipal construction and Lord occupancy and stops the
+    // game on any violation. coreSpacing: 'edge' (cores may not overlap or touch along an edge; diagonal contact allowed,
+    // provisional) | 'corner' (diagonal contact also forbidden). Archived experiments are reproduced only by the frozen
+    // engine copies in versions/ (e.g. versions/experiment-019 for everything up to Playtest 019 / Diagnostic 019A).
+    placementInvariant: 1, coreSpacing: 'edge',
     charterTypes: 4,
     // EXPERIMENTAL (AI Playtest 002), off by default: minimum ordinary production of an Initiate Stamp.
     // 0 = Playtest Edition 0.1 values. 1 = Edge/Face Initiate ordinary production raised from 0 to 1.
@@ -147,7 +165,7 @@
   const d6 = (st, k) => 1 + Math.floor(((k && st.rng && st.rng[k]) || st.rand)() * 6);
   // Generation II (PI Formal Rulings, 15 December 2026): elapsed-round conjuration and education, summoning sickness,
 // educational commitment. The Generation I engine is preserved in versions/generation-I/.
-const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / compliance-placement';
+const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / geography-correction';
   const cellIdx = (x, y) => y * N + x;
   const anchorIdx = (x, y) => y * NA + x;
   const nodeId = (L, x, y) => L * NA * NA + y * NA + x;
@@ -190,10 +208,10 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / compliance-placem
     const middle = {};
     for (const inst of INSTS) {
       const L = inst.z > 0 ? 0 : 2, mx = inst.x < 0 ? 0 : 2, my = inst.y > 0 ? 0 : 2;
-      const bx = mx * 9 + 3, by = my * 9 + 3;
+      const bx = mx ? 25 : 0, by = my ? 25 : 0;   // extreme outer corner of the level (geography correction)
       b.institutions.push({ name: inst.name, L, x: bx, y: by });
       markFp(b.block, L, bx, by); protectAround(L, bx, by, 1);
-      for (const [sx, sy] of [[bx + 2, by], [bx, by + 2]]) {
+      for (const [sx, sy] of [[bx + (mx ? -2 : 2), by], [bx, by + (my ? -2 : 2)]]) {
         b.slots.push({ id: b.slots.length, L, x: sx, y: sy, insts: [inst.name], kind: 'native' });
         markFp(b.reserved, L, sx, sy); protectAround(L, sx, sy, 1);
       }
@@ -204,9 +222,14 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / compliance-placem
       }
       middle[key].insts.push(inst.name);
     }
-    markFp(b.block, CITADEL.L, CITADEL.x, CITADEL.y); protectAround(CITADEL.L, CITADEL.x, CITADEL.y, 1);
-    for (const m of MARKET) { markFp(b.reserved, 1, m.x, m.y); protectAround(1, m.x, m.y, 1); }
-    for (let L = 0; L < 3; L++) { markFp(b.reserved, L, TRANSIT.x, TRANSIT.y); protectAround(L, TRANSIT.x, TRANSIT.y, 1); }
+    // Citadel quadrant: structure impassable, marketplace reserved; no terrain anywhere in 000 or its one-cell surround
+    for (let y = CITADEL_Q.y0 - 1; y <= CITADEL_Q.y1 + 1; y++) for (let x = CITADEL_Q.x0 - 1; x <= CITADEL_Q.x1 + 1; x++) {
+      mark(b.protect, 1, x, y);
+      if (inRect(CITADEL_STRUCT, x, y)) mark(b.block, 1, x, y); else if (isMarketCell(x, y)) mark(b.reserved, 1, x, y);
+    }
+    // upper and lower transportation areas: reserved, occupiable, kept free of terrain with a one-cell surround
+    for (const L of [0, 2]) for (let y = TRANSPORT.y0 - 1; y <= TRANSPORT.y1 + 1; y++) for (let x = TRANSPORT.x0 - 1; x <= TRANSPORT.x1 + 1; x++) {
+      mark(b.protect, L, x, y); if (inRect(TRANSPORT, x, y)) mark(b.reserved, L, x, y); }
 
     // ---- terrain (working map: 2 deserts, 4 mountain ranges, 6 rivers, 4 lakes; ~30/59/72/36 cells)
     const free = (L, x, y) => inBoard(x, y) && !b.protect[L][cellIdx(x, y)] && b.terrain[L][cellIdx(x, y)] === T_PLAIN;
@@ -300,7 +323,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / compliance-placem
       // every enrollment slot and market slot that is legal for this archetype must be reachable
       for (const s of b.slots) if (pass[s.L][anchorIdx(s.x, s.y)] && !seen[nodeId(s.L, s.x, s.y)]) return false;
       for (const m of MARKET) if (pass[1][anchorIdx(m.x, m.y)] && !seen[nodeId(1, m.x, m.y)]) return false;
-      if (pass[L0][anchorIdx(TRANSIT.x, TRANSIT.y)] && !seen[nodeId(L0, TRANSIT.x, TRANSIT.y)]) return false;
+      for (const L of [0, 2]) for (const t of TRANSPORT_POS) if (pass[L][anchorIdx(t.x, t.y)] && !seen[nodeId(L, t.x, t.y)]) return false;
     }
     return true;
   }
@@ -309,8 +332,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / compliance-placem
     const seen = new Uint8Array(3 * NA * NA); const q = [start]; seen[start] = 1;
     while (q.length) {
       const id = q.pop(); const L = nodeL(id), x = nodeX(id), y = nodeY(id);
-      const nb = [[L, x + 1, y], [L, x - 1, y], [L, x, y + 1], [L, x, y - 1]];
-      if (x === TRANSIT.x && y === TRANSIT.y) { nb.push([L - 1, x, y], [L + 1, x, y]); }
+      const nb = [[L, x + 1, y], [L, x - 1, y], [L, x, y + 1], [L, x, y - 1]].concat(verticalLinks(L, x, y));
       for (const [l, nx, ny] of nb) {
         if (l < 0 || l > 2 || nx < 0 || ny < 0 || nx >= NA || ny >= NA) continue;
         const n = nodeId(l, nx, ny); if (seen[n] || !pass[l][anchorIdx(nx, ny)]) continue;
@@ -419,35 +441,76 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / compliance-placem
     st.lords.push(l); return l;
   }
 
-  // ---------------------------------------------------------------- protected board regions (compliance correction)
-  // One authoritative representation, derived from the board's own geometry (Institutions, enrollment slots, CITADEL,
-  // TRANSIT). zone[L][cell]: 0 = ordinary land, otherwise the protected region that forbids municipal construction there.
-  const ZONE = { 1: 'institution', 2: 'slotNative', 3: 'slotMiddle', 4: 'citadel000', 5: 'transit' };
-  const CITADEL_MACRO = { L: 1, x0: 9, y0: 9, x1: 17, y1: 17 };   // macrocoordinate 000 on Miasak
+  // ---------------------------------------------------------------- geography: one authoritative representation
+  // zone[L][cell] (derived from the board's Institutions and slots and the constants above; no random draws):
+  // 0 = potential municipal territory (terrain permitting); otherwise a protected region (no core, no foundation).
+  const ZONE = { 1: 'institution', 2: 'enrollment', 3: 'sharedEnrollment', 4: 'citadelStructure', 5: 'marketplace', 6: 'transport' };
+  const CITADEL_MACRO = CITADEL_Q;
   function buildZones(b) {
     const z = [0, 1, 2].map(() => new Uint8Array(N * N));
     const fp = (L, x, y, code) => { for (const [cx, cy] of footprintCells(x, y)) if (inBoard(cx, cy) && !z[L][cellIdx(cx, cy)]) z[L][cellIdx(cx, cy)] = code; };
-    for (let y = CITADEL_MACRO.y0; y <= CITADEL_MACRO.y1; y++) for (let x = CITADEL_MACRO.x0; x <= CITADEL_MACRO.x1; x++) z[1][cellIdx(x, y)] = 4;
+    for (let y = CITADEL_Q.y0; y <= CITADEL_Q.y1; y++) for (let x = CITADEL_Q.x0; x <= CITADEL_Q.x1; x++) z[1][cellIdx(x, y)] = inRect(CITADEL_STRUCT, x, y) ? 4 : 5;
     for (const i of b.institutions) fp(i.L, i.x, i.y, 1);
     for (const s of b.slots) fp(s.L, s.x, s.y, s.kind === 'middle' ? 3 : 2);
-    for (let L = 0; L < 3; L++) fp(L, TRANSIT.x, TRANSIT.y, 5);
+    for (const L of [0, 2]) for (let y = TRANSPORT.y0; y <= TRANSPORT.y1; y++) for (let x = TRANSPORT.x0; x <= TRANSPORT.x1; x++) if (!z[L][cellIdx(x, y)]) z[L][cellIdx(x, y)] = 6;
     return z;
   }
   function protectedZone(st, L, x, y) { if (!inBoard(x, y)) return null; const b = st.board; if (!b.zone) b.zone = buildZones(b); return ZONE[b.zone[L][cellIdx(x, y)]] || null; }
-  // municipal construction legality of one cell (terrain and occupancy are checked by the callers)
+  const quadOf = v => Math.floor(v / QUAD);
+  function sameQuadrant(x, y) { return quadOf(x) === quadOf(x + 1) && quadOf(y) === quadOf(y + 1); }
+  // Interlevel links: a Lord in an upper or lower transportation area (whole footprint inside) and a Lord in the Miasak
+  // marketplace (whole footprint inside) are connected through the Citadel tower. Nowhere else.
+  const MARKET_KEY = new Set(MARKET.map(m => m.x + ',' + m.y)), TRANSPORT_KEY = new Set(TRANSPORT_POS.map(t => t.x + ',' + t.y));
+  function verticalLinks(L, x, y) {
+    if (L === 1) return MARKET_KEY.has(x + ',' + y) ? [0, 2].flatMap(L2 => TRANSPORT_POS.map(t => [L2, t.x, t.y])) : [];
+    return TRANSPORT_KEY.has(x + ',' + y) ? MARKET.map(m => [1, m.x, m.y]) : [];
+  }
+  function inMarketplace(l) { return l.L === 1 && MARKET_KEY.has(l.x + ',' + l.y); }
+  function inTransport(l) { return l.L !== 1 && TRANSPORT_KEY.has(l.x + ',' + l.y); }
+  // municipal construction legality of one cell: protected regions, bridges, Gnome territory and terrain (ordinary land only;
+  // desert, mountains and water are not municipally buildable). Occupancy is checked by the callers.
   function municipalForbidden(st, L, i) {
     const b = st.board;
     if (b.bridge[L][i] || b.gnome[L][i]) return true;
-    if (st.rules.legacyPlacement) return !!(b.block[L][i] || b.reserved[L][i]);
     if (!b.zone) b.zone = buildZones(b);
-    return b.zone[L][i] !== 0;
+    return b.zone[L][i] !== 0 || b.terrain[L][i] !== T_PLAIN;
   }
-  // board-state invariant: every municipal piece (settlement cores, foundations) on unprotected cells
+  // Core spacing: cores may neither overlap nor touch along an edge (at least one empty cell between them). Diagonal corner
+  // contact is permitted unless rules.coreSpacing = 'corner' (unresolved convention; see the geography report).
+  function coreSpacingOk(st, L, x, y, ignore) {
+    const corner = st.rules.coreSpacing === 'corner';
+    for (const s of st.settlements) { if (s === ignore || s.L !== L) continue;
+      const dx = Math.abs(s.x - x), dy = Math.abs(s.y - y);
+      if (dx < 2 && dy < 2) return false;
+      if ((dx === 2 && dy <= 1) || (dy === 2 && dx <= 1)) return false;
+      if (corner && dx === 2 && dy === 2) return false; }
+    return true;
+  }
+  // board-state invariant: municipal construction (cores and foundations) and Lord occupancy
   function placementViolations(st) {
-    const out = [];
+    const out = [], T = st.board.terrain;
     for (const s of st.settlements) {
-      for (const [cx, cy] of footprintCells(s.x, s.y)) { const z = protectedZone(st, s.L, cx, cy); if (z) out.push({ piece: 'core', sid: s.id, zone: z, L: s.L, x: cx, y: cy }); }
-      for (const f of s.foundations) { const z = protectedZone(st, f.L, f.x, f.y); if (z) out.push({ piece: 'foundation', sid: s.id, zone: z, L: f.L, x: f.x, y: f.y }); }
+      for (const [cx, cy] of footprintCells(s.x, s.y)) { const i = cellIdx(cx, cy), z = protectedZone(st, s.L, cx, cy);
+        if (z) out.push({ piece: 'core', sid: s.id, why: z, L: s.L, x: cx, y: cy });
+        else if (T[s.L][i] !== T_PLAIN) out.push({ piece: 'core', sid: s.id, why: 'terrain', L: s.L, x: cx, y: cy }); }
+      if (!sameQuadrant(s.x, s.y)) out.push({ piece: 'core', sid: s.id, why: 'straddlesQuadrant', L: s.L, x: s.x, y: s.y });
+      if (!coreSpacingOk(st, s.L, s.x, s.y, s)) out.push({ piece: 'core', sid: s.id, why: 'spacing', L: s.L, x: s.x, y: s.y });
+      for (const f of s.foundations) { const z = protectedZone(st, f.L, f.x, f.y);
+        if (z) out.push({ piece: 'foundation', sid: s.id, why: z, L: f.L, x: f.x, y: f.y });
+        else if (T[f.L][cellIdx(f.x, f.y)] !== T_PLAIN) out.push({ piece: 'foundation', sid: s.id, why: 'terrain', L: f.L, x: f.x, y: f.y });
+        if (f.L !== s.L || !ringCells(s.x, s.y).some(([rx, ry]) => rx === f.x && ry === f.y)) out.push({ piece: 'foundation', sid: s.id, why: 'notOnOrthogonalSide', L: f.L, x: f.x, y: f.y }); }
+    }
+    return out;
+  }
+  function occupancyViolations(st) {
+    const out = [], b = st.board;
+    for (const l of st.lords) { if (!l.alive) continue;
+      const a = archById(l.arch);
+      for (const [cx, cy] of footprintCells(l.x, l.y)) { if (!inBoard(cx, cy)) { out.push({ lord: l.id, why: 'offBoard' }); break; }
+        const i = cellIdx(cx, cy), t = b.terrain[l.L][i];
+        if (b.block[l.L][i]) out.push({ lord: l.id, why: 'structure', L: l.L, x: cx, y: cy });
+        else if (t === T_MOUNTAIN || ((t === T_RIVER || t === T_LAKE) && !b.bridge[l.L][i])) out.push({ lord: l.id, why: 'terrain', L: l.L, x: cx, y: cy });
+        if (a && !lawZero(a, macroOf(cx, cy, l.L))) out.push({ lord: l.id, why: 'lawZero', L: l.L, x: cx, y: cy }); }
     }
     return out;
   }
@@ -457,10 +520,11 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / compliance-placem
     for (const [cx, cy] of footprintCells(x, y)) {
       const i = cellIdx(cx, cy), t = st.board.terrain[L][i];
       if (municipalForbidden(st, L, i)) return false;
-      if (t !== T_PLAIN && t !== T_DESERT) return false;
+      if (t !== T_PLAIN) return false;
       if (foundationAt(st, L, cx, cy)) return false;
     }
-    if (settlementAtCore(st, L, x, y)) return false;
+    if (!sameQuadrant(x, y)) return false;                 // a core lies within one quadrant
+    if (settlementAtCore(st, L, x, y) || !coreSpacingOk(st, L, x, y)) return false;
     if (lordAt(st, L, x, y, exceptLordId)) return false;
     return true;
   }
@@ -475,7 +539,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / compliance-placem
     if (!inBoard(cx, cy)) return false;
     const i = cellIdx(cx, cy), t = st.board.terrain[L][i];
     if (municipalForbidden(st, L, i)) return false;
-    if (t !== T_PLAIN && t !== T_DESERT) return false;
+    if (t !== T_PLAIN) return false;
     if (foundationAt(st, L, cx, cy)) return false;
     if (st.settlements.some(s => s.L === L && cx >= s.x && cx <= s.x + 1 && cy >= s.y && cy <= s.y + 1)) return false;
     // keep other settlements' rings for them
@@ -888,8 +952,9 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / compliance-placem
     log(st, `— Round ${st.round} · ${PHASE_LABEL[st.phase]} —`, 'phase');
     ({ circumstance, resolution, development, movement, negotiation, declaration })[st.phase](st);
     if (st.phase === 'declaration') afterDeclaration(st);
-    if (st.rules.placementInvariant && !st.rules.legacyPlacement) { const v = placementViolations(st);   // compliance invariant
-      if (v.length) throw new Error(`Placement invariant violated in round ${st.round} (${st.phase}): ${v.length} protected cell(s), first ${v[0].piece} of settlement ${v[0].sid} in ${v[0].zone}`); }
+    if (st.rules.placementInvariant) { const v = placementViolations(st), o = occupancyViolations(st);   // geography invariants
+      if (v.length) throw new Error(`Placement invariant violated in round ${st.round} (${st.phase}): ${v.length} case(s), first ${v[0].piece} of settlement ${v[0].sid}: ${v[0].why}`);
+      if (o.length) throw new Error(`Occupancy invariant violated in round ${st.round} (${st.phase}): ${o.length} case(s), first Lord ${o[0].lord}: ${o[0].why}`); }
     if (!st.over && (st.phase === 'circumstance' || st.phase === 'negotiation' || st.phase === 'resolution')) for (const p of st.players) observeFourth(st, p);
     return !st.over;
   }
@@ -1068,7 +1133,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / compliance-placem
     if (!canAct(st, l, 'claim')) { log(st, `${lordName(st, l)}'s Claim is not eligible — no effect.`, 'claim', l.owner); return; }
     const ghost = st.settlements.find(s => s.kind === 'ghost' && s.L === l.L && s.x === l.x && s.y === l.y);
     if (ghost) {
-      if (!st.rules.legacyPlacement && footprintCells(ghost.x, ghost.y).some(([cx, cy]) => protectedZone(st, ghost.L, cx, cy))) {   // compliance guard
+      if (footprintCells(ghost.x, ghost.y).some(([cx, cy]) => protectedZone(st, ghost.L, cx, cy))) {   // geography guard
         log(st, `${lordName(st, l)}'s Claim fails — protected region.`, 'claim', l.owner); pstat(p, 'claimsFailed'); return; }
       if (lordAt(st, l.L, l.x, l.y, l.id)) { log(st, `${lordName(st, l)}'s Claim fails — site occupied.`, 'claim', l.owner); return; }
       ghost.kind = 'village'; ghost.owner = p.idx; releaseSponsorship(st, l); ghost.sponsor = l.id; l.sponsorOf = ghost.id; if (st.rules.lordTrace && l.tSponsor == null) l.tSponsor = st.round;
@@ -1784,7 +1849,8 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / compliance-placem
   }
 
   function desertStep(st) { const v = sitLast(st, 'desert'); return v == null ? 2 : v; }
-  function verticalStep(st, p) { return sitAny(st, 'freeVertical', p) ? 0 : 1; }
+  // planning weight of a transfer through the Citadel tower (execution: see moveAlong); Situation #91 makes it free
+  function verticalStep(st, p) { return sitAny(st, 'freeVertical', p) ? 0 : TRANSFER_PLAN_MP; }
 
   // Dijkstra over 2x2 anchors on three levels. Returns dist and prev arrays.
   function paths(st, l, virt) {
@@ -1807,7 +1873,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / compliance-placem
         if (nd < dist[n]) { dist[n] = nd; prev[n] = id; (buckets[nd] = buckets[nd] || []).push(n); }
       };
       tryN(L, x + 1, y); tryN(L, x - 1, y); tryN(L, x, y + 1); tryN(L, x, y - 1);
-      if (x === TRANSIT.x && y === TRANSIT.y) { tryN(L - 1, x, y, vCost); tryN(L + 1, x, y, vCost); }
+      for (const [l2, nx, ny] of verticalLinks(L, x, y)) tryN(l2, nx, ny, vCost);
     }
     return { dist, prev, pass };
   }
@@ -1817,11 +1883,20 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / compliance-placem
   function moveAlong(st, l, path, mp) {
     if (!canAct(st, l, 'move')) return { moved: false, spent: 0, end: nodeId(l.L, l.x, l.y) };
     const pass = passFor(st, l.arch, false); const desert = st.board.desert; const dCost = desertStep(st); const vCost = verticalStep(st, st.players[l.owner]);
-    let spent = 0, i = 0; const trail = [nodeId(l.L, l.x, l.y)];
+    let spent = 0, i = 0, transfer = false; const trail = [nodeId(l.L, l.x, l.y)];
     while (i + 1 < path.length) {
       const n = path[i + 1]; const L = nodeL(n), x = nodeX(n), y = nodeY(n);
       if (!pass[L][anchorIdx(x, y)]) break; // needs a bridge not yet built
-      const c = (L !== nodeL(path[i])) ? vCost : desert[L][anchorIdx(x, y)] === 2 ? dCost : 1;
+      if (L !== nodeL(path[i])) {
+        // Interlevel transfer through the Citadel tower (geography correction, provisional interpretation): only between an
+        // upper/lower transportation area and the Miasak marketplace; it takes the Lord's whole Movement, so it must be the
+        // first step of this Movement and ends it. Situation #91 (free vertical movement) makes it an ordinary free step.
+        if (!verticalLinks(nodeL(path[i]), nodeX(path[i]), nodeY(path[i])).some(([a, b, c]) => a === L && b === x && c === y)) break;
+        if (vCost === 0) { i++; trail.push(n); continue; }
+        if (i > 0 || mp < 1) break;
+        spent = mp; i++; trail.push(n); transfer = true; break;
+      }
+      const c = desert[L][anchorIdx(x, y)] === 2 ? dCost : 1;
       if (spent + c > mp) break;
       spent += c; i++; trail.push(n);
     }
@@ -1833,7 +1908,8 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / compliance-placem
       const fromSlot = slotOf(st, l);
       if (l.study) abandonStudy(st, l, 'left its enrollment slot');
       l.L = nodeL(end); l.x = nodeX(end); l.y = nodeY(end);
-      l.marketSince = (l.L === 1 && MARKET.some(m => m.x === l.x && m.y === l.y)) ? st.round : null;
+      l.marketSince = inMarketplace(l) ? st.round : null;
+      if (nodeL(trail[0]) !== l.L) { pstat(st.players[l.owner], 'transfers'); stat(st, 'transfers'); }
       if (l.marketSince != null) { const op = st.players[l.owner]; pstat(op, 'citVisits'); if (op.firstCharter == null) pstat(op, 'citVisitsPre'); }
       pstat(st.players[l.owner], 'steps', trail.length - 1);
     }
@@ -1913,11 +1989,11 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / compliance-placem
     fmtList, ringRoom, forfeit, dormantVillages, removeSettlement, destroyFoundations, matchedTradeLords, touchesWater, onDesert, greatFlood,
     ordinarilyProduces, rawProduction, lordProd, SIM_VERSION, remoteEligible, remoteExchange, marketDistance, citadelRate, marketAllowed, situationOffer, bridgeBlocked, sitHooks, sitAny, sitLast, sitName, payAbility, canPayAbility,
     N, NA, LEVELS, RES, INSTS, INST_BY_NAME, INST_OF_RES, RES_COLOR, PHASES, PHASE_LABEL, PLAYER_COLORS, DEFAULT_RULES,
-    T_PLAIN, T_DESERT, T_MOUNTAIN, T_RIVER, T_LAKE, TRANSIT, CITADEL, MARKET, NEUTRAL,
+    T_PLAIN, T_DESERT, T_MOUNTAIN, T_RIVER, T_LAKE, CITADEL, MARKET, NEUTRAL, QUAD, CITADEL_Q, CITADEL_STRUCT, TRANSPORT, TRANSPORT_POS, TRANSFER_PLAN_MP,
     archById, makeRng, shuffle, macroOf, coordCode, lawZero, footprintCells, overlaps, adjacentFp, ringCells, anchorIdx, cellIdx, nodeId, nodeL, nodeX, nodeY,
     newGame, stepPhase, stepRound, runToEnd, summary, log, stat, pstat,
     passFor, paths, pathTo, moveAlong, baseMovement, lordAt, settlementAtCore, foundationAt, settlementTypes, capacity, livingLords,
-    canClaimSite, ringQuality, foundationCellOk, buildZones, protectedZone, placementViolations, foundSettlement, placeFoundation, resolveClaim, municipalForbidden, ZONE, CITADEL_MACRO, enroll, startConjure, citadelEligible, citadelExchange, canInstall, installFoundation, foundationAllowance, installBlockReason, constructionStage, paidThisDev,
+    canClaimSite, ringQuality, foundationCellOk, buildZones, protectedZone, placementViolations, occupancyViolations, coreSpacingOk, sameQuadrant, verticalLinks, inMarketplace, inTransport, isMarketCell, lawZero, foundSettlement, placeFoundation, resolveClaim, municipalForbidden, ZONE, CITADEL_MACRO, enroll, startConjure, citadelEligible, citadelExchange, canInstall, installFoundation, foundationAllowance, installBlockReason, constructionStage, paidThisDev,
     charterEligible, petitionCharter, buildBridge, bridgeCostFor, ordinaryMod, abilityVal, abilityLevel, canUse, markUse, friendsAdjacent,
     lordName, lordMacro, slotOf, order, isResting, isEnrolled, canAct, abilityEligible, abandonStudy, guardianReady, advanceConjuration, advanceEducation, produce, resolution, development, movement, negotiation, declaration, checkCity, fmtRes, declText, emptyTreasury, sitFlag, sitMod, inNative, onOwnSettlement, killLord, applyDamage,
   });

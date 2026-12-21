@@ -2,7 +2,8 @@
 /* Cestor Cross — Playtest 018 experimental settings: early Lord availability (rules.lordCapBase; default 1), the
    civilization-wide educational milestone for the first City (rules.cityMilestone; default 0), its AI objective, and the
    output-only opening trace (rules.openTrace). Run: node tests/playtest-018-early-lord-milestone.test.js */
-// Compliance correction (21 Dec 2026): archive-reproduction checks replay with rules.legacyPlacement = 1 (pre-correction board geometry).
+// Compliance correction (21 Dec 2026): archive-reproduction checks replay on the frozen pre-correction engine (versions/experiment-019/js, tests/lib/frozen-engine.js).
+const FROZEN = require('./lib/frozen-engine');
 const path = require('path'), assert = require('assert'), fs = require('fs');
 for (const f of ['data.js', 'engine.js', 'situations-data.js', 'situations.js', 'ai.js', 'batch.js']) require(path.join(__dirname, '..', 'js', f));
 let passed = 0, failed = 0; const results = [];
@@ -103,7 +104,7 @@ test('Settings off and opening trace on leave a 3-game reference identical to ar
   const strip = g => { const c = JSON.parse(JSON.stringify(g)); c.simVersion = null; c.rules = null; for (const p of c.players) for (const k of Object.keys(p.stats)) if (/^(opC_|opT_|stampPostL3_|conjNoSite)/.test(k)) delete p.stats[k];
     for (const l of c.lordsLog || []) delete l.conjStart; return JSON.stringify(c); };
   for (const extra of [{}, { openTrace: 1 }, { lordCapBase: 1, cityMilestone: 0 }]) {
-    const res = CC.runBatch({ games: 3, players: 4, seed: 5000, rules: Object.assign({}, arch.config.rules, extra, { legacyPlacement: 1 }), personalities: ['Builder', 'Balanced', 'Warlord', 'Merchant'], shufflePersonalities: true, starterPolicy: 'random' });
+    const res = FROZEN().runBatch({ games: 3, players: 4, seed: 5000, rules: Object.assign({}, arch.config.rules, extra), personalities: ['Builder', 'Balanced', 'Warlord', 'Merchant'], shufflePersonalities: true, starterPolicy: 'random' });
     res.forEach((g, i) => assert.ok(strip(g) === strip(arch.games[i]), JSON.stringify(extra) + ' game ' + (5000 + i))); }
 });
 console.log(results.join('\n')); console.log(`\n${passed} passed, ${failed} failed`); process.exit(failed ? 1 : 0);
