@@ -1,0 +1,175 @@
+CESTOR CROSS — AI PLAYTEST 011: REVISED MUNICIPAL UPKEEP AND CONSTRUCTION CAPACITY
+Generation II simulator · screening experiment · 21 December 2026
+Status: experimental finding for PI review. No experimental mechanic is adopted.
+
+SUMMARY
+Cutting Town upkeep from 3 to 2 removes the Town-stage stagnation of Playtest 010
+and keeps nearly all of its treasury control. Adding the eight-foundation allowance
+(condition B) is the first configuration tested that regulates both treasury
+accumulation and the late-game City cascade. It also gives the best participation
+of any condition. Its costs are longer games (+3.9 rounds) and slightly more
+droughts. Recommendation: advance B (upkeep 2/5 + allowance 8) to formal
+confirmation. All recommendations are subject to PI approval.
+
+1. DESIGN
+- New: A = upkeep Town 2 / City 5 / Village 0, unlimited construction;
+  B = the same with allowance 8. 150 four-Cestor games each, seeds 5000–5149.
+- Archived (same seeds): G1 control; Playtest 008 allowance 8 (L8); Playtest 009 50%
+  production; Playtest 010 upkeep 3/5.
+- Fixed: production 100%, cost 1, Citadel 3:1, Generation II temporal mechanics,
+  existing AI, all 120 Situation Cards, 10 VP, 400-round cap. Playtest 010 payment
+  policy (largest surplus over reserved construction tokens) and shortfall
+  convention (record, no penalty).
+- No engine change was needed. Reproduction check: 20 fresh games each of upkeep
+  3/5 and allowance 8 matched Playtests 010 and 008 in every field (repro.txt).
+- No engine errors and no unfinished games in any condition.
+
+Statistics: paired whole-seed bootstrap, 2,000 resamples, 95% intervals. "†" = the
+interval excludes zero after Bonferroni correction over four comparisons;
+"*" = 95% only; "n.s." = interval includes zero.
+
+2. ECONOMY (per Cestor)
+
+Measure                        | G1      | Up 3/5 | Up 2/5 (A) | 2/5+L8 (B) | L8       | 50%    | A − 3/5       | B − L8           | B − G1
+-------------------------------|---------|--------|------------|------------|----------|--------|---------------|------------------|----------------
+Gross production per round     | 7.53    | 8.31   | 7.95       | 10.58      | 10.41    | 3.94   | −0.36 n.s.    | +0.17 n.s.       | +3.04†
+Village and Lord prod per round| 0.24    | 0.23   | 0.23       | 0.22       | 0.22     | 0.24   |               |                  |
+Upkeep paid per round          | —       | 5.07   | 4.30       | 5.84       | —        | —      | −0.78†        |                  |
+Net income per round           | 7.53    | 3.24   | 3.65       | 4.74       | 10.41    | 3.94   | +0.42†        | −5.67†           | −2.79†
+Upkeep as % of gross           | —       | 61.0   | 54.0       | 55.2       | —        | —      | −7.0†         |                  |
+Lifetime gross / upkeep / net  | 164/0/164 | 203/124/79 | 183/99/84 | 272/150/122 | 258/0/258 | 92/0/92 | net +4.8 n.s. | net −136†    | net −42†
+Construction expenditure       | 36.7    | 40.1   | 39.0       | 44.9       | 43.7     | 38.3   | −1.1 n.s.     | +1.2 n.s.        | +8.2†
+Citadel net loss               | 10.6    | 7.5    | 9.0        | 10.0       | 12.7     | 10.4   | +1.5†         | −2.8†            | −0.6 n.s.
+Unspent at end, mean / median  | 121/66  | 37/17  | 41/24      | 72/51      | 206/137  | 48/27  | +4.1 n.s.     | −134.0 [−147, −121]† | −48.9 [−57.7, −40.0]†
+Max treasury, mean/median/max  | 122/69/703 | 38/19/315 | 43/28/375 | 73/51/699 | 207/139/1132 | 49/29/400 | +4.9* | −133.5†   | −48.7†
+Mean treasury (all rounds)     | 23.9    | 8.8    | 10.4       | 15.7       | 40.5     | 10.7   | +1.5†         | −24.8†           | −8.2†
+Unspent as % of gross          | 74.0    | 18.0   | 22.3       | 26.6       | 80.1     | 52.2   | +4.3†         | −53.5†           | −47.4†
+
+Stage economics (per round = per Development in the stage; cumulative = per Cestor
+reaching the stage):
+
+Stage / condition           | Gross/rd | Upkeep/rd | Net/rd | Upkeep % | Short % | Cum gross | Cum upkeep | Cum net | Cum foundations
+----------------------------|----------|-----------|--------|----------|---------|-----------|------------|---------|----------------
+Before Charter (all)        | 0.37     | 0         | 0.37   | 0        | 0       | 5.4       | 0          | 5.4     | 2.9
+Charter→City · 3/5          | 9.36     | 6.23      | 3.12   | 66.6     | 2.3     | 79.0      | 52.6       | 26.4    | 17.0
+Charter→City · A            | 7.89     | 3.53      | 4.36   | 44.8     | 0.2     | 51.1      | 22.9       | 28.2    | 12.7
+Charter→City · B            | 8.15     | 3.67      | 4.48   | 45.1     | 0.1     | 56.1      | 25.3       | 30.8    | 12.5
+Cities 1–4 · A              | 23.96    | 13.85     | 10.11  | 57.8     | 0       | 90.3      | 52.2       | 38.1    | 24.1
+Cities 1–4 · B              | 24.43    | 14.21     | 10.23  | 58.1     | 0       | 101.3     | 58.9       | 42.4    | 21.7
+Cities 5–9 · A              | 58.57    | 35.11     | 23.46  | 59.9     | 0       | 204.9     | 122.8      | 82.1    | 29.4
+Cities 5–9 · B              | 60.22    | 35.68     | 24.54  | 59.2     | 0       | 304.0     | 180.1      | 123.9   | 33.0
+
+Average treasury by stage (G1 / 3/5 / A / B / L8):
+- Charter → City: 23.1 / 7.4 / 12.4 / 13.4 / 24.9
+- Cities 1–4: 57.1 / 17.5 / 18.1 / 22.2 / 67.4
+- Cities 5–9: 196.4 / 59.9 / 57.0 / 86.7 / 275.2
+
+Shortfalls: A and B 5 of 5,360 / 6,797 owing Developments (0.1%), 2 Cestors each,
+1 token each time (3/5: 1.7%, 254 tokens).
+Disciplines surrendered (A / B): Governance 16.2 / 15.7%, Technology 15.0 / 14.7%,
+Materials 15.0 / 14.5%, Essence 13.0 / 13.2%, Potential 12.3 / 12.4%,
+Culture 10.1 / 10.7%, Athleticism 9.8 / 9.9%, Knowledge 8.6 / 9.0%.
+
+3. GAMEPLAY
+
+Measure                          | G1    | Up 3/5 | A     | B     | L8    | 50%   | A − 3/5        | B − A          | B − G1
+---------------------------------|-------|--------|-------|-------|-------|-------|----------------|----------------|----------------
+Duration, mean / median          | 22.1/22 | 24.8/25 | 23.3/23.5 | 26.0/26 | 25.1/25 | 23.6/23.5 | −1.5† | +2.7†   | +3.9 [+3.6, +4.3]†
+First Charter (round)            | 8.5   | 8.5    | 8.5   | 8.5   | 8.5   | 8.5   | 0              | 0              | 0
+First City (round)               | 14.1  | 17.4   | 15.2  | 15.2  | 14.1  | 15.5  | −2.2†          | 0              | +1.1†
+Reaching a Charter (%)           | 84.0  | 86.5   | 85.2  | 90.2  | 89.2  | 85.2  | −1.3 n.s.      | +5.0†          | +6.2†
+Reaching a City (%)              | 58.0  | 56.0   | 60.8  | 69.7  | 70.3  | 61.8  | +4.8†          | +8.8†          | +11.7 [+9.0, +14.5]†
+Winner City 1 → 5 (rounds)       | 3.59  | 3.21   | 3.56  | 4.14  | 4.20  | 3.86  | +0.35*         | +0.58†         | +0.55†
+Winner City 5 → 10 (rounds)      | 3.79  | 3.60   | 3.83  | 5.99  | 5.89  | 3.54  | +0.23 n.s.     | +2.15†         | +2.20 [+1.91, +2.47]†
+Winner most Cities in one round  | 3.15  | 3.27   | 3.01  | 1.84  | 1.73  | 2.89  | −0.26*         | −1.17†         | −1.31†
+  (largest, any Cestor)          | 9     | 10     | 10    | 8     | 8     | 10    |                |                |
+Non-winners on 0 VP (%)          | 56.0  | 58.7   | 52.2  | 40.4  | 39.6  | 50.9  | −6.4†          | −11.8†         | −15.6 [−19.3, −12.0]†
+Runner-up VP                     | 4.46  | 4.38   | 4.83  | 5.89  | 5.75  | 4.41  | +0.45*         | +1.06†         | +1.43†
+First City founder wins (%)      | 76.0  | 75.9   | 71.9  | 73.2  | 72.0  | 76.9  | −4.0 n.s.      | +1.3 n.s.      | −2.8 n.s.
+Post-Charter drought ≥5 Devs (%) | 7.5   | 17.5   | 8.8   | 10.5  | 8.2   | 9.2   | −8.7 [−11.5, −6.0]† | +1.7*     | +3.0†
+Class inequality (wSD, pp)       | 9.98  | 8.49   | 7.17  | 7.18  | 10.42 | 9.08  | −1.32 n.s.     | 0.00 n.s.      | −2.80*
+Archetype inequality (wSD, pp)   | 15.39 | 14.29  | 14.46 | 15.11 | 15.88 | 14.80 | n.s.           | n.s.           | n.s.
+Beyond Initiate (%) / extra Stamps | 39.7/0.00 | 40.0/0.01 | 39.8/0.00 | 39.8/0.00 | 40.0/0.00 | 40.0/0.00 | n.s. | n.s. | n.s.
+Private trades per game / 10 rds | 0.19/0.08 | 0.79/0.32 | 0.41/0.17 | 0.34/0.13 | 0.22/0.09 | 0.51/0.22 | −0.38† | −0.07* | +0.15†
+Citadel exchanges per game       | 21.4  | 16.0   | 18.4  | 20.4  | 25.8  | 21.5  | +2.5†          | +2.0†          | −1.0 n.s.
+Allowance binding (≥8 paid, % of building Devs) | 36.2 | 28.5 | 33.2 | 44.0 | 49.3 | 28.0 | +4.7† | +10.8† | +7.8†
+Paid foundations per building Dev | 6.41 | 5.56   | 5.99  | 5.17  | 5.36  | 5.52  | +0.44†         | −0.83†         | −1.25†
+Charter → City per Town (rounds) | 1.57  | 3.08   | 2.05  | 2.12  | 1.76  | 2.32  | −1.03†         | +0.07 n.s.     | +0.55†
+Unfinished Towns per game        | 3.83  | 6.17   | 4.55  | 5.42  | 4.65  | 4.46  | −1.62†         | +0.87†         | +1.59†
+Towns one discipline short (%)   | 9.9   | 10.0   | 13.5  | 11.2  | 9.7   | 12.3  | +3.4 n.s.      | −2.3 n.s.      | +1.3 n.s.
+
+Towns versus Cities. At 2/5, a Town with 7 disciplines nets about 5 tokens a round
+and the City it becomes nets about 3: the eighth foundation adds 1 token of
+production and 3 of upkeep. So, purely economically, a Town is now worth more than
+a City, by about 2 tokens a round. Observed: the share of Towns parked one discipline
+short rises from 10.0% to 13.5% under A (n.s.) and is 11.2% under B (n.s.).
+Charter-to-City time is 2.1 rounds, against 1.6 in G1 and 3.1 at 3/5. There is no
+significant sign of postponement. AI limitation: the AI ignores upkeep when
+building, so any parking it shows is incidental. A human player could hold Towns at
+seven deliberately. Whether a VP outweighs 2 tokens a round is a question the
+simulator cannot answer.
+
+4. ANSWERS
+
+Q1 Stagnation. Yes. Droughts fall from 17.5% at 3/5 to 8.8%, close to G1 (7.5%).
+The first City comes 2.2 rounds earlier, Cities reached rise 4.8 pp, and scoreless
+non-winners fall 6.4 pp. Shortfalls almost vanish (0.1%).
+
+Q2 Treasury. Yes. Unspent falls to 41 (G1 121, 3/5 37) and the unspent share to
+22% (3/5 18%, 50% production 52%). The 4-token rise over 3/5 is not significant.
+
+Q3 Earned vs maintenance by stage. For 2/5 (A):
+- Charter to City: earns 7.9, pays 3.5 (45%).
+- Cities 1–4: earns 24.0, pays 13.9 (58%).
+- Cities 5–9: earns 58.6, pays 35.1 (60%).
+Lowering Town upkeep moved the burden off the vulnerable stage, from 67% to 45%.
+
+Q4 Late-game acceleration with allowance 8. Yes. The winner's 5→10 run rises from
+3.8 to 6.0 rounds, the largest single-round burst falls from 3.15 to 1.84 Cities, and
+the overall maximum falls from 10 to 8. Upkeep alone did none of this.
+
+Q5 Participation. Strongly improved under B, the best of all conditions:
+- Cities reached 69.7% (G1 58.0%);
+- scoreless non-winners 40.4% (G1 56.0%);
+- runner-up VP 5.89 (G1 4.46).
+These match L8 alone, so the allowance drives participation and upkeep removes the
+allowance's treasury build-up (L8 unspent 206 → B 72).
+
+Q6 Commerce, education, Lords. No meaningful gain. Trades stay rare (0.34 per game),
+education is flat (39.8%, no extra Stamps), and village/Lord production stays at
+0.22 per round. AI limitation: the AI does not repurpose scarce tokens into
+education or trade.
+
+Q7 New difficulties under B:
+- longest games tested (26.0 rounds, +3.9 vs G1);
+- more unfinished Towns (+1.6 per game);
+- droughts slightly above G1 (10.5% vs 7.5%);
+- a treasury higher than upkeep alone (72 vs 41), because the allowance caps
+  spending; one hoard still reached 699;
+- the Town-over-City economic incentive above.
+No shortfall problem.
+
+Q8 Advance. B (upkeep 2/5 + allowance 8), with A as its comparison arm.
+
+5. FINDINGS VERSUS AI LIMITATIONS
+Rule effects: the upkeep share by stage; treasury reduction; restored Town-stage
+development at 2/5; cascade regulation by the allowance; the participation gains;
+longer games.
+AI limitations: flat education, Lord and trade response; no deliberate City
+postponement; no strategic upkeep planning; continued chartering regardless of
+upkeep.
+
+6. RECOMMENDATION (subject to PI approval)
+1. Formal confirmation: B (Town 2 / City 5 upkeep + allowance 8), 400 games,
+   seeds 5000–5399, against the G1 control, with A and L8 as arms.
+2. Track game length, unfinished Towns, droughts and Towns parked at seven
+   disciplines.
+3. PI decision needed before permanent adoption: whether the Town-over-City economic
+   incentive is acceptable for human play.
+4. Nothing adopted. The Rulebook, GDB, World Bible, Master Matrix and Situation
+   manuscript are unchanged.
+
+FILES (experiments/playtest-011/): run.js, run-A.log, run-B.log, raw-A.json,
+raw-B.json, run-RU.log, run-RL.log, raw-RU.json, raw-RL.json, repro.js, repro.txt,
+analyze.js, analysis.txt, REPORT.txt. No engine changes; uses rules.townUpkeep,
+cityUpkeep and foundationLimit.

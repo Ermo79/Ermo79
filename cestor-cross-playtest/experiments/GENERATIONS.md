@@ -47,3 +47,4 @@ Generation II implements the PI's Formal Rulings of 15 December 2026 and the Gen
 | 008 | Municipal acceleration (foundation limit per Development; 4 conditions, 1,600 games; experimental setting `foundationLimit`, default unlimited, not adopted) | `playtest-008/` (REPORT.txt) |
 | 009 | Municipal production (municipalRate 75/50/25%, 450 games, screening; experimental setting `municipalRate`, default 100%, not adopted) | `playtest-009/` (REPORT.txt) |
 | 010 | Municipal upkeep (Town 3 / City 5, 150 games, screening; experimental settings `townUpkeep`/`cityUpkeep`, default 0, not adopted) | `playtest-010/` (REPORT.txt) |
+| 011 | Revised upkeep (Town 2 / City 5) ± construction allowance 8 (300 games, screening; existing settings, not adopted) | `playtest-011/` (REPORT.txt) |
