@@ -1,0 +1,2 @@
+Reproduction of the approved baseline (Playtest 011/012 condition B), original AI, no instrumentation: 10 of 10 games identical.
+Reproduction of the approved baseline (Playtest 011/012 condition B), original AI with diagnostic instrumentation (trace fields removed): 20 of 20 games identical.

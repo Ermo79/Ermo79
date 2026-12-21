@@ -56,6 +56,9 @@
     // EXPERIMENTAL (AI Playtest 010: Municipal Upkeep), reversible; 0 = no upkeep (Rulebook default). Tokens owed each
     // Development per Town / City chartered or completed in an earlier round. Paid after production; any disciplines.
     townUpkeep: 0, cityUpkeep: 0,
+    // EXPERIMENTAL (AI Playtest 013): AI educational strategy, reversible; 0 = original AI. 'specialize' | 'diversify' (js/ai.js).
+    // eduTrace = 1 adds diagnostic output only (Lord records, objective state, opportunity snapshot); it does not change play.
+    aiEduStrategy: 0, eduTrace: 0,
     charterTypes: 4,
     // EXPERIMENTAL (AI Playtest 002), off by default: minimum ordinary production of an Initiate Stamp.
     // 0 = Playtest Edition 0.1 values. 1 = Edge/Face Initiate ordinary production raised from 0 to 1.
@@ -94,7 +97,7 @@
   const d6 = (st, k) => 1 + Math.floor(((k && st.rng && st.rng[k]) || st.rand)() * 6);
   // Generation II (PI Formal Rulings, 15 December 2026): elapsed-round conjuration and education, summoning sickness,
 // educational commitment. The Generation I engine is preserved in versions/generation-I/.
-const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-010';
+const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-013';
   const cellIdx = (x, y) => y * N + x;
   const anchorIdx = (x, y) => y * NA + x;
   const nodeId = (L, x, y) => L * NA * NA + y * NA + x;
@@ -504,7 +507,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-010';
   function abandonStudy(st, l, why) {
     if (!l.study) return false;
     log(st, `${lordName(st, l)} abandons its unfinished study at the ${l.study.inst}${why ? ' (' + why + ')' : ''}.`, 'edu', l.owner);
-    pstat(st.players[l.owner], 'eduAbandoned'); l.study = null; return true;
+    pstat(st.players[l.owner], 'eduAbandoned'); if (st.rules.eduTrace) pstat(st.players[l.owner], 'eduAbandon_' + (why || 'other').replace(/\s+/g, '_')); l.study = null; return true;
   }
   // pay an ability's resource cost, honouring a Situation that waives it once (cards 029, 053)
   function canPayAbility(st, p, lord, inst, bundle) {
@@ -1210,6 +1213,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-010';
         pstat(p, 'stampL' + l.study.target + '_' + l.study.inst);
         if (l.study.target === 2 && p.firstL2 == null) p.firstL2 = st.round;
         if (l.study.target === 3 && p.firstL3 == null) p.firstL3 = st.round;
+        if (st.rules.eduTrace) pstat(p, 'eduDone_' + constructionStage(p) + '_L' + l.study.target);   // Playtest 013 diagnostic
         l.study = null;
       }
     }
@@ -1566,7 +1570,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-010';
         citDist0: p.citDist0, firstExchange: p.firstExchange == null ? null : p.firstExchange, firstRemote: p.firstRemote == null ? null : p.firstRemote,
         native: archById(p.startArch).custodians[2],
         fourthType: p.fourthType == null ? null : p.fourthType, firstL2: p.firstL2 == null ? null : p.firstL2, firstL3: p.firstL3 == null ? null : p.firstL3,
-        cityRounds: (p.cityRounds || []).slice(), devLog: (p.devLog || []).slice(), ...(p.upLog ? { upLog: p.upLog.slice() } : {}), tradePartners: p.tradePartners ? [...p.tradePartners] : [],
+        cityRounds: (p.cityRounds || []).slice(), devLog: (p.devLog || []).slice(), ...(p.upLog ? { upLog: p.upLog.slice() } : {}), ...(st.rules.eduTrace ? { eduObj: p.eduObj || null, eduSnap: p.eduSnap || null } : {}), tradePartners: p.tradePartners ? [...p.tradePartners] : [],
         instsHeld: (() => { const h = new Set(); for (const l of livingLords(st, p)) for (const [i, v] of Object.entries(l.stamps)) if (v) h.add(i); return h.size; })(), treasAtCharter: p.treasAtCharter == null ? null : p.treasAtCharter, treasAtCity: p.treasAtCity == null ? null : p.treasAtCity,
         starterFate: (() => { const v = st.settlements.find(x => x.starter && (x.owner === p.idx || x.formerOwner === p.idx)); return !v ? 'removed' : v.kind === 'ghost' ? 'ghost' : v.chartered ? 'chartered' : 'village'; })(),
       })),
@@ -1576,6 +1580,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-010';
         charteredAt: s.charteredAt == null ? null : s.charteredAt, cityAt: s.cityAt == null ? null : s.cityAt, kind: s.kind, n: s.foundations.length, removedAt: s.removedAt == null ? null : s.removedAt })),
       held: (() => { const h = new Set(); for (const l of st.lords) { const a = archById(l.arch); for (const [inst, lv] of Object.entries(l.stamps)) if (lv && a.wedges[inst]) h.add(a.name + ' — ' + a.wedges[inst].ability); }
         for (const p of st.players) for (const g of [p.guardian, ...p.ancestral]) if (g != null) h.add('Guardian · ' + archById(g).guardianName); return [...h]; })(),
+      ...(st.rules.eduTrace ? { lordsLog: st.lords.map(l => ({ owner: l.owner, arch: l.arch, cls: archById(l.arch).cls, born: l.born, alive: l.alive, stamps: Object.assign({}, l.stamps) })) } : {}),
       stats: Object.assign({}, st.stats), abilityUse: Object.assign({}, st.abilityUse), unaffordable: Object.assign({}, st.unaffordable || {}), sitStats: JSON.parse(JSON.stringify(st.sitStats || {})),
     };
   }

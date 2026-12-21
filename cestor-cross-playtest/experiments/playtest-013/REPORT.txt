@@ -1,0 +1,203 @@
+CESTOR CROSS — AI PLAYTEST 013: INSTITUTIONAL EDUCATION AND DIVERSIFICATION
+Generation II simulator · educational diagnostic and behavioural screening · 21 December 2026
+Baseline: Playtest 012 condition B (approved provisional). Nothing is adopted.
+
+SUMMARY
+Education is negligible because of AI strategy and Lord scarcity, not because the
+educational mechanics fail.
+- The original AI studies only to raise the production of a village its Lord
+  sponsors. It never educates after the first Charter, and it never educates
+  conjured Lords.
+- When the AI deliberately pursues education, the system works: 77–93% of
+  objectives complete, with no abandonment, almost no slot congestion and no
+  unreachable institutions.
+- But the benefits are barely realized, and the opportunity cost is severe. At the
+  first Charter every Cestor has exactly one Lord. Diverting it stalls construction:
+  post-Charter droughts rise from 10% to 54–65% and games run 3.5–4.3 rounds longer.
+Recommendation: concentrate the next experiment on AI strategy (when and with which
+Lord to educate), not on educational rules. A separate PI question is whether
+conjured Lords should start without any Stamp.
+
+1. DESIGN
+- Control (C): approved baseline with the original AI, archived (Playtest 011 B,
+  seeds 5000–5149).
+- New: S = specialization, D = diversification. 150 games each, seeds 5000–5149,
+  established batch seeding (base 5000). 300 new games; no errors or unfinished games.
+- Fixed: the approved baseline economy and all educational rules (durations
+  1/2/3 intervals, slots, eligibility, production, abilities).
+
+Reproduction (repro.txt): original AI on the modified code matched the archive in
+10 of 10 games. With diagnostic instrumentation (rules.eduTrace, output only), 20 of
+20 matched once the trace fields were removed. Adding displacement counters left all
+300 strategy games otherwise identical.
+
+Experimental policy (rules.aiEduStrategy, default 0 = original AI; reversible):
+1. Starts after the Cestor's first Charter. One educational Lord per Cestor at a time.
+2. Objectives: S = the next level (Practitioner or Exemplar) at an institution where
+   the Lord already holds a Stamp; D = an Initiate Stamp at an eligible institution
+   (an Archetype wedge) the Lord lacks.
+3. Lord choice: uncommitted Lords first (not sponsoring an unchartered village);
+   then the lowest estimated rounds to completion (travel MP to the nearest free slot
+   ÷ 3.5 + study intervals + 1); then Lord id.
+4. Ordinary movement, enrollment and study apply. An objective is dropped after 5
+   rounds without a free reachable slot. The educational Lord is excluded from the
+   Citadel and hunter roles; displaced roles are recorded.
+These are experimental AI strategies, not restrictions on players.
+
+Statistics: paired whole-seed bootstrap, 2,000 resamples, 95% intervals. "†" = the
+interval excludes zero after Bonferroni correction over three comparisons;
+"*" = 95% only; "n.s." = interval includes zero.
+
+2. DIAGNOSTIC (ORIGINAL AI)
+- Selection: the AI studies only through a Lord sponsoring an unchartered village.
+  It picks the institution of one of the village's disciplines that gives the
+  greatest production gain, minus distance. Abilities are ignored.
+- Additional Stamps: never an objective. 1 Initiate in 600 Cestors.
+- Advanced mastery: valued only as village production. Practitioner 239, Exemplar 71.
+- Charter effect: chartering frees the Lord, and free Lords are never given study
+  tasks. 303 of 311 Stamps came before the first Charter; 8 after.
+- Conjured Lords arrive with no Stamp: 0 of 406 held one in the 20-game sample.
+  Initiate production is 0 in 18 of 24 Face and 18 of 24 Edge wedges, so the AI sees
+  no gain in educating them.
+- Geography and slots: not binding. Enrollments 312, completions 311, abandonments 0.
+  At the first post-Charter movement, an eligible free slot was reachable for 96% of
+  Lords (specialization; mean 9.3 MP) and for every Lord with a diversification option.
+- Eligibility by class: Corner Archetypes have 1 eligible institution, Edge 2,
+  Face 4. A Corner starting Lord cannot diversify at all.
+- Lord scarcity: all 68 chartered Cestors in the sample had exactly one Lord at
+  their first Charter.
+
+3. EDUCATION RESULTS (per Cestor unless stated)
+
+Measure                                    | Control | Specialize | Diversify | S − C        | D − C
+-------------------------------------------|---------|------------|-----------|--------------|-------------
+Cestors receiving any education (%)        | 40.0    | 97.8       | 98.5      | +57.8†       | +58.5†
+Educated after first Charter (%)           | 1.3     | 81.8       | 89.2      | +80.5†       | +87.8†
+Levels earned (all)                        | 0.52    | 1.88       | 3.70      | +1.36†       | +3.18†
+  Initiate / Practitioner / Exemplar       | 0.00/0.40/0.12 | 0.00/0.98/0.90 | 3.18/0.40/0.12 | |
+  before / after first Charter             | 0.51/0.01 | 0.50/1.38 | 0.51/3.20 |             |
+Enrollments / abandoned                    | 0.52/0  | 1.93/0     | 3.96/0    |              |
+Lords educated (%)*                        | 6.0     | 16.5       | 45.1      |              |
+Conjured Lords holding any Stamp (%)*      | 0.0     | 0.1        | 38.6      |              |
+Disciplines per Lord*                      | 0.16    | 0.17       | 0.72      |              |
+Lords with >1 discipline (%)*              | 0.0     | 0.0        | 18.2      |              |
+Practitioner/Exemplar production (tokens)  | 2.25    | 2.48       | 2.37      | +0.23†       | +0.12†
+Village and Lord production per round      | 0.215   | 0.196      | 0.190     | −0.019†      | −0.024†
+Ability activations per game               | 6.4     | 6.2        | 14.8      | −0.2 n.s.    | +8.3 [+6.7, +10.0]†
+Guardian activations per game              | 0.11    | 0.11       | 0.01      | n.s.         | −0.10 n.s.
+* Lord-level control values come from the 20 instrumented games; S and D from 150.
+
+Funnel                                      | Specialize        | Diversify
+--------------------------------------------|-------------------|---------------------
+Objectives selected → enrolled → completed  | 857 → 837 → 797 (93%) | 2,279 → 1,910 → 1,759 (77%)
+Open at end (enrolled / travelling)         | 37 / 18           | 151 / 368
+Dropped: Lord lost / slots occupied / unreachable | 5 / 0 / 0   | 1 / 0 / 0
+Cestor-rounds with no eligible objective    | 4,586             | 1,283
+Mean travel rounds / rounds enrolled        | 2.37 / 2.56       | 2.67 / 1.01
+Educational Lord was the Cestor's only Lord | 35% of Lord-rounds | 15%
+Rounds displacing the only Citadel exchanger | 2.25 per chartered Cestor | 1.91
+Completions: Charter→City / Cities 1–4 / 5–9 | 648 / 142 / 7    | 831 / 464 / 464
+
+Institution utilization (levels earned, C / S / D):
+- Bench 105 / 171 / 333
+- Laboratory 36 / 93 / 275
+- Observatory 45 / 315 / 262
+- Weavery 23 / 65 / 291
+- Conservatory 11 / 42 / 309
+- Monastery 27 / 271 / 236
+- Stadium 35 / 95 / 262
+- Library 29 / 74 / 253
+Specialization concentrates on Observatory and Monastery (the starting magical
+Stamps). Diversification spreads evenly across all eight.
+
+4. GAMEPLAY AND ECONOMY
+
+Measure                          | Control | Specialize | Diversify | S − C            | D − C
+---------------------------------|---------|------------|-----------|------------------|-----------------
+Duration, mean / median          | 26.0/26 | 29.6/30    | 30.4/30.5 | +3.5 [+3.1, +4.0]† | +4.3 [+3.7, +4.9]†
+First Charter / first City       | 8.5/15.2 | 8.5/18.1  | 8.5/18.0  | 0 / +2.9†        | 0 / +2.8†
+Reaching a Charter / City (%)    | 90.2/69.7 | 93.2/70.8 | 93.8/71.7 | +3.0† / +1.2 n.s. | +3.7† / +2.0 n.s.
+Non-winners on 0 VP (%)          | 40.4    | 38.9       | 37.8      | −1.6 n.s.        | −2.7 n.s.
+Runner-up VP                     | 5.89    | 5.59       | 5.81      | −0.31 n.s.       | −0.09 n.s.
+Winner City 5 → 10 (rounds)      | 5.99    | 5.94       | 6.34      | n.s.             | +0.35 n.s.
+Face / Edge / Corner win (%)     | 35.9/24.3/16.7 | 34.6/22.5/20.6 | 26.8/21.3/28.9 | n.s. | Face −9.2†, Corner +12.2†
+Class / Archetype ineq. (wSD)    | 7.18/15.11 | 5.70/12.33 | 3.36/11.14 | n.s. / n.s.   | n.s. / n.s.
+Municipal production per round   | 10.36   | 9.35       | 9.72      | −1.01†           | −0.65*
+Upkeep paid per round            | 5.84    | 5.27       | 5.49      | −0.57†           | −0.35 n.s.
+Unspent at end / max treasury    | 72.2/73.4 | 79.1/80.2 | 84.9/85.6 | +6.8* / +6.9*   | +12.6† / +12.3†
+Construction expenditure         | 44.9    | 43.8       | 42.7      | n.s.             | −2.2 n.s.
+Private trades / Citadel exch. per game | 0.34/20.4 | 0.27/21.2 | 0.32/21.3 | n.s.  | n.s.
+Conjurations / living Lords / villages | 5.06/6.02/6.50 | 4.96/5.90/6.31 | 4.83/5.81/5.81 | n.s. | villages −0.69†
+Post-Charter drought ≥5 Devs (%) | 10.5    | 65.1       | 53.5      | +54.6 [+50.0, +58.7]† | +42.9 [+38.6, +47.2]†
+
+The class shift under diversification is an artifact of eligibility, not an
+educational benefit. Corner starting Lords have no second institution, so their only
+Lord is almost never diverted (0.01 displaced rounds per Cestor; drought 24%).
+Face Lords have four wedges and are diverted most (3.47 rounds; drought 84%)
+(diag-class.txt).
+
+5. ANSWERS
+
+Q1 Can the system support specialization and diversification? Mechanically, yes.
+Completion rates are 93% and 77%, travel averages about 2.5 rounds, there are no
+abandonments, and slot congestion and unreachable institutions are negligible.
+Diversification gave 18% of Lords more than one discipline (control 0%).
+
+Q2 Main barriers, in order:
+1. AI priorities: no post-Charter or conjured-Lord education.
+2. Lord scarcity: one Lord at the first Charter, so education competes directly with
+   Citadel exchange.
+3. Eligibility structure: Corner has 1 institution, and specialization requires an
+   existing Stamp, which conjured Lords lack.
+4. Weak Initiate production for Face and Edge.
+Geography and enrollment slots are not significant barriers.
+
+Q3 Is advanced mastery worth its cost? Not under current conditions. Specialization
+added 1.36 levels per Cestor but only 0.23 tokens of extra lifetime Lord production,
+and no extra ability use. It cost 3.5 rounds and multiplied droughts six-fold.
+Higher Stamps pay only while the Lord sponsors an unchartered village, which
+educated Lords rarely do after the Charter.
+
+Q4 Do extra Stamps improve economic flexibility? Only partly, through abilities.
+Diversification more than doubled ability activations (+8.3 per game). Production,
+construction and trade did not improve, and treasury rose by 13 tokens (less was
+built).
+
+Q5 Do Lords regain relevance after the Charter? Through abilities only, not
+production. Village and Lord production fell slightly in both conditions.
+
+Q6 Geographic disadvantage by class? Not geographic. Corner travel distances are the
+shortest (5 MP for specialization against 9–14 for Face and Edge). The disadvantage
+is structural: Corner Archetypes have a single eligible institution.
+
+Q7 Competitive effect? Neutral to negative. City attainment, scoreless players and
+runner-up VP are unchanged. Games are longer and slower, and the class shift is an
+eligibility artifact.
+
+Q8 Mechanics or AI? AI strategy first. The mechanics function. The decisive costs
+come from when education is pursued and which Lord pursues it.
+
+6. FINDINGS VERSUS AI LIMITATIONS
+Mechanical findings: education completes reliably; Corner has one eligible
+institution; conjured Lords start without Stamps; Lord production is realized only in
+sponsored villages; durations add 1–3 rounds per level.
+AI limitations: the original AI ignores abilities and post-Charter education. The
+experimental policy takes the only Lord, ignores Citadel needs and stops construction.
+A human player would likely educate a second Lord, or educate after the first
+conjuration.
+
+7. RECOMMENDATION (subject to PI approval)
+Next targeted experiment: AI educational timing, with educational rules unchanged.
+Diversification, pursued only when the Cestor has at least two Lords and never with
+the Citadel exchanger, against the present D policy and the control. Measure droughts,
+ability use and competitive outcomes.
+Separate design questions for the PI, with no change made:
+- whether conjured Lords should arrive with an Initiate Stamp;
+- whether Corner Archetypes' single eligible institution is intended;
+- whether advanced Stamps should benefit chartered settlements.
+The Rulebook, GDB, World Bible, Master Matrix and Situation manuscript are unchanged.
+
+FILES (experiments/playtest-013/): run.js, run-*.log, raw-S.json, raw-D.json,
+raw-C.json (20 diagnostic games), raw-R.json (10 reproduction games), repro.js,
+repro.txt, analyze.js, analysis.txt, diag-class.txt, diag-matrix.txt, REPORT.txt.
+Code: js/ai.js (aiEduStrategy, eduTrace), js/engine.js (settings and trace output).

@@ -1,0 +1,3 @@
+C Face drought 7.0% eduLordRds/Cestor 0.0 displaced 0.00 win 35.9 | Edge drought 13.3% eduLordRds/Cestor 0.0 displaced 0.00 win 24.3 | Corner drought 9.6% eduLordRds/Cestor 0.0 displaced 0.00 win 16.7
+S Face drought 76.2% eduLordRds/Cestor 9.3 displaced 3.38 win 34.6 | Edge drought 61.7% eduLordRds/Cestor 6.7 displaced 2.05 win 22.5 | Corner drought 60.7% eduLordRds/Cestor 7.0 displaced 1.58 win 20.6
+D Face drought 84.0% eduLordRds/Cestor 19.0 displaced 3.47 win 26.8 | Edge drought 56.1% eduLordRds/Cestor 15.0 displaced 2.34 win 21.3 | Corner drought 24.3% eduLordRds/Cestor 9.3 displaced 0.01 win 28.9

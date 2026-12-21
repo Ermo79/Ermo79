@@ -258,9 +258,81 @@
     return best;
   }
 
+  // ------------------------------------------------------------- Playtest 013: experimental educational strategies
+  // rules.aiEduStrategy: 0 = original AI (default); 'specialize' = Practitioner / Exemplar in a discipline the Lord already holds;
+  // 'diversify' = an Initiate Stamp in an eligible discipline (one of the Archetype's wedges) the Lord does not hold.
+  // Active only after the Cestor's first Municipal Charter; at most one educational Lord per Cestor at a time. Selection:
+  // uncommitted Lords (not sponsoring an unchartered village) first, then the lowest estimated rounds to completion
+  // (ceil(path MP to the nearest unoccupied enrollment slot / 3.5 mean roll) + elapsed intervals + 1 enrollment round), then
+  // Lord id, then institution order. Uses ordinary movement, enrollment and study; nothing is granted or bypassed.
+  const MEAN_MP = 3.5;
+  function eduOpts(st, l, mode) {
+    const a = CC.archById(l.arch), out = [];
+    for (const inst of CC.INSTS.map(i => i.name)) {
+      if (!a.wedges[inst]) continue; const lv = l.stamps[inst] || 0;
+      if (mode === 'specialize' && lv >= 1 && lv < 3) out.push({ inst, level: lv + 1 });
+      if (mode === 'diversify' && lv === 0) out.push({ inst, level: 1 });
+    }
+    return out;
+  }
+  function eduReach(st, l, pr, inst) {
+    const slots = st.board.slots.filter(sl => sl.insts.includes(inst));
+    const free = nearest(pr, freeAnchorTargets(st, l, slots)), any = nearest(pr, slots.map(a => CC.nodeId(a.L, a.x, a.y)));
+    return { free, any };
+  }
+  const sponsoring = (st, p, l) => l.sponsorOf != null && st.settlements.some(s => s.id === l.sponsorOf && s.owner === p.idx && !s.chartered);
+  function eduEnd(st, p, why) { CC.pstat(p, 'eduObjEnd_' + why); p.eduObj = null; }
+  function eduManage(st, p) {
+    const mode = st.rules.aiEduStrategy; if (!mode || p.firstCharter == null) return null;
+    const stg = 'S' + (p.firstCharter == null ? 1 : !(p.cityRounds || []).length ? 2 : p.cityRounds.length < 5 ? 3 : 4);
+    let o = p.eduObj;
+    if (o) {
+      const l = st.lords.find(x => x.id === o.lord);
+      if (!l || !l.alive) eduEnd(st, p, 'lordLost');
+      else if ((l.stamps[o.inst] || 0) >= o.level) {
+        CC.pstat(p, 'eduObjCompleted'); CC.pstat(p, 'eduObjCompleted_L' + o.level); CC.pstat(p, 'eduObjCompleted_' + stg);
+        CC.pstat(p, 'eduObjCompleted_' + o.inst); CC.pstat(p, 'eduEnrolledRounds', (l.completedDev || st.round) - o.enrolled); eduEnd(st, p, 'completed');
+      } else if (o.enrolled != null && !(l.study && l.study.inst === o.inst)) eduEnd(st, p, 'interrupted');
+      else if (o.enrolled == null && l.study && l.study.inst === o.inst) { o.enrolled = l.study.started; CC.pstat(p, 'eduObjEnrolled'); CC.pstat(p, 'eduTravelRounds', o.enrolled - o.selected); }
+      else if (o.enrolled == null) {
+        const r = eduReach(st, l, CC.paths(st, l, false), o.inst);
+        if (!r.free) { o.blocked = (o.blocked || 0) + 1; if (o.blocked >= 5) eduEnd(st, p, r.any ? 'slotsOccupied' : 'unreachable'); } else o.blocked = 0;
+      }
+    }
+    if (p.eduObj) return p.eduObj;
+    let best = null, anyOpt = false, anyReach = false;
+    for (const l of CC.livingLords(st, p)) {
+      if (CC.isResting(l) || l.study) continue;
+      const opts = eduOpts(st, l, mode); if (!opts.length) continue; anyOpt = true;
+      const pr = CC.paths(st, l, false), com = sponsoring(st, p, l) ? 1 : 0;
+      for (const op of opts) {
+        const r = eduReach(st, l, pr, op.inst); if (r.any) anyReach = true; if (!r.free) continue;
+        const est = Math.ceil(r.free.d / MEAN_MP) + st.rules.eduIntervals[op.level - 1] + 1;
+        const key = [com, est, l.id, CC.INSTS.findIndex(i => i.name === op.inst)];
+        const j = best ? key.findIndex((v, i) => v !== best.key[i]) : -1;   // lexicographic comparison of the keys
+        if (!best || (j >= 0 && key[j] < best.key[j])) best = { key, l, op, est, d: r.free.d, com };
+      }
+    }
+    if (!best) { CC.pstat(p, 'eduNoObj_' + (!anyOpt ? 'noEligibleObjective' : anyReach ? 'slotsOccupied' : 'unreachable')); CC.pstat(p, 'eduNoObjRounds'); return null; }
+    p.eduObj = { lord: best.l.id, inst: best.op.inst, level: best.op.level, selected: st.round, enrolled: null, est: best.est, d: best.d, cls: CC.archById(best.l.arch).cls };
+    CC.pstat(p, 'eduObjSelected'); CC.pstat(p, 'eduObjSelected_' + stg); CC.pstat(p, 'eduObjSelected_L' + best.op.level); CC.pstat(p, 'eduObjSelMP', best.d);
+    if (best.com) CC.pstat(p, 'eduReassignSponsor');
+    return p.eduObj;
+  }
+  // Playtest 013 diagnostic (rules.eduTrace, output only): each Lord's theoretical educational options at the Cestor's first
+  // post-Charter movement — specialization and diversification objectives and MP to the nearest unoccupied slot.
+  function eduSnapshot(st, p) {
+    p.eduSnap = CC.livingLords(st, p).map(l => { const pr = CC.paths(st, l, false); const row = { arch: l.arch, cls: CC.archById(l.arch).cls, sponsor: sponsoring(st, p, l), study: !!l.study, stamps: Object.assign({}, l.stamps) };
+      for (const mode of ['specialize', 'diversify']) { const o = eduOpts(st, l, mode); let dmin = null, occ = 0;
+        for (const op of o) { const r = eduReach(st, l, pr, op.inst); if (r.free) dmin = dmin == null ? r.free.d : Math.min(dmin, r.free.d); else if (r.any) occ++; }
+        row[mode] = { n: o.length, dmin, occupiedOnly: occ }; }
+      return row; });
+  }
+
   function planLord(st, p, l, pr, roles) {
     const P = pers(p);
     if (l.study) return { type: 'study', inst: l.study.inst, level: l.study.target, stay: true, label: `Studying at ${l.study.inst}` };
+    if (roles.edu && roles.edu.lord === l.id) return { type: 'study', inst: roles.edu.inst, level: roles.edu.level, label: `Educational objective: ${['Initiate', 'Practitioner', 'Exemplar'][roles.edu.level - 1]} at the ${roles.edu.inst}` };   // Playtest 013
     // keep a running Citadel visit until purchases are done
     const atMarket = l.L === 1 && CC.MARKET.some(m => m.x === l.x && m.y === l.y);
     const s = l.sponsorOf != null ? st.settlements.find(x => x.id === l.sponsorOf && x.owner === p.idx && !x.chartered) : null;
@@ -316,12 +388,15 @@
     return best && best.o;
   }
 
-  function assignRoles(st, p) {
+  function assignRoles(st, p, edu) {
     const roles = {};
     const lords = CC.livingLords(st, p);
-    const free = lords.filter(l => (l.sponsorOf == null || !st.settlements.some(s => s.id === l.sponsorOf && !s.chartered && s.owner === p.idx)) && !l.study);
+    const free = lords.filter(l => !(edu && edu.lord === l.id) && (l.sponsorOf == null || !st.settlements.some(s => s.id === l.sponsorOf && !s.chartered && s.owner === p.idx)) && !l.study);
     const chartered = ownSettlements(st, p).some(s => s.chartered);
     const { unmet } = purchasable(st, p);
+    // Playtest 013 measurement: the educational Lord would otherwise have been the only candidate for the Citadel role
+    if (edu && chartered && unmet > 0 && !free.length) { const l = lords.find(x => x.id === edu.lord); if (l && !l.study && !(l.sponsorOf != null && st.settlements.some(s => s.id === l.sponsorOf && !s.chartered && s.owner === p.idx))) CC.pstat(p, 'eduDisplacedCitadel'); }
+    if (edu) { CC.pstat(p, 'eduLordRounds'); if (lords.length === 1) CC.pstat(p, 'eduOnlyLordRounds'); }
     if (chartered && free.length && unmet > 0) {
       // the free Lord closest to (or already at) the Citadel; with a single free Lord, only if no village is being founded
       const sorted = free.slice().sort((a, b) => dCit(a) - dCit(b));
@@ -337,7 +412,9 @@
   }
 
   AI.movement = function (st, p, roll) {
-    const roles = assignRoles(st, p);
+    if (st.rules.eduTrace && p.firstCharter != null && !p.eduSnap) eduSnapshot(st, p);   // Playtest 013 diagnostic (output only)
+    const edu = st.rules.aiEduStrategy ? eduManage(st, p) : null;                         // Playtest 013 experimental strategy
+    const roles = assignRoles(st, p, edu); if (edu) roles.edu = edu;
     for (const l of CC.livingLords(st, p).sort((a, b) => a.id - b.id)) {
       // Generation II: a newly materialized Lord rests (no plan, no movement, no Guardian)
       if (CC.isResting(l)) { l.task = { type: 'rest', stay: true, label: 'Resting (newly materialized)' }; continue; }

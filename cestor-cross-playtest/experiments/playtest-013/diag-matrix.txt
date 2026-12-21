@@ -1,0 +1,5 @@
+Face 24 mean prod I/P/E 0.25 1.25 2.25
+Corner 8 mean prod I/P/E 1.25 3.25 5.25
+Edge 24 mean prod I/P/E 0.25 2.25 3.25
+Initiate prod 0: {"Face":[24,18],"Corner":[8,0],"Edge":[24,18]}
+{ Face3: 6, Corner1: 8, Edge2: 12 }
