@@ -1,0 +1,197 @@
+CESTOR CROSS — AI PLAYTEST 012: MUNICIPAL ECONOMY CONFIRMATION
+Generation II simulator · extended confirmation · 21 December 2026
+Status: experimental finding for PI review. No experimental mechanic is adopted.
+
+SUMMARY
+On 400 games per condition, condition B (Town upkeep 2, City upkeep 5, construction
+allowance 8) reproduces every principal finding of Playtest 011, and the new
+250-game subset agrees with the original 150-game subset. Relative to the G1 control:
+- treasury is 59% lower;
+- the winner's fifth-to-tenth City run is 2.3 rounds longer;
+- 11 pp more Cestors reach a City;
+- shortfalls stay near zero.
+The cost is 3.9 extra rounds per game and 3 pp more construction droughts. Some
+smaller Playtest 011 effects proved to be sampling variability: the participation
+gains of upkeep alone, and B's class-balance gain over allowance 8.
+Recommendation: condition B as the provisional baseline for the institutional
+education experiments. Subject to PI approval.
+
+1. DESIGN AND INTEGRITY
+- A = upkeep 2/5 with unlimited construction; B = upkeep 2/5 with allowance 8.
+- 250 new games per condition on seeds 5150–5399, appended to Playtest 011's 150
+  games (5000–5149), giving 400 per condition. Total new simulations: 500.
+- Archived comparisons (400 games each, same seeds): G1 control and Playtest 008
+  allowance 8 (L8).
+- Fixed: Playtest 011 rules, payment policy and shortfall convention. No engine
+  changes.
+
+Seeding note: the batch runner derives each game's personality shuffle from the
+batch's starting seed and the game's index. A fresh batch started at 5150 would
+therefore not match games 151–400 of the archived 5000-based batches (1 of 5 did in
+the first check). The extension script repeats the runner's per-game steps as
+indices 150–399 of a 5000-based batch, which restores exact pairing. The engine is
+unchanged.
+
+Checks (repro.txt): all passed.
+- G1 rules at seeds 5150–5154 matched the archived control: 5 of 5.
+- A and B at seeds 5000–5004 matched Playtest 011: 5 of 5 each.
+- After the extension: rules and simulator version are identical to Playtest 011;
+  400 unique, contiguous seeds per condition; no errors, unfinished games or
+  incomplete records.
+
+Reproducibility, not independent validation. Seeds 5150–5399 were new to A and B
+but were already used for G1 and L8, and the 5000–5399 range shaped earlier choices
+such as allowance 8. Agreement between subsets shows the effects hold on more
+seeds of the same simulator and AI. Independent validation still needs unused seeds
+and, ultimately, human play.
+
+Statistics: paired whole-seed bootstrap, 2,000 resamples, 95% intervals. "†" = the
+interval excludes zero after Bonferroni correction over four comparisons;
+"*" = 95% only; "n.s." = interval includes zero.
+
+2. PRINCIPAL OUTCOMES BY SUBSET (B − G1 unless noted)
+
+Outcome                         | Seeds 5000–5149 (n=150) | Seeds 5150–5399 (n=250) | All 400
+--------------------------------|-------------------------|-------------------------|-------------------------
+Unspent at end, mean            | −48.9 [−57.7, −40.0]†   | −50.7 [−58.0, −44.2]†   | −50.0 [−55.3, −44.9]†
+Unspent at end, B − L8          | −134.0†                 | −141.0†                 | −138.4 [−147.0, −129.6]†
+Unspent % of production         | −47.4†                  | −47.3†                  | −47.4 [−48.0, −46.7]†
+Winner City 5 → 10 (rounds)     | +2.20†                  | +2.30†                  | +2.26 [+2.09, +2.45]†
+Winner most Cities in one round | −1.31†                  | −1.27†                  | −1.29 [−1.41, −1.17]†
+Reaching a City (pp)            | +11.7†                  | +10.9†                  | +11.2 [+9.4, +13.0]†
+Non-winners on 0 VP (pp)        | −15.6†                  | −14.5†                  | −14.9 [−17.3, −12.5]†
+Runner-up VP                    | +1.43†                  | +1.11†                  | +1.23 [+1.03, +1.45]†
+First Charter / first City      | 0 / +1.1†               | 0 / +0.8†               | 0 / +0.9 [+0.8, +1.1]†
+Upkeep shortfalls (% of owing)  | 0.07                    | 0.12                    | 0.10
+Duration (rounds)               | +3.9†                   | +3.8†                   | +3.9 [+3.6, +4.1]†
+Post-Charter drought (pp)       | +3.0†                   | +3.0†                   | +3.0 [+1.7, +4.3]†
+
+Not reproduced (A − G1): Cities reached +2.8* (original) vs +1.0 n.s. (new);
+scoreless non-winners −3.8* vs −1.3 n.s.; runner-up VP +0.37* vs −0.14 n.s.
+
+3. CONSOLIDATED RESULTS (400 games per condition)
+
+Measure                          | G1        | L8         | A (2/5)   | B (2/5+L8) | B − G1      | B − L8
+---------------------------------|-----------|------------|-----------|------------|-------------|------------
+Gross production per round       | 7.54      | 10.46      | 7.80      | 10.62      | +3.08†      | +0.16 n.s.
+Upkeep owed / paid per round     | —         | —          | 4.23/4.23 | 5.89/5.89  |             |
+Net income per round             | 7.54      | 10.46      | 3.58      | 4.73       | −2.82†      | −5.73†
+Upkeep % of gross                | —         | —          | 54.2      | 55.5       |             |
+Lifetime gross / upkeep / net    | 167/0/167 | 263/0/263  | 180/98/83 | 275/153/123 | net −44†   | net −140†
+Construction expenditure         | 37.5      | 44.0       | 38.7      | 44.9       | +7.4†       | +0.9 n.s.
+Citadel net loss                 | 10.8      | 12.6       | 8.9       | 10.0       | −0.7†       | −2.6†
+Treasury, mean (all rounds)      | 24.2      | 41.0       | 10.2      | 15.8       | −8.4†       | −25.2†
+Max treasury mean/median/P90/max | 124/69/303/703 | 212/146/481/1241 | 42/26/94/489 | 74/52/169/699 | −50.0† | −137.9†
+Unspent at end, mean / median    | 123/68    | 211/146    | 40/24     | 73/52      | −50.0†      | −138.4†
+Duration, mean / median          | 22.5/22   | 25.5/25    | 23.4/23   | 26.3/26    | +3.9†       | +0.8†
+Reaching a Charter / City (%)    | 83.4/58.4 | 88.9/69.5  | 85.1/60.1 | 90.3/69.6  | +6.8†/+11.2† | +1.4†/+0.1 n.s.
+Winner City 1 → 5 / 5 → 10       | 3.49/3.87 | 4.22/6.04  | 3.55/3.84 | 4.07/6.14  | +0.59†/+2.26† | −0.15/+0.09 n.s.
+Most Cities in a round, winner/any | 3.10/9  | 1.73/8     | 2.92/10   | 1.82/8     | −1.29†      | +0.08*
+Non-winners on 0 VP (%)          | 55.4      | 40.7       | 53.2      | 40.5       | −14.9†      | −0.2 n.s.
+Runner-up VP                     | 4.48      | 5.67       | 4.53      | 5.71       | +1.23†      | +0.04 n.s.
+First City founder wins (%)      | 75.8      | 74.0       | 75.3      | 74.0       | −1.8 n.s.   | 0.0 n.s.
+Post-Charter drought (%)         | 7.3       | 8.3        | 8.5       | 10.2       | +3.0†       | +2.0†
+Charter → City per Town (rounds) | 1.58      | 1.77       | 2.03      | 2.12       | +0.54†      | +0.35†
+Unfinished Towns per game        | 3.87      | 4.67       | 4.45      | 5.08       | +1.21†      | +0.41*
+Face/Edge/Corner win (%)         | 44.2/21.2/16.6 | 44.2/20.9/17.0 | 41.7/21.3/18.1 | 40.9/22.0/17.7 | Face −3.3 n.s. |
+Class / Archetype ineq. (wSD)    | 10.68/15.41 | 10.63/15.87 | 9.26/15.38 | 8.91/14.89 | −1.77/−0.52 n.s. | −1.72*/−0.98 n.s.
+Magical − ordinary gap (pp)      | 25.8      | 27.0       | 27.3      | 25.8       | 0.0 n.s.    | −1.3 n.s.
+Beyond Initiate (%) / extra Stamps | 39.4/0.00 | 39.6/0.00 | 39.6/0.00 | 39.6/0.00 | n.s.     | n.s.
+Private trades / Citadel exch. per game | 0.28/21.7 | 0.27/25.4 | 0.48/18.0 | 0.43/20.4 | +0.15†/−1.3† | +0.16†/−5.0†
+Allowance binding (≥8 paid, % building Devs) | 37.3 | 49.4 | 33.6  | 44.5       | +7.2†       | −4.9†
+
+Stage economics (per round = per Development in the stage; cumulative = per Cestor
+reaching it):
+
+Stage · condition      | Gross/rd | Upkeep/rd | Net/rd | Upkeep % | Short % | Cum gross | Cum upkeep | Cum net | Cum foundations
+-----------------------|----------|-----------|--------|----------|---------|-----------|------------|---------|----------------
+Before Charter · A / B | 0.37     | 0         | 0.37   | 0        | 0       | 5.4 / 5.6 | 0          | 5.4 / 5.6 | 2.9 / 3.0
+Charter → City · A     | 7.80     | 3.51      | 4.29   | 45.0     | 0.19    | 49.8      | 22.4       | 27.4    | 12.7
+Charter → City · B     | 7.96     | 3.60      | 4.36   | 45.2     | 0.20    | 53.9      | 24.3       | 29.5    | 12.3
+Cities 1–4 · A         | 24.08    | 13.96     | 10.13  | 58.0     | 0       | 88.3      | 51.1       | 37.1    | 23.4
+Cities 1–4 · B         | 24.70    | 14.37     | 10.33  | 58.2     | 0       | 102.1     | 59.4       | 42.7    | 21.6
+Cities 5–9 · A         | 58.24    | 35.00     | 23.25  | 60.1     | 0       | 203.2     | 122.1      | 81.1    | 29.4
+Cities 5–9 · B         | 59.88    | 35.65     | 24.22  | 59.5     | 0       | 304.9     | 181.6      | 123.4   | 32.5
+
+Average treasury by stage (G1 / L8 / A / B):
+- Charter → City: 23.7 / 25.5 / 12.3 / 13.1
+- Cities 1–4: 56.5 / 67.8 / 17.6 / 22.3
+- Cities 5–9: 196.3 / 275.9 / 56.7 / 86.8
+
+Shortfalls (A / B): 16 of 14,070 and 19 of 18,133 owing Developments (0.1%), 4
+Cestors each, 26 and 32 tokens unpaid (0.02%), all before the first City.
+Disciplines surrendered under B: Governance 15.5%, Technology 14.6%, Materials 14.5%,
+Essence 13.2%, Potential 12.5%, Culture 10.9%, Athleticism 9.8%, Knowledge 9.0%.
+
+4. SEVEN-FOUNDATION TOWNS (THE STRATEGIC CONCERN)
+At 2/5, a Town with seven foundations nets about 5 tokens a round; as a City it nets
+about 3. The game-end snapshot shows (G1 / L8 / A / B):
+
+Measure                                        | G1   | L8   | A    | B    | B − G1
+-----------------------------------------------|------|------|------|------|--------
+Seven-foundation Towns per game                | 0.34 | 0.42 | 0.52 | 0.60 | +0.26†
+Share of unfinished Towns (%)                  | 8.9  | 8.9  | 11.7 | 11.8 | +2.9†
+Share of municipal production (%)              | 1.6  | 1.6  | 2.3  | 2.3  | +0.7†
+Cestors ending with one or more (%)            | 6.4  | 8.1  | 9.1  | 11.6 | +5.2†
+
+Upkeep, not the allowance, raises their number: A ≈ B, and both exceed G1 and L8.
+Their economic weight stays small, at 2.3% of municipal production. The AI does not
+consider upkeep when building, so this is resource-driven slowing, not deliberate
+postponement. Whether human players would hold Towns at seven on purpose is
+unresolved and needs future testing with a strategy that can evaluate it. The
+snapshot is taken at game end only; the engine does not record time spent at
+seven foundations.
+
+5. ANSWERS
+
+Q1 Reproduction. Yes. Every principal B effect holds in both subsets with nearly
+identical size: treasury, cascade, participation, opening, shortfalls, duration and
+droughts.
+
+Q2 Sustainable treasury management. Yes, mostly. Treasury is 59% below G1 and 65%
+below L8; the 90th-percentile hoard falls from 303 to 169. B still holds 33 more
+tokens than upkeep alone, because the allowance caps spending, and one hoard reached
+699.
+
+Q3 Participation of allowance 8 preserved. Yes. Cities reached, scoreless players and
+runner-up VP all match L8 within ±1 pp or 0.04 VP.
+
+Q4 Affordability. Yes. Upkeep takes 45% of income from Charter to first City, 58%
+during Cities 1–4 and 60% during Cities 5–9. Shortfalls are 0.1%, all before the
+first City.
+
+Q5 Sampling variability. Some smaller Playtest 011 effects did not hold:
+- upkeep alone (A) no longer improves participation;
+- B's class-inequality gain over L8 shrank from −3.2† to −1.7*;
+- class and Archetype effects overall are not dependable.
+The principal B effects are robust.
+
+Q6 Provisional baseline. Yes. B removes the two economic distortions that would
+confound education experiments (idle hoards and the City cascade), with minimal
+shortfalls. Education itself is flat in every condition (about 39.5%), so it
+remains open for study.
+
+Q7 Unresolved concerns:
+- deliberate Town retention under 2/5 economics;
+- longer games (26.3 rounds, +3.9);
+- more droughts (10.2% vs 7.3%) and more unfinished Towns;
+- residual hoards under the allowance;
+- the shortfall convention is untested in play;
+- dominance of the first City founder (74–76% in every condition);
+- the Face advantage;
+- the magical-Stamp gap (26 pp);
+- negligible trade, education and Lord response, which may be AI limitations.
+
+6. RECOMMENDATION (subject to PI approval)
+1. Adopt condition B (Town 2 / City 5 / Village 0 upkeep + allowance 8) as the
+   provisional experimental baseline for subsequent Generation II research. It
+   remains an experimental configuration, not a rule.
+2. Before permanent adoption: validate on unused seeds, and test deliberate Town
+   retention with a strategy able to evaluate it.
+3. The Rulebook, GDB, World Bible, Master Matrix and Situation manuscript are
+   unchanged.
+
+FILES (experiments/playtest-012/): run.js, run-A-ext.log, run-B-ext.log,
+raw-A-ext.json, raw-B-ext.json (seeds 5150–5399), raw-chk-*.json, repro.js,
+repro.txt, analyze.js, analysis-all.txt, analysis-orig.txt, analysis-new.txt,
+REPORT.txt. Seeds 5000–5149 are in experiments/playtest-011/.

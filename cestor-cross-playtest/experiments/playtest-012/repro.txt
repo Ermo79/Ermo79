@@ -1,0 +1,5 @@
+Reproduction, G1 control, seeds 5150–5154: 5 of 5 games identical in every field.
+Reproduction, Playtest 011 A, seeds 5000–5004: 5 of 5 games identical in every field.
+Reproduction, Playtest 011 B, seeds 5000–5004: 5 of 5 games identical in every field.
+Integrity, condition A: rules and simulator version identical to Playtest 011: true; 400 games, 400 unique seeds, contiguous 5000–5399: true; errors/capped/incomplete records: 0.
+Integrity, condition B: rules and simulator version identical to Playtest 011: true; 400 games, 400 unique seeds, contiguous 5000–5399: true; errors/capped/incomplete records: 0.
