@@ -288,10 +288,10 @@
   function eduDuties(st, p) {
     const lords = CC.livingLords(st, p), duty = {};
     const chartered = st.settlements.some(s => s.owner === p.idx && s.chartered);
-    const free = lords.filter(l => !sponsoring(st, p, l) && !l.study && !(p.eduObj && p.eduObj.lord === l.id));
+    const free = lords.filter(l => !sponsoring(st, p, l) && !l.study && !(p.eduObj && p.eduObj.lord === l.id) && !(p.svcObj && p.svcObj.lord === l.id));
     const dC = l => Math.abs(l.x - 12) + Math.abs(l.y - 12) + Math.abs(l.L - 1) * 10;
     const ex = chartered && free.length ? free.slice().sort((a, b) => dC(a) - dC(b))[0] : null;
-    for (const l of lords) duty[l.id] = sponsoring(st, p, l) ? 'sponsor' : ex && ex.id === l.id ? 'exchanger'
+    for (const l of lords) duty[l.id] = p.svcObj && p.svcObj.lord === l.id ? 'service' : sponsoring(st, p, l) ? 'sponsor' : ex && ex.id === l.id ? 'exchanger'
       : l.task && l.task.type === 'claim' && l.task.site ? 'claim' : null;
     return duty;
   }
@@ -356,10 +356,74 @@
       return row; });
   }
 
+  // ------------------------------------------------------------- Playtest 015: Municipal Service AI (rules.aiMuniService)
+  // Identical in every reward condition. After the first Charter and with at least two active Lords, after the educational
+  // objective has been chosen, one otherwise uncommitted Lord (no educational objective, not the Citadel exchanger, not a
+  // sponsor of an unchartered village, no ongoing founding task) holding a Stamp that matches an installed foundation of an
+  // owned chartered municipality is assigned there. Choice: already resident first, then shortest legal path, then Lord id,
+  // then settlement id. It travels normally, serves three qualifying production opportunities at that municipality, and is
+  // then released; it cannot be reassigned in the round of its release (ordinary planning runs first). Cancelled if the
+  // Lord or municipality becomes ineligible, or after 5 consecutive rounds without a reachable free position.
+  const RES_INST = Object.fromEntries(CC.INSTS.map(i => [i.res, i.name]));
+  const svcMatch = (s, l) => s.foundations.some(f => (l.stamps[RES_INST[f.res]] || 0) > 0);
+  const resident = (l, s) => l.L === s.L && Math.abs(l.x - s.x) < 2 && Math.abs(l.y - s.y) < 2;
+  function svcTargets(st, l, s) { const out = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = s.x + dx, y = s.y + dy;
+    if (x < 0 || y < 0 || x >= CC.NA || y >= CC.NA || CC.lordAt(st, s.L, x, y, l.id)) continue; out.push(CC.nodeId(s.L, x, y)); } return out; }
+  function svcEnd(st, p, why) { CC.pstat(p, 'svcEnd_' + why); p.svcObj = null; }
+  function svcManage(st, p) {
+    if (!st.rules.aiMuniService || p.firstCharter == null) return null;
+    const o = p.svcObj;
+    if (o) {
+      const l = st.lords.find(x => x.id === o.lord), s = st.settlements.find(x => x.id === o.sid);
+      if (!l || !l.alive) svcEnd(st, p, 'lordLost');
+      else if (!s || s.owner !== p.idx || !s.chartered || s.kind === 'ghost') svcEnd(st, p, 'municipalityLost');
+      else if (l.study) svcEnd(st, p, 'enrolled');
+      else if (!svcMatch(s, l)) svcEnd(st, p, 'noMatch');
+      else if ((o.done || 0) >= 3) { svcEnd(st, p, 'completed'); CC.pstat(p, 'svcCompleted'); p.svcReleased = { lord: l.id, round: st.round }; }
+      else if (resident(l, s)) { if (o.arrived == null) { o.arrived = st.round; CC.pstat(p, 'svcArrived'); CC.pstat(p, 'svcTravelRounds', st.round - o.selected); } o.blocked = 0; }
+      else { const r = nearest(CC.paths(st, l, false), svcTargets(st, l, s)); if (!r) { o.blocked = (o.blocked || 0) + 1; if (o.blocked >= 5) svcEnd(st, p, 'unreachable'); } else o.blocked = 0; }
+      if (p.svcObj) { CC.pstat(p, 'svcLordRounds'); return p.svcObj; }
+    }
+    const active = CC.livingLords(st, p).filter(l => !CC.isResting(l));
+    if (active.length < 2) { CC.pstat(p, 'svcDeferred_fewLords'); return null; }
+    const duty = eduDuties(st, p), towns = ownSettlements(st, p).filter(s => s.chartered && s.kind !== 'ghost');
+    let best = null, anyFree = false;
+    for (const l of CC.livingLords(st, p)) {
+      if (CC.isResting(l) || l.study || (p.eduObj && p.eduObj.lord === l.id) || duty[l.id]) continue;
+      if (p.svcReleased && p.svcReleased.lord === l.id && p.svcReleased.round === st.round) continue;
+      anyFree = true; let pr = null;
+      for (const s of towns) {
+        if (!svcMatch(s, l)) continue;
+        let d = 0; const res = resident(l, s);
+        if (!res) { pr = pr || CC.paths(st, l, false); const r = nearest(pr, svcTargets(st, l, s)); if (!r) continue; d = r.d; }
+        const key = [res ? 0 : 1, d, l.id, s.id];
+        const j = best ? key.findIndex((v, i) => v !== best.key[i]) : -1;
+        if (!best || (j >= 0 && key[j] < best.key[j])) best = { key, l, s, d, res };
+      }
+    }
+    if (!best) { CC.pstat(p, 'svcNoCandidate_' + (anyFree ? 'noMatchOrReach' : 'noUncommittedLord')); return null; }
+    const l = best.l, lv = Math.max(...best.s.foundations.map(f => l.stamps[RES_INST[f.res]] || 0));
+    const startOnly = best.s.foundations.every(f => !(l.stamps[RES_INST[f.res]] > 0) || (l.born === 0 && RES_INST[f.res] === p.startInst && l.stamps[RES_INST[f.res]] === 1 && !(l.eduAcq && l.eduAcq[RES_INST[f.res]] != null)));
+    p.svcObj = { lord: l.id, sid: best.s.id, selected: st.round, done: 0, arrived: best.res ? st.round : null, d: best.d };
+    CC.pstat(p, 'svcSelected'); CC.pstat(p, 'svcSelected_' + (best.res ? 'resident' : 'travel')); CC.pstat(p, 'svcSelMP', best.d);
+    CC.pstat(p, 'svcSelected_' + (startOnly ? 'start' : 'play')); CC.pstat(p, 'svcSelected_L' + lv); CC.pstat(p, 'svcSelected_' + CC.archById(l.arch).cls);
+    CC.pstat(p, 'svcLordRounds');
+    return p.svcObj;
+  }
+  AI.serviceChoice = function (st, p, opts) {   // the discipline most needed for intended foundations; ties in resource order
+    const w = wants(st, p);
+    return opts.slice().sort((a, b) => ((w[b] - p.treasury[b]) - (w[a] - p.treasury[a])) || CC.RES.indexOf(a) - CC.RES.indexOf(b))[0];
+  };
+
   function planLord(st, p, l, pr, roles) {
     const P = pers(p);
     if (l.study) return { type: 'study', inst: l.study.inst, level: l.study.target, stay: true, label: `Studying at ${l.study.inst}` };
     if (roles.edu && roles.edu.lord === l.id) return { type: 'study', inst: roles.edu.inst, level: roles.edu.level, label: `Educational objective: ${['Initiate', 'Practitioner', 'Exemplar'][roles.edu.level - 1]} at the ${roles.edu.inst}` };   // Playtest 013
+    if (roles.svc && roles.svc.lord === l.id) {   // Playtest 015
+      const s = st.settlements.find(x => x.id === roles.svc.sid);
+      if (resident(l, s)) return { type: 'serve', stay: true, label: `Municipal service at ${s.name}` };
+      return { type: 'serve', target: svcTargets(st, l, s), label: `Travelling to municipal service at ${s.name}` };
+    }
     // keep a running Citadel visit until purchases are done
     const atMarket = l.L === 1 && CC.MARKET.some(m => m.x === l.x && m.y === l.y);
     const s = l.sponsorOf != null ? st.settlements.find(x => x.id === l.sponsorOf && x.owner === p.idx && !x.chartered) : null;
@@ -418,7 +482,7 @@
   function assignRoles(st, p, edu) {
     const roles = {};
     const lords = CC.livingLords(st, p);
-    const free = lords.filter(l => !(edu && edu.lord === l.id) && (l.sponsorOf == null || !st.settlements.some(s => s.id === l.sponsorOf && !s.chartered && s.owner === p.idx)) && !l.study);
+    const free = lords.filter(l => !(edu && edu.lord === l.id) && !(p.svcObj && p.svcObj.lord === l.id) && (l.sponsorOf == null || !st.settlements.some(s => s.id === l.sponsorOf && !s.chartered && s.owner === p.idx)) && !l.study);
     const chartered = ownSettlements(st, p).some(s => s.chartered);
     const { unmet } = purchasable(st, p);
     // Playtest 013 measurement: the educational Lord would otherwise have been the only candidate for the Citadel role
@@ -441,7 +505,8 @@
   AI.movement = function (st, p, roll) {
     if (st.rules.eduTrace && p.firstCharter != null && !p.eduSnap) eduSnapshot(st, p);   // Playtest 013 diagnostic (output only)
     const edu = st.rules.aiEduStrategy ? eduManage(st, p) : null;                         // Playtest 013 experimental strategy
-    const roles = assignRoles(st, p, edu); if (edu) roles.edu = edu;
+    const svc = st.rules.aiMuniService ? svcManage(st, p) : null;                         // Playtest 015 experimental assignment
+    const roles = assignRoles(st, p, edu); if (edu) roles.edu = edu; if (svc) roles.svc = svc;
     for (const l of CC.livingLords(st, p).sort((a, b) => a.id - b.id)) {
       // Generation II: a newly materialized Lord rests (no plan, no movement, no Guardian)
       if (CC.isResting(l)) { l.task = { type: 'rest', stay: true, label: 'Resting (newly materialized)' }; continue; }
@@ -455,6 +520,7 @@
       else if (task.type === 'study') targets = freeAnchorTargets(st, l, st.board.slots.filter(s => s.insts.includes(task.inst)));
       else if (task.type === 'citadel') targets = freeAnchorTargets(st, l, CC.MARKET.map(m => ({ L: 1, x: m.x, y: m.y })));
       else if (task.type === 'claim') targets = [CC.nodeId(task.site.L, task.site.x, task.site.y)];
+      else if (task.type === 'serve') targets = task.target || [];
       else if (task.type === 'hunt') {
         const o = st.lords.find(x => x.id === task.prey);
         for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === 2) {

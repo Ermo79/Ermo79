@@ -51,3 +51,4 @@ Generation II implements the PI's Formal Rulings of 15 December 2026 and the Gen
 | 012 | Municipal economy confirmation (upkeep 2/5 ± allowance 8 extended to 400 games; 500 new) | `playtest-012/` (REPORT.txt) |
 | 013 | Institutional education and diversification (AI strategy screening, 300 games; experimental settings `aiEduStrategy`/`eduTrace`, default off, not adopted) | `playtest-013/` (REPORT.txt) |
 | 014 | Educational timing and division of labor (diversification gated on two active Lords ± protected economic duties, 300 games, screening; experimental setting `eduGate`, default off, not adopted) | `playtest-014/` (REPORT.txt) |
+| 015 | Educational rewards: Municipal Service (service AI ± production / upkeep reward, 450 games, screening; experimental settings `aiMuniService`/`muniServiceReward`, default off, not adopted; Playtest 014 accounting audit) | `playtest-015/` (REPORT.txt) |

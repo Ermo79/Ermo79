@@ -63,6 +63,13 @@
     // 'manpower' = select objectives only with at least two active (materialized, non-resting) Lords; 'division' = in addition
     // never select the Citadel exchanger, a sponsor of an unchartered village or a Lord on a settlement-founding task (js/ai.js).
     eduGate: 0,
+    // EXPERIMENTAL (AI Playtest 015: Municipal Service), reversible; 0 = off. muniServiceReward: 'production' = an eligible
+    // municipality produces one extra token of one eligible matching discipline; 'upkeep' = its upkeep obligation this
+    // Development is reduced by one (never below zero). Eligibility: a living, non-resting, non-enrolled Lord on an owned
+    // chartered municipality (settlement-residency predicate) at the production step, holding a Stamp whose discipline the
+    // municipality currently produces from an installed foundation. One contribution per municipality and per Lord.
+    // aiMuniService = 1 enables the AI's service assignments (js/ai.js), independent of the reward.
+    aiMuniService: 0, muniServiceReward: 0,
     charterTypes: 4,
     // EXPERIMENTAL (AI Playtest 002), off by default: minimum ordinary production of an Initiate Stamp.
     // 0 = Playtest Edition 0.1 values. 1 = Edge/Face Initiate ordinary production raised from 0 to 1.
@@ -101,7 +108,7 @@
   const d6 = (st, k) => 1 + Math.floor(((k && st.rng && st.rng[k]) || st.rand)() * 6);
   // Generation II (PI Formal Rulings, 15 December 2026): elapsed-round conjuration and education, summoning sickness,
 // educational commitment. The Generation I engine is preserved in versions/generation-I/.
-const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-014';
+const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-015';
   const cellIdx = (x, y) => y * N + x;
   const anchorIdx = (x, y) => y * NA + x;
   const nodeId = (L, x, y) => L * NA * NA + y * NA + x;
@@ -1105,10 +1112,14 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-014';
   // forgiven: no debt, no destruction, no revocation.
   function payUpkeep(st, p) {
     const stg = constructionStage(p);
-    let towns = 0, cities = 0;
+    let towns = 0, cities = 0, relief = 0;
+    const rel = st.rules.muniServiceReward === 'upkeep' && p.svcRelief && p.svcRelief.round === st.round ? p.svcRelief.ids : null;   // Playtest 015
     for (const s of st.settlements) { if (s.owner !== p.idx || !s.chartered || s.kind === 'ghost') continue;
-      if (s.kind === 'city' && s.cityAt < st.round) cities++; else if (s.charteredAt < st.round) towns++; }
-    const owed = towns * st.rules.townUpkeep + cities * st.rules.cityUpkeep;
+      const due = s.kind === 'city' && s.cityAt < st.round ? st.rules.cityUpkeep : s.charteredAt < st.round ? st.rules.townUpkeep : 0;
+      if (s.kind === 'city' && s.cityAt < st.round) cities++; else if (s.charteredAt < st.round) towns++;
+      if (rel && rel.has(s.id) && due > 0) { relief++; pstat(p, 'svcRelief_' + (s.kind === 'city' && s.cityAt < st.round ? 'city' : 'town')); } }
+    const owed = towns * st.rules.townUpkeep + cities * st.rules.cityUpkeep - relief;
+    if (relief) { pstat(p, 'svcRelief', relief); pstat(p, 'upkeepGrossOwed', owed + relief); }
     const prod = (p.stats.produced || 0) - (p._prodSeen || 0), muni = RES.reduce((t, r) => t + (p.stats['muni_' + r] || 0), 0) - (p._muniSeen || 0);
     p._prodSeen = p.stats.produced || 0; p._muniSeen = (p._muniSeen || 0) + muni;
     const list = owed ? CC.AI.chooseLosses(st, p, owed) : [];
@@ -1137,6 +1148,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-014';
       else if (c.lord) { const a = archById(c.lord.arch); for (const r of settlementTypes(c.s)) { const inst = INST_OF_RES[r], lv = c.lord.stamps[inst];
         if (lv) { const v = lordProd(st, a, inst, lv); pstat(p, 'base_L' + lv + '_' + r, v); pstat(p, 'baseRounds_L' + lv + '_' + r); if (st.round <= 10) pstat(p, 'baseR10_L' + lv + '_' + r, v); if (st.round <= 5) pstat(p, 'baseR5_L' + lv + '_' + r, v); } } }
     }
+    if (st.rules.aiMuniService || st.rules.muniServiceReward) municipalService(st, p, srcs, got);   // Playtest 015
     // Playtest 009: deterministic fractional municipal production. Per Cestor and discipline, the eligible
     // (post-Situation) municipal output is multiplied by the rate in quarters, added to the carried remainder,
     // and whole tokens are delivered; the remainder carries forward. Village (Lord) production is not scaled.
@@ -1182,6 +1194,40 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-014';
     if (total) log(st, `${p.name} produces ${fmtRes(got)}.`, 'econ', p.idx);
   }
 
+  // Playtest 015 (experimental): Municipal Service. Determined at the production step after Situation production effects and
+  // prohibitions (a discipline qualifies only if the municipality's post-Situation output of it is positive). The AI's
+  // designated service Lord, if resident, is considered first; otherwise Lords in id order. The production reward is added
+  // as one plain token, after all modifiers; the upkeep reward is recorded here and applied by payUpkeep.
+  function serviceOptions(st, p, c, l) {
+    if (!l.alive || isResting(l) || l.study || l.L !== c.s.L || !overlaps(l.x, l.y, c.s.x, c.s.y)) return [];
+    const have = settlementTypes(c.s);
+    return RES.filter(r => have.has(r) && c.amt[r] > 0 && (l.stamps[INST_OF_RES[r]] || 0) > 0);
+  }
+  function municipalService(st, p, srcs, got) {
+    const reward = st.rules.muniServiceReward, o = p.svcObj || null, used = new Set();
+    p.svcRelief = { round: st.round, ids: new Set() };
+    const lords = livingLords(st, p).sort((a, b) => (o && b.id === o.lord) - (o && a.id === o.lord) || a.id - b.id);
+    for (const c of srcs) {
+      if (!c.chartered || c.s.kind === 'ghost') continue;
+      let pick = null;
+      for (const l of lords) { if (used.has(l.id)) continue; const opts = serviceOptions(st, p, c, l); if (opts.length) { pick = { l, opts }; break; } }
+      if (!pick) continue;
+      used.add(pick.l.id);
+      const l = pick.l, assigned = !!(o && o.lord === l.id && o.sid === c.s.id);
+      const lv = Math.max(...pick.opts.map(r => l.stamps[INST_OF_RES[r]])), cls = archById(l.arch).cls;
+      const play = pick.opts.some(r => (l.eduAcq && l.eduAcq[INST_OF_RES[r]] != null) || !(l.born === 0 && INST_OF_RES[r] === p.startInst && l.stamps[INST_OF_RES[r]] === 1));
+      const startOnly = !play;   // qualifying only through the starting Lord's starting Initiate Stamp
+      const tag = (k, v) => { pstat(p, k, v); pstat(p, k + (assigned ? '_asg' : '_inc'), v); pstat(p, k + '_L' + lv, v); pstat(p, k + (startOnly ? '_start' : '_play'), v); pstat(p, k + '_' + cls, v); pstat(p, k + '_' + (c.s.kind === 'city' ? 'city' : 'town'), v); };
+      tag('svcOpp', 1);
+      if (assigned) o.done = (o.done || 0) + 1;
+      if (reward === 'production') {
+        const r = pick.opts.length === 1 ? pick.opts[0] : CC.AI.serviceChoice(st, p, pick.opts);
+        got[r] += 1; pstat(p, 'svcBonus_' + r); tag('svcBonus', 1);
+        if (pick.opts.length > 1) pstat(p, 'svcBonusChoice');
+      } else if (reward === 'upkeep') p.svcRelief.ids.add(c.s.id);
+    }
+  }
+
   function slotOf(st, l) { return st.board.slots.find(s => s.L === l.L && s.x === l.x && s.y === l.y); }
 
   function enroll(st, l, inst) {
@@ -1220,7 +1266,11 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-014';
         if (l.study.target === 3 && p.firstL3 == null) p.firstL3 = st.round;
         if (st.rules.eduTrace) pstat(p, 'eduDone_' + constructionStage(p) + '_L' + l.study.target);   // Playtest 013 diagnostic
         // Playtest 014 measurement only: mark Stamps earned through an AI educational objective (ability attribution)
-        if (p.eduObj && p.eduObj.lord === l.id && p.eduObj.inst === l.study.inst) { l.eduAcq = l.eduAcq || {}; l.eduAcq[l.study.inst] = st.round; }
+        if (p.eduObj && p.eduObj.lord === l.id && p.eduObj.inst === l.study.inst) {
+          // Playtest 015: completion counted at the moment of completion (Playtest 014 counted it at the next movement)
+          if (st.rules.aiMuniService || st.rules.muniServiceReward) { const first = l.study.target === 1 && !Object.entries(l.stamps).some(([i, v]) => v > 0 && i !== l.study.inst);
+            pstat(p, 'eduAcqDone'); pstat(p, 'eduAcqDone_' + (first ? 'first' : 'add')); pstat(p, 'eduAcqDone_' + (l.born > 0 ? 'conj' : 'start')); pstat(p, 'eduAcqDone_' + constructionStage(p)); }
+          l.eduAcq = l.eduAcq || {}; l.eduAcq[l.study.inst] = st.round; }
         l.study = null;
       }
     }
@@ -1577,7 +1627,7 @@ const SIM_VERSION = 'playtest-lab 2026-12-21 / generation-II / experiment-014';
         citDist0: p.citDist0, firstExchange: p.firstExchange == null ? null : p.firstExchange, firstRemote: p.firstRemote == null ? null : p.firstRemote,
         native: archById(p.startArch).custodians[2],
         fourthType: p.fourthType == null ? null : p.fourthType, firstL2: p.firstL2 == null ? null : p.firstL2, firstL3: p.firstL3 == null ? null : p.firstL3,
-        cityRounds: (p.cityRounds || []).slice(), devLog: (p.devLog || []).slice(), ...(p.upLog ? { upLog: p.upLog.slice() } : {}), ...(st.rules.eduTrace ? { eduObj: p.eduObj || null, eduSnap: p.eduSnap || null } : {}), tradePartners: p.tradePartners ? [...p.tradePartners] : [],
+        cityRounds: (p.cityRounds || []).slice(), devLog: (p.devLog || []).slice(), ...(p.upLog ? { upLog: p.upLog.slice() } : {}), ...(st.rules.eduTrace ? { eduObj: p.eduObj || null, ...(st.rules.aiMuniService ? { svcObj: p.svcObj || null } : {}), eduSnap: p.eduSnap || null } : {}), tradePartners: p.tradePartners ? [...p.tradePartners] : [],
         instsHeld: (() => { const h = new Set(); for (const l of livingLords(st, p)) for (const [i, v] of Object.entries(l.stamps)) if (v) h.add(i); return h.size; })(), treasAtCharter: p.treasAtCharter == null ? null : p.treasAtCharter, treasAtCity: p.treasAtCity == null ? null : p.treasAtCity,
         starterFate: (() => { const v = st.settlements.find(x => x.starter && (x.owner === p.idx || x.formerOwner === p.idx)); return !v ? 'removed' : v.kind === 'ghost' ? 'ghost' : v.chartered ? 'chartered' : 'village'; })(),
       })),

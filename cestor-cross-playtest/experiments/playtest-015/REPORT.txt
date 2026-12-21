@@ -1,0 +1,207 @@
+CESTOR CROSS — AI PLAYTEST 015: EDUCATIONAL REWARDS — MUNICIPAL SERVICE
+Generation II simulator · reward screening · 21 December 2026
+Baseline: Playtest 012 condition B with Playtest 014 B educational policy. Nothing is adopted.
+Formal simulations: 450 new (cumulative 16,050); 10-game reproduction check not counted.
+
+SUMMARY
+Neither reward compensates for the cost of Municipal Service.
+- Service itself is costly. Assigning a Lord to a municipality (M against R) costs
+  0.38 villages per Cestor (†) and 0.13 Cities (*), and adds 0.45 rounds (†).
+- Both rewards are too small to matter. Each yields about 3.7 tokens per Cestor per
+  game, 1.3–1.4% of gross production. They change play in only 28% of games and
+  produce no significant change in expansion, City timing or competition.
+- The reward tokens end up in the treasury: +3.0 unspent (†) against M.
+- A and B are behaviourally equivalent: identical play in 147 of 150 games.
+- The obstacle is not income. Cestors already end with about 73 unspent tokens.
+  Post-Charter development is limited by Lords and expansion opportunities, not by
+  resources. An income-type educational reward therefore cannot create an economic
+  incentive under the current economy.
+
+1. DESIGN AND IMPLEMENTATION
+Conditions, each 150 games, seeds 5000–5149, base-5000 batch seeding:
+- R: archived Playtest 014 B.
+- M: service AI, no reward.
+- A: service AI, plus one matching token.
+- B: service AI, upkeep reduced by one.
+Every new condition uses Playtest 014 B protected diversification. There were no
+errors, capped games or unfinished games.
+
+Reproduction (repro.txt): with service disabled, the Playtest 015 code reproduced
+the archived Playtest 014 B in 10 of 10 games. Seeds are unique and paired.
+
+Settings (reversible; default 0; js/engine.js, js/ai.js):
+- rules.muniServiceReward ('production' | 'upkeep')
+- rules.aiMuniService (1 = assignment AI)
+
+Eligibility, determined at the production step:
+- a living, non-resting, non-enrolled Lord;
+- on an owned chartered municipality, by the existing residency predicate (Lord
+  footprint overlapping the settlement core);
+- holding a Stamp whose discipline the municipality currently produces from an
+  installed foundation. "Currently produces" means post-Situation output above
+  zero, so Situation prohibitions take precedence.
+- At most one contribution per municipality and per Lord. The designated service
+  Lord is considered first, then other Lords in id order.
+
+Rewards:
+- A: one plain token, added after all modifiers. With several qualifying
+  disciplines (23% of cases), the one most needed for intended foundations; ties
+  go in resource order.
+- B: the municipality's upkeep for that Development is reduced by one (Town 2→1,
+  City 5→4), never below zero. Newly chartered municipalities owe nothing, so they
+  receive no relief (7 cases).
+
+Service AI: after the first Charter and with two or more active Lords, and after
+the educational objective has been chosen, one Lord per Cestor is assigned. The
+Lord must have:
+- no educational objective;
+- no role as Citadel exchanger;
+- no sponsorship of an unchartered village;
+- no ongoing founding task.
+The Lord must also hold a Stamp matching a foundation of a reachable owned
+municipality.
+
+Choice order: already resident, then shortest legal path, then Lord id, then
+settlement id. The Lord travels normally. It is released after three qualifying
+production opportunities and cannot be reassigned in the round of its release.
+The assignment is cancelled if the Lord or municipality becomes ineligible, or
+after 5 unreachable rounds. The service Lord is excluded from educational
+selection while assigned.
+
+Tests: tests/playtest-015-municipal-service.test.js (9 tests) covers eligibility,
+caps, Situation prohibition, discipline choice, upkeep arithmetic, relief timing
+and reproduction. All 51 project tests pass.
+
+Statistics: paired whole-seed bootstrap, 2,000 resamples, 95% intervals.
+"*" = nominal 95% significance; "†" = significant after Bonferroni correction over
+six comparisons; "n.s." = neither.
+
+2. PLAYTEST 014 ACCOUNTING AUDIT (archived data only; audit-pt014.txt)
+Playtest 014 understated completed objectives and first Stamps; the Stamp-level
+totals were correct.
+
+Cause: the AI registered a completion at the Cestor's next movement. A game won in
+the Development in which the Stamp was earned ended first.
+
+Reconciliation for B:
+- Post-Charter levels 1,154 = 1,148 objective Stamps + 6 from ordinary sponsor
+  study.
+- Every enrollment completed: 1,148 of 1,148.
+- Corrected completion: 79.5%, not 69%.
+
+Corrected counts per Cestor (reported in Playtest 014 → corrected):
+
+Condition | First Stamps | Additional Stamps
+----------|--------------|------------------
+D         | 1.67 → 1.87  | 1.26 → 1.32
+A         | 1.39 → 1.57  | 0.54 → 0.58
+B         | 1.26 → 1.45  | 0.41 → 0.46
+
+Playtest 015 counts completions at the moment of completion. Its tables use these
+Lord-record counts.
+
+3. EDUCATION AND MUNICIPAL SERVICE (per Cestor)
+
+Measure                              | R    | M    | A    | B    | M − R  | A − M  | B − M
+-------------------------------------|------|------|------|------|--------|--------|-------
+Objective Stamps completed           | 1.91 | 1.94 | 1.91 | 1.91 | n.s.   | −0.03† | −0.03†
+  first / additional                 | 1.45/0.46 | 1.47/0.47 | 1.45/0.46 | 1.45/0.46 | n.s. | n.s. | n.s.
+Practitioner + Exemplar levels       | 0.52 | 0.52 | 0.52 | 0.52 | n.s.   | n.s.   | n.s.
+Unfinished objectives at end         | 0.49 | 0.50 | 0.52 | 0.52 | n.s.   | n.s.   | n.s.
+Educational Lord-rounds (chartered)  | 8.26 | 8.33 | 8.31 | 8.30 | n.s.   | n.s.   | n.s.
+Lords educated, Face/Edge/Corner (%) | 28/30/24 | 28/30/25 | 28/30/25 | 28/30/25 | n.s. | Corner −0.6† | n.s.
+Ability / Guardian activations, game | 11.3/0.04 | 11.9/0.01 | 12.1/0.01 | 12.0/0.01 | n.s. | n.s. | n.s.
+Eligible service Developments        | —    | 3.76 | 3.71 | 3.71 |        | n.s.   | n.s.
+  assigned / incidental              | —    | 2.32/1.44 | 2.26/1.45 | 2.27/1.45 | | |
+  education acquired in play / starting Stamp only | — | 2.93/0.83 | 2.90/0.81 | 2.90/0.81 | | |
+Share of municipality-Developments   | —    | 8.5% | 8.5% | 8.5% |        |        |
+Service assignments / completed periods | — | 1.02/0.56 | 0.99/0.55 | 1.00/0.55 | | |
+Service Lord-rounds (chartered)      | —    | 3.61 | 3.54 | 3.54 |        |        |
+Realized reward (tokens)             | —    | 0    | 3.71 | 3.70 |        | +3.71† | +3.70†
+
+Service funnel, M (A and B within 3%):
+- 613 assignments: 86 already resident, 527 travelling (mean 5.6 MP, 1.8 rounds).
+- 336 completed, 2 cancelled, 275 open at game end.
+- No assignment in 5,740 Cestor-rounds: fewer than two Lords 2,120; no uncommitted
+  Lord 2,744; no matching reachable municipality 876.
+- Eligible Developments by Stamp level (L1/L2/L3): 2,065 / 158 / 31.
+- Eligible Developments at Cities / Towns: 1,571 / 683.
+- Education acquired during play accounts for 78% of eligibility; starting Stamps
+  alone for 22%.
+- In A, reward tokens by level (L1/L2/L3): 2,041 / 154 / 30. Higher mastery adds no
+  benefit by design.
+
+4. ECONOMY, EXPANSION AND COMPETITION
+
+Measure                          | R     | M     | A     | B     | M − R  | A − M  | B − M  | A − B
+---------------------------------|-------|-------|-------|-------|--------|--------|--------|------
+Gross production / round         | 10.23 | 10.09 | 10.19 | 10.05 | n.s.   | +0.10* | n.s.   | +0.14†
+Upkeep owed (= paid) / round     | 5.73  | 5.66  | 5.64  | 5.50  | n.s.   | n.s.   | −0.16† | +0.14†
+Disposable income / round        | 4.50  | 4.43  | 4.55  | 4.55  | n.s.   | +0.12† | +0.12† | n.s.
+Upkeep shortfall (% of owed)     | 0.01  | 0.01  | 0.01  | 0.01  | n.s.   | n.s.   | n.s.   | n.s.
+Construction expenditure         | 42.6  | 41.2  | 41.0  | 41.0  | −1.3*  | n.s.   | n.s.   | n.s.
+Citadel exchanges / game         | 21.7  | 22.1  | 22.2  | 22.2  | n.s.   | n.s.   | n.s.   | n.s.
+Unspent at end / max treasury    | 72.7/73.7 | 74.3/75.4 | 77.3/78.4 | 77.3/78.4 | n.s. | +3.0† | +3.0† | n.s.
+Villages founded                 | 5.85  | 5.47  | 5.43  | 5.43  | −0.38† | n.s.   | n.s.   | n.s.
+Towns / Cities at end            | 5.75/4.87 | 5.56/4.73 | 5.54/4.70 | 5.54/4.70 | −0.19*/−0.13* | n.s. | n.s./−0.04* | n.s.
+First City (game round)          | 15.5  | 15.5  | 15.5  | 15.5  | +0.1*  | n.s.   | n.s.   | n.s.
+Post-Charter drought (%)         | 19.6  | 22.2  | 22.6  | 22.6  | +2.6*  | n.s.   | n.s.   | n.s.
+Duration mean / median           | 27.2/27 | 27.7/28 | 27.6/28 | 27.6/28 | +0.45† | n.s. | n.s. | n.s.
+Winner City 5 → 10               | 6.16  | 6.21  | 6.19  | 6.19  | n.s.   | n.s.   | n.s.   | n.s.
+Conjurations / first conjuration | 4.76/14.6 | 4.64/14.8 | 4.62/14.8 | 4.62/14.8 | n.s./+0.2† | n.s. | n.s. | n.s.
+Reaching a City (%)              | 72.7  | 72.5  | 71.8  | 71.8  | n.s.   | n.s.   | n.s.   | n.s.
+Non-winners on 0 VP (%)          | 36.4  | 36.7  | 37.6  | 37.6  | n.s.   | n.s.   | n.s.   | n.s.
+Runner-up VP                     | 5.65  | 5.57  | 5.53  | 5.54  | n.s.   | n.s.   | n.s.   | n.s.
+First City founder wins (%)      | 69.3  | 70.0  | 69.3  | 69.3  | n.s.   | n.s.   | n.s.   | n.s.
+Face/Edge/Corner win (%)         | 35.9/23.2/18.3 | 35.9/24.0/17.2 | 35.3/24.3/17.2 | 35.3/24.3/17.2 | n.s. | n.s. | n.s. | n.s.
+Class inequality (wSD)           | 6.73  | 7.01  | 6.74  | 6.74  | n.s.   | n.s.   | n.s.   | n.s.
+
+Net effects against R: both rewards leave the service costs intact.
+- Villages −0.42†, Cities −0.17†, drought +3.0†, duration +0.39*.
+- Treasury +4.6 (n.s.).
+
+Divergence (diag-divergence.txt): identical play in M vs A 107/150, M vs B
+109/150, A vs B 147/150. Duration and winner are unchanged in 139 of 150 games for
+either reward.
+
+5. ANSWERS
+- Assignment cost (M − R): the service Lord is taken from expansion. Villages −0.38†,
+  duration +0.45†, first conjuration +0.2 rounds†.
+- Reward effects (A, B − M): disposable income +0.12 tokens per round (†). All of it
+  is retained (+3.0 unspent †); none reaches construction, expansion or competition.
+- Reward form (A − B): A raises gross production, B lowers upkeep, and the
+  disposable income is the same. They are equivalent in play.
+- Compensation: no. Neither reward offsets the foregone settlement opportunity.
+- Treasury and late-game City acceleration: neither concern arises. The treasury
+  increase is small (+3.0), and the winner's City 5→10 interval is unchanged.
+- Starting Lords vs education during play: 78% of eligible service came from Stamps
+  earned in play. Starting Stamps contributed 22%.
+- Inference limits: the AI assigns service regardless of reward, so these results
+  show no voluntary incentive to educate. All Cestors share one policy, so no
+  individual competitive superiority can be inferred.
+
+6. LIMITATIONS
+- Eligibility is uncommon (8.5% of municipality-Developments) because Lords are
+  scarce: 1.99 living per Development. Service is often deferred (2,120
+  Cestor-rounds with one Lord; 2,744 without an uncommitted Lord).
+- 275 service periods (45%) were still open at game end.
+- The AI's construction does not respond to extra income, because it is limited by
+  placement and allowance. This is why rewards accumulate in the treasury.
+- "Currently productive" is read as post-Situation output above zero.
+- The three-opportunity assignment is an AI screening convention, not a rule.
+
+7. RECOMMENDATION (subject to PI approval)
+1. Do not pursue income-type educational rewards (extra tokens or upkeep relief)
+   under the current economy.
+2. Do not keep the Municipal Service AI. It costs expansion without return.
+3. The next targeted experiment should be a diagnostic of the post-Charter
+   construction constraint. It should measure why roughly 73 tokens go unspent:
+   placement, ring room, allowance or Lord availability. No rule changes.
+4. If the PI wishes to pursue educational incentives afterwards, candidate rewards
+   should act on the binding constraint, not on income. Examples are placement
+   capacity, founding or conjuration. These are design choices for the PI.
+The Rulebook, GDB, World Bible, Master Matrix and Situation manuscript are unchanged.
+
+FILES (experiments/playtest-015/): run.js, run-*.log, raw-M/A/B/R.json, repro.js/txt,
+audit-pt014.js/txt, analyze.js, analysis.txt, diag-divergence.js/txt, REPORT.txt.
+Code: js/engine.js, js/ai.js. Test: tests/playtest-015-municipal-service.test.js.
