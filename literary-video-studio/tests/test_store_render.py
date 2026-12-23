@@ -117,3 +117,21 @@ def test_letters_have_a_dark_outline(comp):
     comp.scroll._cache.clear()
     out = comp.scroll.draw(flat, 2)
     assert out.min() < 25 and out.max() > 220
+
+
+def test_box_sits_behind_only_the_spoken_word(comp):
+    sc = comp.scroll
+    li = next(k for k, ln in enumerate(sc.lines) if len(ln.words) > 3)
+    i, (xa, xb) = sc.lines[li].words[1], sc.lines[li].spans[1]
+    t = float(sc.t0[i] + sc.t1[i]) / 2
+    flat = np.full((sc.h, sc.w, 3), 90, np.float32)
+    plain = sc.draw(flat, t)
+    sc.tpl.highlight, sc.tpl.highlight_style, sc.tpl.box_color, sc.tpl.box_opacity = "word", "box", "#00FF00", 1
+    changed = np.abs(sc.draw(flat, t) - plain).max(2) > 40
+    cols = np.flatnonzero(changed.any(0))
+    a, b = xa + sc.margin, xb + sc.margin
+    slack = .2 * sc.lines[li].layout.font().pixelSize() + 2
+    neighbour = max(0, sc.lines[li].spans[1][0] - sc.lines[li].spans[0][1])
+    assert changed.any() and cols[0] >= a - slack - neighbour and cols[-1] <= b + slack + neighbour
+    sc.tpl.highlight_style = "color"
+    assert not np.allclose(sc.draw(flat, t), plain)

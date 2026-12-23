@@ -994,12 +994,16 @@ class ComposePage(Page):
         self.hl = QComboBox()
         self.hl.addItems(["none", "word", "sentence", "paragraph"])
         self.hl.activated.connect(self.changed)
+        self.hl_style = QComboBox()
+        for name, key in (("Color the letters", "color"), ("Box behind", "box"), ("Color and box", "both")):
+            self.hl_style.addItem(name, key)
+        self.hl_style.activated.connect(self.changed)
         specs = [("font_size", "Type size", 12, 140, 1, 0, " px"), ("outline", "Letter outline", 0, 12, .5, 1, " px"), ("line_spacing", "Line spacing", .9, 3, .05, 2, ""),
                  ("para_spacing", "Paragraph spacing", 0, 4, .05, 2, " lines"), ("margin", "Margins", 0, 300, 2, 0, " px"),
                  ("shadow", "Text shadow", 0, 1, .05, 2, ""), ("shadow_blur", "Shadow softness", 0, 40, 1, 0, " px"),
                  ("panel_opacity", "Panel behind text", 0, 1, .05, 2, ""), ("fade_top", "Top fade", 0, .6, .01, 2, ""),
                  ("fade_bottom", "Bottom fade", 0, .6, .01, 2, ""), ("read_line", "Position of the spoken line", .05, .9, .05, 2, ""),
-                 ("dim_past", "Dim narrated text", 0, .95, .05, 2, ""), ("smoothing", "Scroll smoothing", 0, 3, .1, 1, " s")]
+                 ("box_opacity", "Highlight box strength", 0, 1, .05, 2, ""), ("dim_past", "Dim narrated text", 0, .95, .05, 2, ""), ("smoothing", "Scroll smoothing", 0, 3, .1, 1, " s")]
         for key, name, lo, hi, step, dec, suf in specs:
             s = spin(lo, hi, step, dec, suf)
             s.valueChanged.connect(self.changed)
@@ -1007,9 +1011,10 @@ class ComposePage(Page):
             self.w[key] = s
         self.w["read_line"].setToolTip("Lower values show more upcoming text")
         f.insertRow(3, "Alignment", self.align)
-        f.insertRow(15, "Highlight", self.hl)
+        f.insertRow(4, "Highlight", self.hl)
+        f.insertRow(5, "Highlight style", self.hl_style)
         self.colors = {}
-        for key, name in (("color", "Text colour"), ("outline_color", "Outline colour"), ("highlight_color", "Highlight colour"), ("panel_color", "Panel colour")):
+        for key, name in (("color", "Text colour"), ("outline_color", "Outline colour"), ("highlight_color", "Highlight colour"), ("box_color", "Highlight box colour"), ("panel_color", "Panel colour")):
             b = button("", lambda k=key: self.pick_color(k))
             f.addRow(name, b)
             self.colors[key] = b
@@ -1083,7 +1088,7 @@ class ComposePage(Page):
         for k, s in self.w.items():
             setattr(t, k, s.value())
         t.font, t.align, t.highlight = self.font_box.currentFont().family(), self.align.currentText(), self.hl.currentText()
-        t.weight = self.weight.currentData()
+        t.weight, t.highlight_style = self.weight.currentData(), self.hl_style.currentData()
         t.art_fit = "cover" if self.fit.isChecked() else "contain"
         self.st.touch()
 
@@ -1105,6 +1110,7 @@ class ComposePage(Page):
         self.font_box.setCurrentFont(QFont(t.font))
         self.weight.setCurrentIndex(max(0, self.weight.findData(t.weight)))
         self.align.setCurrentText(t.align), self.hl.setCurrentText(t.highlight)
+        self.hl_style.setCurrentIndex(max(0, self.hl_style.findData(t.highlight_style)))
         self.fit.setChecked(t.art_fit == "cover")
         for k, b in self.colors.items():
             c = QColor(getattr(t, k))

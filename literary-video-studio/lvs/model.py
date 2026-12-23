@@ -204,7 +204,10 @@ class Template:
     fade_bottom: float = 0.20
     read_line: float = 0.40         # where the spoken line sits; lower = more upcoming text
     highlight: str = "none"         # none | word | sentence | paragraph
+    highlight_style: str = "color"  # color | box | both
     highlight_color: str = "#FFD37A"
+    box_color: str = "#A8740F"      # behind the spoken words
+    box_opacity: float = 0.9
     dim_past: float = 0.25          # 0 = off
     smoothing: float = 0.6          # seconds
     art_fit: str = "contain"        # contain never crops or distorts

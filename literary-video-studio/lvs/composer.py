@@ -255,12 +255,43 @@ class Scroller:
         act[idx] = window(self.t0[idx[0]], nxt)
         return act, np.where(group == cur, 0, past)
 
+    def _boxes(self, area, li, y, active):
+        """Rounded boxes behind the highlighted words of one line, at sub-pixel positions."""
+        ln, tpl = self.lines[li], self.tpl
+        if not len(ln.words):
+            return
+        tl = ln.layout.lineAt(ln.index)
+        em = ln.layout.font().pixelSize()
+        base = y + (ln.height - tl.height()) / 2 + tl.ascent()
+        top, bottom, side, r = base - .86 * em, base + .34 * em, .13 * em, .16 * em
+        items = [(xa, xb, active[i]) for i, (xa, xb) in zip(ln.words, ln.spans)]
+        if tpl.highlight != "word":             # one box per line, not one per word
+            on = [x for x in items if x[2] > 0]
+            items = [(on[0][0], on[-1][1], max(x[2] for x in on))] if on else []
+        color = rgb(tpl.box_color)
+        for xa, xb, a in items:
+            if a <= 0:
+                continue
+            x0, x1 = self.margin + xa - side, self.margin + xb + side
+            r0, r1 = max(0, int(top) - 1), min(self.h, int(bottom) + 3)
+            c0, c1 = max(0, int(x0) - 1), min(self.w, int(x1) + 3)
+            if r1 <= r0 or c1 <= c0:
+                continue
+            dy = np.abs(np.arange(r0, r1) + .5 - (top + bottom) / 2) - ((bottom - top) / 2 - r)
+            dx = np.abs(np.arange(c0, c1) + .5 - (x0 + x1) / 2) - ((x1 - x0) / 2 - r)
+            dy, dx = dy[:, None], dx[None]
+            dist = np.hypot(np.maximum(dx, 0), np.maximum(dy, 0)) + np.minimum(np.maximum(dx, dy), 0) - r
+            cover = (np.clip(.5 - dist, 0, 1) * tpl.box_opacity * a).astype(np.float32)[..., None]
+            region = area[r0:r1, c0:c1]
+            region += (color - region) * cover
+
     def draw(self, area: np.ndarray, t: float) -> np.ndarray:
         """Composite text over ``area`` (float32 H x W x 3) and return it."""
         base, area = area, area.copy()
         tpl, h = self.tpl, self.h
         shift = h * tpl.read_line - self.offset(t)
-        color, hot = rgb(tpl.color), rgb(tpl.highlight_color)
+        color = rgb(tpl.color)
+        hot = color if tpl.highlight_style == "box" else rgb(tpl.highlight_color)
         active, past = self._activity(t)
         first = max(0, np.searchsorted(self.tops, -shift - 4 * tpl.font_size * self.scale) - 1)
         visible = []
@@ -277,6 +308,9 @@ class Scroller:
         for _, _, _, shadow, top, s0, s1 in visible:    # all shadows under all letters
             if shadow is not None:
                 area[top + s0:top + s1] *= (1 - shadow[s0:s1])[..., None]
+        if tpl.highlight != "none" and tpl.highlight_style != "color":
+            for li, _, _, _, _, _, _ in visible:
+                self._boxes(area, li, self.lines[li].top + shift, active)
         edge = rgb(tpl.outline_color)
         for _, _, rim, _, top, s0, s1 in visible:
             if rim is not None:
