@@ -35,7 +35,8 @@ The scripts have been tested on Linux; the Windows and macOS routes have not yet
 | H.264/AAC 1080p export, batch rendering, joining chapters | Implemented, tested |
 | Autosave, recovery, backups, protected originals | Implemented, tested |
 | Draft voice (eSpeak NG) | Implemented; for timing only, not publication |
-| Expressive engines | See the status table in [docs/ENGINES.md](docs/ENGINES.md) |
+| Kokoro, Qwen3-TTS, Chatterbox | Working on processor; graphics-card use not yet tested |
+| IndexTTS2 | Adapter written, not yet run. See [docs/ENGINES.md](docs/ENGINES.md) |
 | Whisper check for omitted or misread words | Experimental |
 | Suggested directions | Experimental: simple visible rules, applied only when accepted |
 | 4K export | Available, not yet performance-tested |

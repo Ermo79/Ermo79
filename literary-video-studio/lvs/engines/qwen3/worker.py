@@ -1,7 +1,7 @@
 import soundfile as sf
 import torch
 from qwen_tts import Qwen3TTSModel
-from lvs_worker import seed_all, serve, torch_device
+from lvs_worker import local_model, seed_all, serve, torch_device
 
 DESIGN = __file__.replace("\\", "/").split("/")[-2] == "qwen3_design"
 model = None
@@ -14,7 +14,7 @@ def load():
         # bfloat16 halves memory; plain CPUs without support still accept it, slower.
         dtype = torch.bfloat16 if device != "mps" else torch.float32
         kind = "VoiceDesign" if DESIGN else "CustomVoice"
-        model = Qwen3TTSModel.from_pretrained(f"Qwen/Qwen3-TTS-12Hz-1.7B-{kind}",
+        model = Qwen3TTSModel.from_pretrained(local_model(f"Qwen/Qwen3-TTS-12Hz-1.7B-{kind}"),
                                               device_map="cuda:0" if device == "cuda" else device, dtype=dtype)
     return model
 

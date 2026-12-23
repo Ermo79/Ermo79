@@ -99,3 +99,10 @@ def test_cancel_leaves_nothing_behind(comp, tmp_path):
     with pytest.raises(render.Cancelled):
         render.render(comp, comp.nar.path, tmp_path / "x.mp4", cancelled=lambda: True)
     assert not list(tmp_path.glob("x*"))
+
+
+def test_video_loudness_matches_the_setting(comp, tmp_path):
+    f = render.render(comp, comp.nar.path, tmp_path / "l.mp4")
+    log = subprocess.run([audio.ffmpeg_exe(), "-hide_banner", "-i", str(f), "-vn", "-af", "ebur128", "-f", "null", "-"],
+                         capture_output=True, text=True).stderr
+    assert float(log.rsplit("I:", 1)[1].split()[0]) == pytest.approx(comp.r.lufs, abs=1)

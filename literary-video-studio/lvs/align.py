@@ -238,8 +238,15 @@ def _whisper(size: str):
 
 
 def transcribe(path, size="base.en") -> list[tuple[str, float, float]]:
-    segments, _ = _whisper(size).transcribe(str(path), language="en", word_timestamps=True, condition_on_previous_text=False)
-    return [(w.word, w.start, w.end) for s in segments for w in s.words]
+    segments, _ = _whisper(size).transcribe(audio.load(path, SR16), language="en", word_timestamps=True, condition_on_previous_text=False)
+    return [(w.word, w.start, w.end) for s in segments
+            if not is_ghost(s.text, s.end - s.start, s.avg_logprob, s.no_speech_prob) for w in s.words]
+
+
+def is_ghost(text: str, seconds: float, avg_logprob: float, no_speech: float) -> bool:
+    """Whisper invents phrases such as "Yes." or "See you in the next one" in the silence
+    after a passage: unsure of itself, or impossibly quick."""
+    return (avg_logprob < -.7 and no_speech > .25) or len(text.strip()) > 35 * max(seconds, .01)
 
 
 def compare(text: str, heard: list[tuple[str, float, float]]) -> list[str]:

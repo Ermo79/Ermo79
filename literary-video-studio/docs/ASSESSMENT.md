@@ -27,8 +27,10 @@ whether there is an NVIDIA card and how much memory it has.
 | Word timing against known truth, 918 words | Median error 14 ms; 99% within 150 ms |
 | 11-minute recording aligned as one imported file, against passage-by-passage timing | Median difference 4 ms, 95% within 31 ms, worst 1.2 s |
 | Loudness meter | Agrees with FFmpeg's to 0.1 LUFS |
+| 90-second 1080p video with Qwen narration | Rendered in 58 to 91 s while other work was running; -16.1 LUFS against a -16 target |
 
-Timing was measured with a very regular synthetic voice. Expressive or human narration will be harder to align.
+Timing was measured with a very regular synthetic voice. Expressive or human narration will be harder to align; the nine Qwen passages
+in the proof of concept aligned without a flag, but there was no known truth to measure them against.
 
 ## Licences of the application's parts
 

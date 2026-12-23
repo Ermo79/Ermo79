@@ -54,7 +54,8 @@ def render(comp: Composer, narration: Path, dst: Path, progress=lambda f, m="": 
            # explicit BT.709, otherwise the artwork's colours shift in players
            f"[0:v]scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[v];"
            f"[1:a]aresample=48000,adelay={delay}:all=1,apad,atrim={f0 / comp.fps:.4f}:{f1 / comp.fps:.4f},asetpts=PTS-STARTPTS,"
-           f"pan=stereo|c0=c0|c1=c0[a]",
+           # The same sound in two channels measures 3 dB louder; compensate to hit the target.
+           f"pan=stereo|c0=0.7071*c0|c1=0.7071*c0[a]",
            "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", r.preset, "-crf", str(r.crf), "-profile:v", "high",
            "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
            "-c:a", "aac", "-b:a", f"{r.audio_kbps}k", "-ar", "48000", "-movflags", "+faststart", *meta,

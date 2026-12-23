@@ -67,8 +67,12 @@ class Engine:
         uv = shutil.which("uv") or shutil.which("uv", path=str(Path(sys.executable).parent))
         if not uv:
             raise EngineError("The 'uv' installer is missing. Run the application's install script again.")
+        backend = os.environ.get("LVS_TORCH_BACKEND", "auto")     # "none" = plain PyPI package
+        torch = [] if backend == "none" else ["--torch-backend", backend]
         for cmd in ([uv, "venv", "--clear", "--python", self.python, str(self.env)],
-                    [uv, "pip", "install", "--python", str(self.python_exe), *self.requirements]):
+                    # "auto" picks the PyTorch build matching the graphics card; the ordinary
+                    # Windows package would silently run on the processor.
+                    [uv, "pip", "install", *torch, "--python", str(self.python_exe), *self.requirements]):
             proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                     encoding="utf-8", errors="replace", **_no_window())
             tail = []

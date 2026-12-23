@@ -34,3 +34,12 @@ def seed_all(seed):
     torch.manual_seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
+
+
+def local_model(repo, **kw):
+    """Folder of a downloaded model. Contacts the internet only if it is not here yet."""
+    from huggingface_hub import snapshot_download
+    try:
+        return snapshot_download(repo, local_files_only=True, **kw)
+    except Exception:
+        return snapshot_download(repo, **kw)

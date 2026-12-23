@@ -1,5 +1,4 @@
-from huggingface_hub import snapshot_download
-from lvs_worker import seed_all, serve, torch_device
+from lvs_worker import local_model, seed_all, serve, torch_device
 
 tts = None
 
@@ -10,7 +9,7 @@ def speak(r):
         raise ValueError("IndexTTS2 needs a reference recording of the voice. Add one in Voice Studio.")
     if tts is None:
         from indextts.infer_v2 import IndexTTS2
-        d = snapshot_download("IndexTeam/IndexTTS-2")
+        d = local_model("IndexTeam/IndexTTS-2")
         tts = IndexTTS2(cfg_path=f"{d}/config.yaml", model_dir=d, use_fp16=torch_device() == "cuda",
                         use_cuda_kernel=False, use_deepspeed=False)
     seed_all(r.get("seed", 7))

@@ -74,3 +74,10 @@ def test_captions(performed, tmp_path):
     assert data["words"][0]["text"] == "Chapter" and data["words"][0]["start"] >= 5
     assert "“You're late,” said the teapot." in srt.read_text(encoding="utf-8").replace("\n", " ")
     assert vtt.read_text().startswith("WEBVTT") and srt.name == "Chapter 1. Steam.srt"
+
+
+def test_whisper_inventions_are_ignored():
+    assert align.is_ghost(" Yes.", .14, -.94, .37)
+    assert align.is_ghost(" I'll see you in the next one.", .3, -.3, 0)
+    assert not align.is_ghost(" and the dining table was set for twelve.", 2.7, -.22, 0)
+    assert not align.is_ghost(" Nine.", .4, -.9, .02)          # a real stray sound is still reported

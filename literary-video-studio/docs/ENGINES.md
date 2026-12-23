@@ -4,12 +4,16 @@
 
 | Engine | Direction it accepts | Voice consistency | Licence | Status here |
 |---|---|---|---|---|
-| **Qwen3-TTS 1.7B CustomVoice** | Written instructions | Fixed built-in voices | Apache-2.0 | Adapter written, not yet run |
-| **Qwen3-TTS 1.7B VoiceDesign** | Written instructions and a voice description | Can drift between passages | Apache-2.0 | Adapter written, not yet run |
-| **IndexTTS2** | Eight emotions, or a description of the emotion | Cloned from one recording | bilibili custom licence | Adapter written, not yet run |
-| **Chatterbox** | One expressiveness dial | Built-in or cloned | MIT, with inaudible watermark | Adapter written, not yet run |
-| **Kokoro** | Speed only | Fixed voices | Apache-2.0 | Adapter written, not yet run |
+| **Qwen3-TTS 1.7B CustomVoice** | Written instructions | Fixed built-in voices | Apache-2.0 | Working; tested on processor only |
+| **Qwen3-TTS 1.7B VoiceDesign** | Written instructions and a voice description | Can drift between passages | Apache-2.0 | Working; tested on processor only |
+| **IndexTTS2** | Eight emotions, or a description of the emotion | Cloned from one recording | bilibili custom licence | Adapter written, **not yet run** |
+| **Chatterbox** | One expressiveness dial | Built-in or cloned | MIT, with inaudible watermark | Working; tested on processor only |
+| **Kokoro** | Speed only | Fixed voices | Apache-2.0 | Working |
 | **Draft (eSpeak NG)** | Speed only | Fixed | GPL-3.0 program | Tested |
+
+Speed on the development machine (4 recent server cores with bfloat16 support, no graphics card), per second of speech:
+Kokoro about 0.3 s, Qwen3-TTS about 3 to 4 s, Chatterbox roughly 8 to 15 s. At that rate an 11-minute chapter takes Qwen about 40 minutes.
+Older processors will be much slower and an NVIDIA card should be much faster; neither has been measured.
 
 Points that affect the choice:
 
@@ -23,6 +27,12 @@ Points that affect the choice:
 - IndexTTS 2.5 was released in August 2026. The adapter targets version 2, which has the simpler documented interface.
 - YouTube may require you to disclose realistic synthetic voices. Check its current policy when uploading.
 - Clone only your own voice, or one whose owner has agreed.
+
+## Installation notes
+
+The installer asks `uv` for the PyTorch build that matches the graphics card. On a network that blocks pytorch.org, set the
+environment variable `LVS_TORCH_BACKEND=none` to use the ordinary package. Models download on first use (Qwen about 4.5 GB each,
+Chatterbox about 3.2 GB) and engines then load from disk. Qwen has been confirmed to run with internet access switched off.
 
 ## Adding or replacing an engine
 
