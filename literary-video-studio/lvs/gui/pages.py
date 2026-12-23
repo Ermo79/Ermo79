@@ -605,6 +605,10 @@ class VoicePage(Page):
         self.seed.setKeyboardTracking(False)
         self.seed.valueChanged.connect(self.store_voice)
         f.addRow("Consistency seed", self.seed)
+        self.depth = spin(-6, 6, .5, 1, " semitones")
+        self.depth.setToolTip("Positive numbers make the voice deeper without changing its performance. 1 to 3 sounds most natural.")
+        self.depth.valueChanged.connect(self.store_voice)
+        f.addRow("Voice depth", self.depth)
         v.addLayout(f)
         self.about = label()
         v.addWidget(self.about)
@@ -692,7 +696,7 @@ class VoicePage(Page):
         if self._loading or not v:
             return
         v.engine, v.voice = self.engine.currentData(), self.voice.currentData() or ""
-        v.description, v.seed = self.desc.toPlainText(), self.seed.value()
+        v.description, v.seed, v.depth = self.desc.toPlainText(), self.seed.value(), self.depth.value()
         self.st.touch()
 
     def pick_ref(self):
@@ -743,7 +747,7 @@ class VoicePage(Page):
                     pool.speak(eid, text=text, out=str(out.resolve()), voice=voice, description=cur.description, seed=cur.seed,
                                ref_audio=str(self.st.store.path(cur.ref_audio).resolve()) if cur.ref_audio else "", ref_text=cur.ref_text,
                                **directions.compile_request(d))
-                    x = audio.load(out)
+                    x = audio.load(out, filters=audio.voice_filters(cur.depth))
                     audio.save_wav(out, audio.limit(x * 10 ** ((-18 - audio.loudness(x)) / 20), -1.5))   # fair comparison
                     msg = f"{e.name} · {voice} · {len(x) / audio.SR:.1f} s of audio in {time.time() - t0:.0f} s"
                 except Exception as ex:
@@ -769,7 +773,7 @@ class VoicePage(Page):
         self.voice.setCurrentIndex(max(0, self.voice.findData(v.voice)))
         if self.desc.toPlainText() != v.description:
             self.desc.setPlainText(v.description)
-        self.seed.setValue(v.seed)
+        self.seed.setValue(v.seed), self.depth.setValue(v.depth)
         self.ref.setText(Path(v.ref_audio).name if v.ref_audio else "None")
         e = self.st.pool.engines[self.engine.currentData()]
         self.about.setText(f"{e.summary}\nLicence: {e.license}. {e.license_note}\nHardware: {e.hardware}\nStatus: {e.status}")
@@ -979,13 +983,18 @@ class ComposePage(Page):
         self.font_box = QFontComboBox()
         self.font_box.currentFontChanged.connect(self.changed)
         f.addRow("Typeface", self.font_box)
+        self.weight = QComboBox()
+        for name, n in (("Regular", 400), ("Semi-bold", 600), ("Bold", 700), ("Extra bold", 800)):
+            self.weight.addItem(name, n)
+        self.weight.activated.connect(self.changed)
+        f.addRow("Boldness", self.weight)
         self.align = QComboBox()
         self.align.addItems(["left", "center", "right", "justify"])
         self.align.activated.connect(self.changed)
         self.hl = QComboBox()
         self.hl.addItems(["none", "word", "sentence", "paragraph"])
         self.hl.activated.connect(self.changed)
-        specs = [("font_size", "Type size", 12, 140, 1, 0, " px"), ("line_spacing", "Line spacing", .9, 3, .05, 2, ""),
+        specs = [("font_size", "Type size", 12, 140, 1, 0, " px"), ("outline", "Letter outline", 0, 12, .5, 1, " px"), ("line_spacing", "Line spacing", .9, 3, .05, 2, ""),
                  ("para_spacing", "Paragraph spacing", 0, 4, .05, 2, " lines"), ("margin", "Margins", 0, 300, 2, 0, " px"),
                  ("shadow", "Text shadow", 0, 1, .05, 2, ""), ("shadow_blur", "Shadow softness", 0, 40, 1, 0, " px"),
                  ("panel_opacity", "Panel behind text", 0, 1, .05, 2, ""), ("fade_top", "Top fade", 0, .6, .01, 2, ""),
@@ -997,10 +1006,10 @@ class ComposePage(Page):
             f.addRow(name, s)
             self.w[key] = s
         self.w["read_line"].setToolTip("Lower values show more upcoming text")
-        f.insertRow(2, "Alignment", self.align)
-        f.insertRow(13, "Highlight", self.hl)
+        f.insertRow(3, "Alignment", self.align)
+        f.insertRow(15, "Highlight", self.hl)
         self.colors = {}
-        for key, name in (("color", "Text colour"), ("highlight_color", "Highlight colour"), ("panel_color", "Panel colour")):
+        for key, name in (("color", "Text colour"), ("outline_color", "Outline colour"), ("highlight_color", "Highlight colour"), ("panel_color", "Panel colour")):
             b = button("", lambda k=key: self.pick_color(k))
             f.addRow(name, b)
             self.colors[key] = b
@@ -1074,6 +1083,7 @@ class ComposePage(Page):
         for k, s in self.w.items():
             setattr(t, k, s.value())
         t.font, t.align, t.highlight = self.font_box.currentFont().family(), self.align.currentText(), self.hl.currentText()
+        t.weight = self.weight.currentData()
         t.art_fit = "cover" if self.fit.isChecked() else "contain"
         self.st.touch()
 
@@ -1093,6 +1103,7 @@ class ComposePage(Page):
             s.setValue(getattr(where, k) * 100)
         self.pos.setText("Positioned just for this chapter." if self.st.chapter.area else f"Following the template “{t.name}”.")
         self.font_box.setCurrentFont(QFont(t.font))
+        self.weight.setCurrentIndex(max(0, self.weight.findData(t.weight)))
         self.align.setCurrentText(t.align), self.hl.setCurrentText(t.highlight)
         self.fit.setChecked(t.art_fit == "cover")
         for k, b in self.colors.items():

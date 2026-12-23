@@ -175,6 +175,7 @@ class VoiceProfile:
     ref_audio: str = ""       # relative path; for cloning engines
     ref_text: str = ""
     seed: int = 7
+    depth: float = 0.0        # semitones; positive = deeper, larger-sounding voice
 
 
 @dataclass
@@ -187,7 +188,10 @@ class Template:
     h: float = 0.66
     font: str = "EB Garamond"
     font_size: float = 40           # pixels at 1080p
+    weight: int = 700               # 400 regular .. 800 extra bold
     color: str = "#F6EBD2"
+    outline: float = 3              # pixels at 1080p around each letter; 0 = none
+    outline_color: str = "#000000"
     line_spacing: float = 1.45
     para_spacing: float = 0.75      # in lines
     margin: float = 28              # pixels at 1080p
@@ -201,7 +205,7 @@ class Template:
     read_line: float = 0.40         # where the spoken line sits; lower = more upcoming text
     highlight: str = "none"         # none | word | sentence | paragraph
     highlight_color: str = "#FFD37A"
-    dim_past: float = 0.35          # 0 = off
+    dim_past: float = 0.25          # 0 = off
     smoothing: float = 0.6          # seconds
     art_fit: str = "contain"        # contain never crops or distorts
 
@@ -259,7 +263,7 @@ def default_templates() -> list[Template]:
 
 def performance_hash(text: str, d: Direction, v: VoiceProfile) -> str:
     blob = json.dumps([text, d.performance_key(), v.engine, v.voice, v.description,
-                       v.ref_audio, v.ref_text, v.seed], sort_keys=True, ensure_ascii=False)
+                       v.ref_audio, v.ref_text, v.seed] + ([v.depth] if v.depth else []), sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(blob.encode()).hexdigest()[:20]
 
 

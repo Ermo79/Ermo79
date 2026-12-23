@@ -41,8 +41,7 @@ def generate_take(store: Store, pool: EnginePool, ch: Chapter, s: Segment, varia
         reply = pool.speak(v.engine, text=text, out=str(tmp.resolve()), voice=voice, description=v.description,
                            ref_audio=str(store.path(v.ref_audio).resolve()) if v.ref_audio else "",
                            ref_text=v.ref_text, seed=v.seed + variation * 101, **compile_request(s.direction))
-        stretch = s.direction.rate if not reply.get("rate_applied") and abs(s.direction.rate - 1) > .01 else 0
-        x = audio.load(tmp, filters=f"atempo={stretch:.3f}" if stretch else "")
+        x = audio.load(tmp, filters=audio.voice_filters(v.depth, 1 if reply.get("rate_applied") else s.direction.rate))
     finally:
         tmp.unlink(missing_ok=True)
     if len(x) < audio.SR * .05 or np.abs(x).max() < 1e-4:

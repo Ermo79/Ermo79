@@ -81,3 +81,11 @@ def test_whisper_inventions_are_ignored():
     assert align.is_ghost(" I'll see you in the next one.", .3, -.3, 0)
     assert not align.is_ghost(" and the dining table was set for twelve.", 2.7, -.22, 0)
     assert not align.is_ghost(" Nine.", .4, -.9, .02)          # a real stray sound is still reported
+
+
+def test_voice_depth_lowers_pitch_but_keeps_length(tmp_path):
+    t = np.arange(audio.SR * 2) / audio.SR
+    audio.save_wav(tmp_path / "a.wav", (.3 * np.sin(2 * np.pi * 200 * t)).astype(np.float32))
+    y = audio.load(tmp_path / "a.wav", filters=audio.voice_filters(2))
+    peak = np.argmax(np.abs(np.fft.rfft(y[:audio.SR]))) * 1.0
+    assert peak == pytest.approx(200 * 2 ** (-2 / 12), abs=3) and len(y) == pytest.approx(audio.SR * 2, rel=.02)

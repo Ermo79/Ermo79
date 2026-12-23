@@ -106,3 +106,14 @@ def test_video_loudness_matches_the_setting(comp, tmp_path):
     log = subprocess.run([audio.ffmpeg_exe(), "-hide_banner", "-i", str(f), "-vn", "-af", "ebur128", "-f", "null", "-"],
                          capture_output=True, text=True).stderr
     assert float(log.rsplit("I:", 1)[1].split()[0]) == pytest.approx(comp.r.lufs, abs=1)
+
+
+def test_letters_have_a_dark_outline(comp):
+    masks, rim, _, _ = comp.scroll._tile(1)
+    ring = (rim[0] > .9) & (masks[0] < .05)
+    assert ring.sum() > .3 * (masks[0] > .5).sum() and (rim[0] >= masks[0] - .05).all()
+    flat = np.full((comp.scroll.h, comp.scroll.w, 3), 160, np.float32)
+    comp.scroll.tpl.shadow = 0
+    comp.scroll._cache.clear()
+    out = comp.scroll.draw(flat, 2)
+    assert out.min() < 25 and out.max() > 220

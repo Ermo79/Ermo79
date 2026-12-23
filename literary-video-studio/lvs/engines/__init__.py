@@ -115,6 +115,7 @@ class Worker:
         threading.Thread(target=self._read_out, daemon=True).start()
         threading.Thread(target=self._read_err, daemon=True).start()
         self._lock = threading.Lock()
+        self._dead = False
 
     def _read_out(self):
         for line in self.proc.stdout:
@@ -137,6 +138,7 @@ class Worker:
             except OSError:
                 reply = None
             if reply is None:
+                self._dead = True       # its output closed; the process may take a moment to exit
                 raise EngineError(f"{self.engine.name} stopped unexpectedly.\n" + "".join(self._log[-15:]))
             if not reply.get("ok"):
                 raise EngineError(f"{self.engine.name}: {reply.get('error')}")
@@ -144,10 +146,10 @@ class Worker:
 
     @property
     def alive(self) -> bool:
-        return self.proc.poll() is None
+        return not self._dead and self.proc.poll() is None
 
     def close(self):
-        if self.alive:
+        if self.proc.poll() is None:
             self.proc.terminate()
 
 

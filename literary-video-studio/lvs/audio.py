@@ -43,6 +43,15 @@ def load(path: Path, sr: int = SR, filters: str = "") -> np.ndarray:
     return np.frombuffer(raw, np.float32).copy()
 
 
+def voice_filters(depth: float = 0, rate: float = 1) -> str:
+    """Deepen a voice (pitch and resonance together, like a larger speaker) and/or change
+    its pace, without changing the performance."""
+    k = 2 ** (-depth / 12)
+    shift = [f"aresample={SR}", f"asetrate={round(SR * k)}", f"aresample={SR}"] if abs(depth) > .01 else []
+    tempo = rate / k if shift else rate
+    return ",".join(shift + ([f"atempo={tempo:.4f}"] if abs(tempo - 1) > .005 else []))
+
+
 def save_wav(path: Path, x: np.ndarray, sr: int = SR) -> None:
     tmp = Path(path).with_suffix(".part.wav")
     sf.write(tmp, x, sr, subtype="PCM_24")

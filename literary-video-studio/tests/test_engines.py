@@ -53,6 +53,15 @@ def test_errors_and_crashes_are_reported_and_recovered(pool, tmp_path):
     assert pool.speak("fake", text="fine", out=out)["ok"]
 
 
+def test_engine_that_is_slow_to_exit_is_replaced(pool, tmp_path):
+    out = str(tmp_path / "o")
+    f = tmp_path / "engines" / "fake" / "worker.py"
+    f.write_text(E.replace("sys.exit(3)", "(__import__('os').close(1), __import__('time').sleep(30))"))
+    with pytest.raises(EngineError, match="stopped unexpectedly"):
+        pool.speak("fake", text="die", out=out)
+    assert pool.speak("fake", text="fine", out=out)["ok"]
+
+
 def test_uninstalled_engine_explains_itself(pool):
     with pytest.raises(EngineError, match="not installed"):
         pool.speak("kokoro", text="x", out="x")

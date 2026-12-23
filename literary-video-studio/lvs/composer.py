@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import (QColor, QFont, QFontDatabase, QImage, QPainter, QTextCharFormat, QTextLayout, QTextOption)
+from PySide6.QtGui import (QColor, QFont, QFontDatabase, QImage, QPainter, QPainterPath, QPen, QTextCharFormat, QTextLayout, QTextOption)
 
 from .manuscript import sentence_spans
 from .model import Chapter, Project, RenderSettings, Template
@@ -103,7 +103,7 @@ class Scroller:
         f.setPixelSize(max(6, round(self.tpl.font_size * self.scale * (1.22 if heading else 1))))
         f.setHintingPreference(QFont.HintingPreference.PreferNoHinting)
         f.setStyleStrategy(QFont.StyleStrategy.PreferAntialias)
-        f.setWeight(QFont.Weight.DemiBold if heading else QFont.Weight.Normal)
+        f.setWeight(QFont.Weight(min(800, self.tpl.weight + (100 if heading else 0))))
         return f
 
     def _layout(self, ch, by_para):
@@ -188,7 +188,7 @@ class Scroller:
             return self._make_tile(li)
 
     def _make_tile(self, li: int):
-        """(glyph masks[phase], shadow, pad) for a line."""
+        """(glyph masks[phase], outline masks[phase] or None, shadow, pad) for a line."""
         if li in self._cache:
             self._cache.move_to_end(li)
             return self._cache[li]
@@ -196,29 +196,45 @@ class Scroller:
         tl = ln.layout.lineAt(ln.index)
         pad = int(np.ceil(max(self.tpl.font_size * .5, self.tpl.shadow_blur * 3) * self.scale)) + 2
         hh = int(np.ceil(ln.height)) + 2 * pad
+        masks = self._phases(ln, tl, hh, pad, 0)
+        rim = self._phases(ln, tl, hh, pad, self.tpl.outline * self.scale) if self.tpl.outline > 0 else None
+        shadow = None
+        if self.tpl.shadow > 0:
+            d = max(1, round(1.5 * self.scale))
+            blurred = _blur((rim or masks)[0], max(0, round(self.tpl.shadow_blur * self.scale / 2)))
+            soft = np.clip(blurred * 1.9, 0, 1) * self.tpl.shadow
+            shadow = np.zeros_like(soft)
+            shadow[d:, d:] = soft[:-d, :-d]
+        self._cache[li] = (masks, rim, shadow, pad)
+        if len(self._cache) > 60:
+            self._cache.popitem(last=False)
+        return self._cache[li]
+
+    def _phases(self, ln, tl, hh, pad, outline) -> list[np.ndarray]:
+        """Coverage of the letters (grown by ``outline`` pixels) at each quarter-pixel."""
         img = QImage(self.w, hh * PHASES, QImage.Format.Format_ARGB32_Premultiplied)
         img.fill(0)
         qp = QPainter(img)
         qp.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.TextAntialiasing)
         qp.scale(1, PHASES)
         qp.setPen(QColor("white"))
-        tl.draw(qp, QPointF(self.margin, pad + (ln.height - tl.height()) / 2))
+        at = QPointF(self.margin, pad + (ln.height - tl.height()) / 2)
+        if outline:
+            path = QPainterPath()
+            for run in tl.glyphRuns():
+                font = run.rawFont()
+                for g, pos in zip(run.glyphIndexes(), run.positions()):
+                    path.addPath(font.pathForGlyph(g).translated(pos + at))
+            qp.setBrush(QColor("white"))
+            qp.setPen(QPen(QColor("white"), 2 * outline, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+            qp.drawPath(path)
+        else:
+            tl.draw(qp, at)
         qp.end()
         a = np.frombuffer(img.constBits(), np.uint8).reshape(hh * PHASES, img.bytesPerLine() // 4, 4)[:, :self.w, 3]
         fine = np.pad(a.astype(np.float32) / 255, ((PHASES, 0), (0, 0)))
         # phase k: the line shifted down by k quarter-pixels
-        masks = [fine[PHASES - k:][:hh * PHASES].reshape(hh, PHASES, self.w).mean(1) for k in range(PHASES)]
-        shadow = None
-        if self.tpl.shadow > 0:
-            d = max(1, round(1.5 * self.scale))
-            blurred = _blur(masks[0], max(0, round(self.tpl.shadow_blur * self.scale / 2)))
-            soft = np.clip(blurred * 1.9, 0, 1) * self.tpl.shadow
-            shadow = np.zeros_like(soft)
-            shadow[d:, d:] = soft[:-d, :-d]
-        self._cache[li] = (masks, shadow, pad)
-        if len(self._cache) > 60:
-            self._cache.popitem(last=False)
-        return self._cache[li]
+        return [fine[PHASES - k:][:hh * PHASES].reshape(hh, PHASES, self.w).mean(1) for k in range(PHASES)]
 
     def _activity(self, t: float) -> tuple[np.ndarray, np.ndarray]:
         """Per word: highlight 0..1 and already-spoken 0..1, both eased."""
@@ -252,16 +268,21 @@ class Scroller:
             y = self.lines[li].top + shift
             if y > h + 60 * self.scale:
                 break
-            masks, shadow, pad = self._tile(li)
+            masks, rim, shadow, pad = self._tile(li)
             q = int(np.floor((y - pad) * PHASES + .5))
             top, phase = divmod(q, PHASES)
             s0, s1 = max(0, -top), min(masks[0].shape[0], h - top)
             if s1 > s0:
-                visible.append((li, masks[phase], shadow, top, s0, s1))
-        for li, _, shadow, top, s0, s1 in visible:      # all shadows under all letters
+                visible.append((li, masks[phase], rim and rim[phase], shadow, top, s0, s1))
+        for _, _, _, shadow, top, s0, s1 in visible:    # all shadows under all letters
             if shadow is not None:
                 area[top + s0:top + s1] *= (1 - shadow[s0:s1])[..., None]
-        for li, mask, _, top, s0, s1 in visible:
+        edge = rgb(tpl.outline_color)
+        for _, _, rim, _, top, s0, s1 in visible:
+            if rim is not None:
+                region = area[top + s0:top + s1]
+                region += (edge - region) * rim[s0:s1][..., None]
+        for li, mask, _, _, top, s0, s1 in visible:
             ln = self.lines[li]
             col = np.broadcast_to(color, (self.w, 3)).copy()
             op = np.ones(self.w, np.float32)
