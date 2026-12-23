@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Private creative work: this repository is public. Never commit manuscripts,
+# narration, artwork, projects or renders.
+*.lvsproj/
+*.docx
+*.wav
+*.mp3
+*.mp4
+*.m4a
+/projects/
+/artwork/

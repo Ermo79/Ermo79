@@ -1,0 +1,7 @@
+{"name": "IndexTTS2", "status": "experimental",
+ "summary": "Clones one reference voice and mixes eight emotions onto it, keeping identity separate from emotion.",
+ "license": "bilibili Model Use License (custom)",
+ "license_note": "Free, including commercially, below 100 million monthly users and RMB 1 billion yearly revenue. Not a standard open-source licence: read it before publishing.",
+ "hardware": "NVIDIA GPU needed in practice", "needs_reference": true,
+ "python": "3.11", "requirements": ["indextts @ git+https://github.com/index-tts/index-tts", "huggingface_hub", "soundfile"],
+ "supports": ["emotion", "instruct", "reference"], "voices": [["reference", "Clone the reference recording"]]}

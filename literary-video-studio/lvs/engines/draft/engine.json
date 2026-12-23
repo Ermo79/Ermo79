@@ -1,0 +1,5 @@
+{"name": "Draft voice (eSpeak NG)", "status": "implemented",
+ "summary": "Instant robotic scratch track for checking timing and layout. Not for publication.",
+ "license": "GPL-3.0 (program); audio you make with it is unrestricted",
+ "hardware": "Any computer", "supports": ["rate"],
+ "voices": [["en-us", "American"], ["en-gb", "British"]]}

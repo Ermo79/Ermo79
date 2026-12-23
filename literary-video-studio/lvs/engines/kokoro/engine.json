@@ -1,0 +1,5 @@
+{"name": "Kokoro 82M", "status": "experimental",
+ "summary": "Fast, clear and light. No emotional control: only speed. Useful as a baseline.",
+ "license": "Apache-2.0 (code and weights)", "hardware": "Any modern CPU; about 1 GB memory",
+ "python": "3.12", "requirements": ["kokoro>=0.9.4", "soundfile", "pip"], "supports": ["rate"],
+ "voices": [["am_liam", "Liam (American male)"], ["am_michael", "Michael (American male)"], ["am_fenrir", "Fenrir (American male)"], ["am_puck", "Puck (American male)"], ["bm_george", "George (British male)"], ["bm_fable", "Fable (British male)"], ["af_heart", "Heart (American female)"], ["af_bella", "Bella (American female)"], ["bf_emma", "Emma (British female)"]]}

@@ -1,0 +1,11 @@
+# Application only. Each speech engine has its own environment (see docs/ENGINES.md).
+PySide6-Essentials>=6.8
+PySide6-Addons>=6.8
+numpy>=2.0
+soundfile>=0.12
+python-docx>=1.1
+pocketsphinx>=5.0.4
+imageio-ffmpeg>=0.6
+espeakng-loader>=0.2.4
+psutil>=6.0
+uv>=0.5

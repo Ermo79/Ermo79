@@ -1,0 +1,5 @@
+{"name": "Qwen3-TTS 1.7B CustomVoice", "status": "experimental",
+ "summary": "Follows written performance directions in a consistent built-in voice. Recommended first candidate.",
+ "license": "Apache-2.0 (code and weights)", "hardware": "NVIDIA GPU strongly recommended; runs slowly on CPU with 16 GB memory",
+ "python": "3.12", "requirements": ["qwen-tts>=0.1.1", "soundfile"], "supports": ["instruct"],
+ "voices": [["Ryan", "Ryan (English, dynamic male)"], ["Aiden", "Aiden (American, sunny male)"], ["Eric", "Eric (lively, husky male)"], ["Dylan", "Dylan (youthful male)"], ["Uncle_Fu", "Uncle Fu (seasoned, low male)"], ["Vivian", "Vivian (bright, edgy female)"], ["Serena", "Serena (warm female)"], ["Sohee", "Sohee (warm, emotive female)"], ["Ono_Anna", "Ono Anna (light, playful female)"]]}

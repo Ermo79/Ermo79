@@ -1,0 +1,5 @@
+{"name": "Qwen3-TTS 1.7B VoiceDesign", "status": "experimental",
+ "summary": "Invents a voice from a written description plus the direction. Expressive, but the voice can drift between passages: best for auditions and brief character lines.",
+ "license": "Apache-2.0 (code and weights)", "hardware": "NVIDIA GPU strongly recommended; runs slowly on CPU with 16 GB memory",
+ "python": "3.12", "requirements": ["qwen-tts>=0.1.1", "soundfile"], "supports": ["instruct", "description"],
+ "voices": [["design", "From the voice description"]]}

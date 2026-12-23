@@ -1,0 +1,6 @@
+{"name": "Chatterbox (original, 500M)", "status": "experimental",
+ "summary": "One expressiveness dial rather than written directions; can clone a reference voice. No longer maintained by its authors.",
+ "license": "MIT (code and weights)", "license_note": "Adds an inaudible PerTh watermark identifying audio as AI-generated.",
+ "hardware": "NVIDIA GPU recommended; CPU works slowly",
+ "python": "3.11", "requirements": ["chatterbox-tts>=0.1.7", "soundfile", "setuptools<81"], "supports": ["expressiveness", "reference"],
+ "voices": [["default", "Built-in voice"], ["reference", "Clone the reference recording"]]}
