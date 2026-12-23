@@ -20,7 +20,7 @@ The scripts have been tested on Linux; the Windows and macOS routes have not yet
 3. **Manuscript:** click or drag across words, choose a direction, and press Perform. Lock the takes you approve.
 4. **Voice Studio:** Perform what is missing or changed. Locked and unchanged passages are never regenerated.
 5. **Synchronization:** review flagged passages; drag a word's line to correct its timing. A finished MP3 or WAV can be imported here instead of generating one.
-6. **Composition:** choose the illustration and arrange the reading area.
+6. **Composition:** choose the illustration and drag the text box where you want it, or press Left, Center or Right. Each chapter keeps its own position.
 7. **Export:** render a 30-second proof, then the full chapter.
 
 ## What works today

@@ -347,7 +347,7 @@ class Preview(QWidget):
         return QRectF((self.width() - w) / 2, (self.height() - h) / 2, w, h)
 
     def _area(self) -> QRectF:
-        r, t = self._rect(), self.st.project.template(self.st.chapter.template)
+        r, t = self._rect(), self.st.project.layout(self.st.chapter)
         return QRectF(r.x() + t.x * r.width(), r.y() + t.y * r.height(), t.w * r.width(), t.h * r.height())
 
     def paintEvent(self, _):
@@ -380,7 +380,7 @@ class Preview(QWidget):
     def mousePressEvent(self, e):
         if self.editing and self.st.chapter:
             a, pos = self._area(), e.position()
-            t = self.st.project.template(self.st.chapter.template)
+            t = self.st.project.layout(self.st.chapter)
             if (pos - a.bottomRight()).manhattanLength() < 24:
                 self._drag = ("size", pos, t.x, t.y, t.w, t.h)
             elif a.contains(pos):
@@ -390,12 +390,13 @@ class Preview(QWidget):
         if not self._drag:
             return
         mode, start, x, y, w, h = self._drag
-        r, t = self._rect(), self.st.project.template(self.st.chapter.template)
+        r = self._rect()
         dx, dy = (e.position().x() - start.x()) / r.width(), (e.position().y() - start.y()) / r.height()
         if mode == "move":
-            t.x, t.y = float(np.clip(x + dx, 0, 1 - t.w)), float(np.clip(y + dy, 0, 1 - t.h))
+            x, y = float(np.clip(x + dx, 0, 1 - w)), float(np.clip(y + dy, 0, 1 - h))
         else:
-            t.w, t.h = float(np.clip(w + dx, .1, 1 - t.x)), float(np.clip(h + dy, .1, 1 - t.y))
+            w, h = float(np.clip(w + dx, .1, 1 - x)), float(np.clip(h + dy, .1, 1 - y))
+        self.st.chapter.area = [x, y, w, h]          # this chapter only
         self.st.touch()
         self.area_changed.emit()
 

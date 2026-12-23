@@ -59,3 +59,29 @@ def test_every_page_opens_and_saves(app, win):
     win.pages[4].w["font_size"].setValue(before + 4)
     win.st.save()
     assert Store.open(win.st.store.folder).project.templates[0].font_size == before + 4
+
+
+def test_text_box_moves_in_one_chapter_only(app, win):
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
+    win.show()
+    win.nav.setCurrentRow(4)
+    pump(app)
+    st, page, pv = win.st, win.pages[4], win.preview
+    one, two = st.project.chapters
+    before, tpl = st.project.layout(two), st.project.template(one.template).x
+    start = pv._area().center().toPoint()
+    QTest.mousePress(pv, Qt.LeftButton, pos=start)
+    QTest.mouseMove(pv, start - QPoint(round(pv._rect().width() * .3), 0))
+    QTest.mouseRelease(pv, Qt.LeftButton, pos=start)
+    assert one.area[0] == pytest.approx(tpl - .3, abs=.01)
+    assert st.composer().x == pytest.approx(one.area[0] * 960, abs=1)        # the video follows
+    assert st.project.template(one.template).x == tpl and st.project.layout(two) == before
+    page.place("right")
+    assert one.area[0] + one.area[2] == pytest.approx(.94)
+    page.box["x"].setValue(20)
+    assert one.area[0] == pytest.approx(.2)
+    st.save()
+    assert Store.open(st.store.folder).project.chapters[0].area == one.area
+    page.place("")
+    assert one.area is None

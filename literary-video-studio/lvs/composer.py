@@ -295,7 +295,7 @@ class Composer:
         self.r, self.nar = r, nar
         self.w, self.h, self.fps = width or r.width, height or r.height, fps or r.fps
         self.scale = self.h / 1080
-        tpl = self.tpl = project.template(ch.template)
+        tpl = self.tpl = project.layout(ch)
         self.stage = self._artwork(artwork, tpl)
         self.x, self.y = round(np.clip(tpl.x, 0, .95) * self.w), round(np.clip(tpl.y, 0, .95) * self.h)
         aw = max(40, min(self.w - self.x, round(tpl.w * self.w)))

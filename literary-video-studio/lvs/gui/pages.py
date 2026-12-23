@@ -943,7 +943,7 @@ class ComposePage(Page):
 
     def build(self):
         self.lay.addWidget(label("Composition Editor", "h1"))
-        self.lay.addWidget(label("Drag the gold frame in the preview to move the reading area; drag its corner to resize it."))
+        self.lay.addWidget(label("Drag the gold frame in the preview to put the scrolling text anywhere; drag its corner to resize it. Each chapter keeps its own position."))
         col = self.column()
         self.lay.addWidget(self._area, 1)
         g = QGroupBox("Illustration")
@@ -955,12 +955,26 @@ class ComposePage(Page):
         v.addLayout(row(button("Choose illustration…", self.pick, True), button("Remove", self.unpick), None))
         v.addWidget(self.fit)
         col.addWidget(g)
+        g = QGroupBox("Text position in this chapter")
+        v = QVBoxLayout(g)
+        v.addLayout(row(button("Left", lambda: self.place("left")), button("Center", lambda: self.place("center")),
+                        button("Right", lambda: self.place("right")), button("Use template position", lambda: self.place("")), None))
+        self.pos = label()
+        v.addWidget(self.pos)
+        f, self.box = QFormLayout(), {}
+        for key, name in (("x", "From left"), ("y", "From top"), ("w", "Width"), ("h", "Height")):
+            s = spin(0 if key in "xy" else 10, 90 if key in "xy" else 100, 1, 1, " %")
+            s.valueChanged.connect(self.moved)
+            f.addRow(name, s)
+            self.box[key] = s
+        v.addLayout(f)
+        col.addWidget(g)
         g = QGroupBox("Layout template")
         v = QVBoxLayout(g)
         self.tpl = QComboBox()
         self.tpl.activated.connect(self.choose)
         v.addLayout(row(self.tpl, button("Save as new…", self.copy), button("Delete", self.delete), None))
-        v.addWidget(label("Changes apply to every chapter that uses this template."))
+        v.addWidget(label("Type and style changes apply to every chapter that uses this template. The text position above belongs to one chapter."))
         f, self.w = QFormLayout(), {}
         self.font_box = QFontComboBox()
         self.font_box.currentFontChanged.connect(self.changed)
@@ -976,9 +990,7 @@ class ComposePage(Page):
                  ("shadow", "Text shadow", 0, 1, .05, 2, ""), ("shadow_blur", "Shadow softness", 0, 40, 1, 0, " px"),
                  ("panel_opacity", "Panel behind text", 0, 1, .05, 2, ""), ("fade_top", "Top fade", 0, .6, .01, 2, ""),
                  ("fade_bottom", "Bottom fade", 0, .6, .01, 2, ""), ("read_line", "Position of the spoken line", .05, .9, .05, 2, ""),
-                 ("dim_past", "Dim narrated text", 0, .95, .05, 2, ""), ("smoothing", "Scroll smoothing", 0, 3, .1, 1, " s"),
-                 ("x", "Area left", 0, .95, .01, 3, ""), ("y", "Area top", 0, .95, .01, 3, ""),
-                 ("w", "Area width", .05, 1, .01, 3, ""), ("h", "Area height", .05, 1, .01, 3, "")]
+                 ("dim_past", "Dim narrated text", 0, .95, .05, 2, ""), ("smoothing", "Scroll smoothing", 0, 3, .1, 1, " s")]
         for key, name, lo, hi, step, dec, suf in specs:
             s = spin(lo, hi, step, dec, suf)
             s.valueChanged.connect(self.changed)
@@ -999,6 +1011,19 @@ class ComposePage(Page):
     def template(self) -> Template:
         return self.st.project.template(self.st.chapter.template)
 
+    def place(self, side):
+        if self.ready():
+            t = self.st.project.layout(self.st.chapter)
+            x = {"left": .06, "center": (1 - t.w) / 2, "right": .94 - t.w}.get(side)
+            self.st.chapter.area = None if x is None else [min(max(0.0, x), 1 - t.w), t.y, t.w, t.h]
+            self.st.touch()
+
+    def moved(self, *_):
+        if self.ready():
+            x, y, w, h = (self.box[k].value() / 100 for k in "xywh")
+            self.st.chapter.area = [x, y, min(w, 1 - x), min(h, 1 - y)]
+            self.st.touch()
+
     def pick(self):
         if self.st.chapter:
             path, _ = QFileDialog.getOpenFileName(self, "Chapter illustration", str(Path.home()), IMAGES)
@@ -1013,15 +1038,15 @@ class ComposePage(Page):
 
     def choose(self):
         if self.ready():
-            self.st.chapter.template = self.tpl.currentText()
+            self.st.chapter.template, self.st.chapter.area = self.tpl.currentText(), None
             self.st.touch()
 
     def copy(self):
         if self.ready():
             name, ok = QInputDialog.getText(self, "New template", "Name")
             if ok and name.strip() and name.strip() not in [t.name for t in self.st.project.templates]:
-                self.st.project.templates.append(from_dict(Template, {**to_dict(self.template()), "name": name.strip()}))
-                self.st.chapter.template = name.strip()
+                self.st.project.templates.append(from_dict(Template, {**to_dict(self.st.project.layout(self.st.chapter)), "name": name.strip()}))
+                self.st.chapter.template, self.st.chapter.area = name.strip(), None
                 self.st.touch()
 
     def delete(self):
@@ -1063,6 +1088,10 @@ class ComposePage(Page):
         self.tpl.setCurrentText(t.name)
         for k, s in self.w.items():
             s.setValue(getattr(t, k))
+        where = self.st.project.layout(self.st.chapter)
+        for k, s in self.box.items():
+            s.setValue(getattr(where, k) * 100)
+        self.pos.setText("Positioned just for this chapter." if self.st.chapter.area else f"Following the template “{t.name}”.")
         self.font_box.setCurrentFont(QFont(t.font))
         self.align.setCurrentText(t.align), self.hl.setCurrentText(t.highlight)
         self.fit.setChecked(t.art_fit == "cover")

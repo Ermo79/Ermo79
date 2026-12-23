@@ -108,6 +108,7 @@ class Chapter:
     read_title: bool = True
     artwork: str = ""
     template: str = "Text right"
+    area: list[float] | None = None   # this chapter's own text box [x, y, w, h]; None = the template's
     audio_source: str = "generated"   # generated | imported
     imported: ImportedNarration | None = None
 
@@ -242,6 +243,14 @@ class Project:
 
     def template(self, name: str) -> Template:
         return next((t for t in self.templates if t.name == name), self.templates[0])
+
+    def layout(self, ch: Chapter) -> Template:
+        """The chapter's template, with the text box where this chapter wants it."""
+        t = self.template(ch.template)
+        if not ch.area:
+            return t
+        x, y, w, h = ch.area
+        return dataclasses.replace(t, x=x, y=y, w=w, h=h)
 
 
 def default_templates() -> list[Template]:
