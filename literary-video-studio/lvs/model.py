@@ -226,11 +226,18 @@ class RenderSettings:
     leveling: float = 0.6           # how strongly passages are evened out
     title_card: float = 4.0         # seconds, 0 = off
     end_card: float = 5.0
+    scroll_in: float = 3.0          # seconds for the text to rise into place before the narration
+    scroll_out: float = 4.0         # seconds for the last lines to leave after it; 0 = stay put
     lead_in: float = 1.2
     tail: float = 2.0
     fade: float = 1.0
     sentence_gap: float = 0.25
     para_gap: float = 0.65
+
+    @property
+    def narration_at(self) -> float:
+        """When the first word is spoken in the finished video."""
+        return self.title_card + self.scroll_in + self.lead_in
 
 
 @dataclass
@@ -238,6 +245,7 @@ class Project:
     title: str = "Untitled"
     subtitle: str = ""
     author: str = ""
+    logo: str = ""                  # picture for the opening and closing cards, instead of words
     source: str = ""                # copy of the original file, never rewritten
     chapters: list[Chapter] = field(default_factory=list)
     voices: list[VoiceProfile] = field(default_factory=lambda: [VoiceProfile("Narrator")])

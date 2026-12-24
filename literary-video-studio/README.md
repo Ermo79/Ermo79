@@ -31,7 +31,7 @@ The scripts have been tested on Linux; the Windows and macOS routes have not yet
 | Directions, free-form notes, pauses, emphasis, character voices, takes, locking, undo | Implemented, tested |
 | Word-level alignment, manual correction, imported recordings | Implemented, tested |
 | Loudness, limiting, silence detection, WAV, MP3 and per-passage export | Implemented, tested |
-| Synchronized scrolling, highlighting, templates, title and credit cards | Implemented, tested |
+| Synchronized scrolling, highlighting, templates, logo or worded opening and closing cards, text that scrolls in and away | Implemented, tested |
 | H.264/AAC 1080p export, batch rendering, joining chapters | Implemented, tested |
 | Autosave, recovery, backups, protected originals | Implemented, tested |
 | Draft voice (eSpeak NG) | Implemented; for timing only, not publication |
@@ -40,7 +40,7 @@ The scripts have been tested on Linux; the Windows and macOS routes have not yet
 | Whisper check for omitted or misread words | Experimental |
 | Suggested directions | Experimental: simple visible rules, applied only when accepted |
 | 4K export | Available, not yet performance-tested |
-| Music and sound effects, crossfades between passages, custom title-card artwork, signed installer | Not started |
+| Music and sound effects, crossfades between passages, signed installer | Not started |
 
 ## Your work stays private
 

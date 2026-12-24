@@ -285,11 +285,11 @@ class Scroller:
             region = area[r0:r1, c0:c1]
             region += (color - region) * cover
 
-    def draw(self, area: np.ndarray, t: float) -> np.ndarray:
+    def draw(self, area: np.ndarray, t: float, travel: float = 0) -> np.ndarray:
         """Composite text over ``area`` (float32 H x W x 3) and return it."""
         base, area = area, area.copy()
         tpl, h = self.tpl, self.h
-        shift = h * tpl.read_line - self.offset(t)
+        shift = h * tpl.read_line - self.offset(t) + travel
         color = rgb(tpl.color)
         hot = color if tpl.highlight_style == "box" else rgb(tpl.highlight_color)
         active, past = self._activity(t)
@@ -344,7 +344,7 @@ class Composer:
     """Complete frames for one chapter: title card, performance, credits."""
 
     def __init__(self, project: Project, ch: Chapter, nar: Narration, artwork: Path | None,
-                 width: int | None = None, height: int | None = None, fps: int | None = None):
+                 width: int | None = None, height: int | None = None, fps: int | None = None, logo: Path | None = None):
         load_fonts()
         r: RenderSettings = project.render
         self.r, self.nar = r, nar
@@ -364,9 +364,13 @@ class Composer:
                                  (ch.title, 54, False), (f"By {project.author}" if project.author else "", 36, False)]) if r.title_card else None
         self.credits = self._card([(project.title, 60, True), (ch.title, 40, False), ("", 30, False),
                                    (f"Written by {project.author}" if project.author else "", 40, False)]) if r.end_card else None
+        if logo:
+            card = self._logo(logo)
+            self.title, self.credits = card if r.title_card else None, card if r.end_card else None
         self.start = r.title_card                    # when the artwork is on screen
-        self.narration_at = self.start + r.lead_in
-        self.stop = self.narration_at + nar.duration + r.tail
+        self.narration_at = r.narration_at
+        self.leave = self.narration_at + nar.duration + r.tail     # when the last lines start to go
+        self.stop = self.leave + r.scroll_out
         self.duration = self.stop + r.end_card
         self.frames = int(np.ceil(self.duration * self.fps))
 
@@ -387,6 +391,48 @@ class Composer:
             qp.drawImage((self.w - art.width()) // 2, (self.h - art.height()) // 2, art)
             qp.end()
         return image_array(img)
+
+    def _logo(self, path) -> np.ndarray:
+        """The whole logo on black. A glow that runs to the picture's side edges melts into
+        the black over the outermost few percent, so no edge shows."""
+        art = QImage(str(path))
+        if art.isNull():
+            raise ValueError(f"The logo could not be read: {Path(path).name}")
+        img = QImage(self.w, self.h, QImage.Format.Format_RGB888)
+        img.fill(QColor("black"))
+        # A cut-out logo gets some air around it; a full picture fills the frame.
+        px = art.convertToFormat(QImage.Format.Format_RGBA8888)
+        alpha = np.frombuffer(px.constBits(), np.uint8).reshape(px.height(), px.bytesPerLine() // 4, 4)[:, :px.width(), 3]
+        cutout = max(alpha[0].max(), alpha[-1].max(), alpha[:, 0].max(), alpha[:, -1].max()) < 40
+        room = .86 if cutout else 1
+        art = art.scaled(round(self.w * room), round(self.h * room), Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        x, y = (self.w - art.width()) // 2, (self.h - art.height()) // 2
+        qp = QPainter(img)
+        qp.drawImage(x, y, art)
+        qp.end()
+        out = image_array(img).astype(np.float32)
+        for gap, size, axis in ((x, art.width(), 1), (y, art.height(), 0)):
+            if gap > 0 and not cutout:
+                n = max(1, round(size * .05))
+                k = np.clip((np.arange(size) + .5) / n, 0, 1)
+                k = np.minimum(k, k[::-1])
+                k = k * k * (3 - 2 * k)
+                view = out[:, gap:gap + size] if axis else out[gap:gap + size]
+                view *= k[None, :, None] if axis else k[:, None, None]
+        return (out + .5).astype(np.uint8)
+
+    def _travel(self, t: float) -> float:
+        """Pixels the text sits below (+) or above (-) its place while entering or leaving."""
+        s, r = self.scroll, self.r
+        if r.scroll_in > 0 and t < self.start + r.scroll_in:
+            k = np.clip((t - self.start) / r.scroll_in, 0, 1)
+            below = s.h * (1 - self.tpl.read_line) + s.offset(0) + 8 * self.scale
+            return float(below * (1 - k * k * (3 - 2 * k)))
+        if r.scroll_out > 0 and t > self.leave:
+            k = np.clip((t - self.leave) / r.scroll_out, 0, 1)
+            above = s.h * self.tpl.read_line + s.total - s.offset(self.nar.duration) + 8 * self.scale
+            return float(-above * k * k * (3 - 2 * k))
+        return 0.0
 
     def _card(self, lines) -> np.ndarray:
         img = QImage(self.w, self.h, QImage.Format.Format_RGB888)
@@ -412,7 +458,7 @@ class Composer:
         return image_array(img)
 
     def _stage_at(self, t: float) -> np.ndarray:
-        area = self.scroll.draw(self.base, np.clip(t - self.narration_at, 0, self.nar.duration))
+        area = self.scroll.draw(self.base, t - self.narration_at, self._travel(t))
         out = self.stage.copy()
         h, w = area.shape[:2]
         out[self.y:self.y + h, self.x:self.x + w] = np.clip(area + .5, 0, 255).astype(np.uint8)

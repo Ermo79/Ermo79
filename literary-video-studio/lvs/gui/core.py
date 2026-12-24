@@ -225,7 +225,8 @@ class Studio(QObject):
 
     def composer(self) -> Composer | None:
         if self._composer is None and self.store and self.chapter:
-            self._composer = Composer(self.project, self.chapter, self.narration(), self.artwork(), 960, 540, 30)
+            self._composer = Composer(self.project, self.chapter, self.narration(), self.artwork(), 960, 540, 30,
+                                      logo=self.store.path(self.project.logo) if self.project.logo else None)
         return self._composer
 
     # ---- playback

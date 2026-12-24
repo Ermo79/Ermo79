@@ -1137,11 +1137,15 @@ class ExportPage(Page):
         self.quality = QComboBox()
         for n, crf, preset in (("High (recommended)", 18, "medium"), ("Highest, larger files", 14, "slow"), ("Quick proof", 24, "veryfast")):
             self.quality.addItem(n, (crf, preset))
+        self.logo = label()
+        f.addRow("Opening and closing logo", self.logo)
+        f.addRow("", row(button("Choose logo…", self.pick_logo), button("Use words instead", self.no_logo), None))
         for name, w in (("Resolution", self.size), ("Frames per second", self.fps), ("Quality", self.quality)):
             w.activated.connect(self.changed)
             f.addRow(name, w)
         self.w = {}
-        for key, name, lo, hi, step, dec, suf in (("title_card", "Title card", 0, 30, .5, 1, " s"), ("end_card", "Credits", 0, 60, .5, 1, " s"),
+        for key, name, lo, hi, step, dec, suf in (("title_card", "Opening card", 0, 30, .5, 1, " s"), ("end_card", "Closing card", 0, 60, .5, 1, " s"),
+                                                  ("scroll_in", "Text scrolls in over", 0, 20, .5, 1, " s"), ("scroll_out", "Text scrolls away over", 0, 20, .5, 1, " s"),
                                                   ("fade", "Transitions", 0, 5, .1, 1, " s"), ("lead_in", "Pause before narration", 0, 20, .1, 1, " s"),
                                                   ("tail", "Hold after narration", 0, 30, .5, 1, " s"), ("para_gap", "Pause between paragraphs", 0, 5, .05, 2, " s"),
                                                   ("sentence_gap", "Pause between passages", 0, 3, .05, 2, " s"), ("lufs", "Loudness", -30, -9, .5, 1, " LUFS"),
@@ -1186,6 +1190,7 @@ class ExportPage(Page):
             return
         self._loading = True
         r = self.st.project.render
+        self.logo.setText(Path(self.st.project.logo).name if self.st.project.logo else "None: the title and author are shown as words")
         self.size.setCurrentIndex(max(0, self.size.findText(f"{r.width} ×", Qt.MatchStartsWith)))
         self.fps.setCurrentText(str(r.fps))
         self.quality.setCurrentIndex({18: 0, 14: 1, 24: 2}.get(r.crf, 0))
@@ -1205,6 +1210,18 @@ class ExportPage(Page):
             it.setCheckState(old.get(c.id, Qt.Checked if c is self.st.chapter else Qt.Unchecked))
             self.list.addItem(it)
         self._loading = False
+
+    def pick_logo(self):
+        if self.st.store:
+            path, _ = QFileDialog.getOpenFileName(self, "Logo", str(Path.home()), IMAGES)
+            if path:
+                self.st.project.logo = self.st.store.adopt(Path(path), "artwork")
+                self.st.touch()
+
+    def no_logo(self):
+        if self.st.store:
+            self.st.project.logo = ""
+            self.st.touch()
 
     def ticked(self):
         ids = [self.list.item(i).data(Qt.UserRole) for i in range(self.list.count()) if self.list.item(i).checkState() == Qt.Checked]
@@ -1243,7 +1260,8 @@ class ExportPage(Page):
             for n, ch in enumerate(chapters):
                 prog = lambda f, m="", n=n: tasks.progress.emit((n + f) / len(chapters), f"{chapters[n].title}: {m}")
                 nar = production.assemble(st.store, ch, lambda f, m="": prog(f * .05, m))
-                comp = Composer(st.project, ch, nar, st.store.path(ch.artwork) if ch.artwork else None)
+                comp = Composer(st.project, ch, nar, st.store.path(ch.artwork) if ch.artwork else None,
+                                logo=st.store.path(st.project.logo) if st.project.logo else None)
                 dst = self.out(ch, " (proof).mp4" if clip else ".mp4")
                 render.render(comp, nar.path, dst, lambda f, m="": prog(.05 + .95 * f, m), tasks.cancelled,
                               *(clip or (0, None)), tags=self.tags(ch))
@@ -1288,7 +1306,7 @@ class ExportPage(Page):
         r = self.st.project.render if self.st.store else None
         for ch in self.ticked():
             base = self.out(ch, ".json").with_suffix("")
-            out += captions.export(ch, production.timeline(self.st.store, ch), base, r.title_card + r.lead_in)
+            out += captions.export(ch, production.timeline(self.st.store, ch), base, r.narration_at)
         if out:
             QMessageBox.information(self, "Timing data saved", "\n".join(p.name for p in out))
 

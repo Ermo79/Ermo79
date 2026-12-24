@@ -135,3 +135,27 @@ def test_box_sits_behind_only_the_spoken_word(comp):
     assert changed.any() and cols[0] >= a - slack - neighbour and cols[-1] <= b + slack + neighbour
     sc.tpl.highlight_style = "color"
     assert not np.allclose(sc.draw(flat, t), plain)
+
+
+def test_text_scrolls_in_before_and_away_after_the_narration(comp):
+    def ink(t):
+        s = comp.scroll
+        return np.abs(comp._stage_at(t)[comp.y:comp.y + s.h, comp.x:comp.x + s.w].astype(int) - comp.base).max(2) > 30
+    assert not ink(comp.start).any()                                    # nothing there yet
+    assert ink(comp.start + comp.r.scroll_in * .7).any()
+    settled, first = ink(comp.start + comp.r.scroll_in + .05), ink(comp.narration_at - .05)
+    assert first.any() and (settled == first).mean() > .999             # in place before the first word
+    assert ink(comp.leave).any() and not ink(comp.stop - .01).any()     # all gone before the closing card
+    travel = [comp._travel(t) for t in np.arange(comp.leave, comp.stop, 1 / 30)]
+    assert (np.diff(travel) <= 0).all()
+
+
+def test_logo_cards_are_the_whole_logo_on_black(app, performed, tmp_path):
+    img = QImage(300, 200, QImage.Format.Format_RGB888)
+    img.fill(QColor("#806020"))
+    img.save(str(tmp_path / "logo.png"))
+    ch = performed.project.chapters[0]
+    c = Composer(performed.project, ch, production.assemble(performed, ch), None, 640, 360, 30, logo=tmp_path / "logo.png")
+    f = c.frame(c.start - c.r.fade - .1)
+    assert (f[:, :50] == 0).all() and (f[:, -50:] == 0).all() and np.abs(f[5:-5, 100:540].astype(int) - [128, 96, 32]).max() < 3
+    assert (c.frame(c.duration - c.r.fade - .1) == f).all()
