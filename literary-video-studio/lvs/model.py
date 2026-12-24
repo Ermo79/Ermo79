@@ -226,6 +226,7 @@ class RenderSettings:
     leveling: float = 0.6           # how strongly passages are evened out
     title_card: float = 4.0         # seconds, 0 = off
     end_card: float = 5.0
+    logo_size: float = 0.71         # share of the frame a cut-out logo may fill
     scroll_in: float = 3.0          # seconds for the text to rise into place before the narration
     scroll_out: float = 4.0         # seconds for the last lines to leave after it; 0 = stay put
     lead_in: float = 1.2

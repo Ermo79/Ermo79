@@ -159,3 +159,18 @@ def test_logo_cards_are_the_whole_logo_on_black(app, performed, tmp_path):
     f = c.frame(c.start - c.r.fade - .1)
     assert (f[:, :50] == 0).all() and (f[:, -50:] == 0).all() and np.abs(f[5:-5, 100:540].astype(int) - [128, 96, 32]).max() < 3
     assert (c.frame(c.duration - c.r.fade - .1) == f).all()
+
+
+def test_cut_out_logo_follows_the_size_setting(app, performed, tmp_path):
+    img = QImage(300, 200, QImage.Format.Format_ARGB32)
+    img.fill(0)
+    for x in range(10, 290):
+        for y in range(10, 190):
+            img.setPixelColor(x, y, QColor("#C09030"))
+    img.save(str(tmp_path / "logo.png"))
+    ch, heights = performed.project.chapters[0], []
+    for size in (.5, 1):
+        performed.project.render.logo_size = size
+        c = Composer(performed.project, ch, production.assemble(performed, ch), None, 640, 360, 30, logo=tmp_path / "logo.png")
+        heights.append((c.title.max(2) > 90).any(1).sum())
+    assert heights[0] == pytest.approx(162, abs=3) and heights[1] == pytest.approx(324, abs=3)

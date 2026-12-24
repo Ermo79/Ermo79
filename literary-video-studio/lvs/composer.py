@@ -404,7 +404,7 @@ class Composer:
         px = art.convertToFormat(QImage.Format.Format_RGBA8888)
         alpha = np.frombuffer(px.constBits(), np.uint8).reshape(px.height(), px.bytesPerLine() // 4, 4)[:, :px.width(), 3]
         cutout = max(alpha[0].max(), alpha[-1].max(), alpha[:, 0].max(), alpha[:, -1].max()) < 40
-        room = .86 if cutout else 1
+        room = self.r.logo_size if cutout else 1
         art = art.scaled(round(self.w * room), round(self.h * room), Qt.KeepAspectRatio, Qt.SmoothTransformation)
         x, y = (self.w - art.width()) // 2, (self.h - art.height()) // 2
         qp = QPainter(img)

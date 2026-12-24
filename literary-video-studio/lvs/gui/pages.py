@@ -1145,7 +1145,7 @@ class ExportPage(Page):
             f.addRow(name, w)
         self.w = {}
         for key, name, lo, hi, step, dec, suf in (("title_card", "Opening card", 0, 30, .5, 1, " s"), ("end_card", "Closing card", 0, 60, .5, 1, " s"),
-                                                  ("scroll_in", "Text scrolls in over", 0, 20, .5, 1, " s"), ("scroll_out", "Text scrolls away over", 0, 20, .5, 1, " s"),
+                                                  ("logo_size", "Logo size", .2, 1, .05, 2, ""), ("scroll_in", "Text scrolls in over", 0, 20, .5, 1, " s"), ("scroll_out", "Text scrolls away over", 0, 20, .5, 1, " s"),
                                                   ("fade", "Transitions", 0, 5, .1, 1, " s"), ("lead_in", "Pause before narration", 0, 20, .1, 1, " s"),
                                                   ("tail", "Hold after narration", 0, 30, .5, 1, " s"), ("para_gap", "Pause between paragraphs", 0, 5, .05, 2, " s"),
                                                   ("sentence_gap", "Pause between passages", 0, 3, .05, 2, " s"), ("lufs", "Loudness", -30, -9, .5, 1, " LUFS"),
